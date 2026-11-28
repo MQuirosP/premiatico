@@ -117,9 +117,29 @@ publicPaymentsRouter.post(
 
       const updated = await prisma
         .$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${order.id} FOR UPDATE`;
+
+          const freshOrder = await tx.order.findUnique({
+            where: { id: order.id },
+            include: {
+              payments: { orderBy: { createdAt: 'desc' }, take: 1 },
+            },
+          });
+          const freshPayment = freshOrder?.payments[0];
+          if (
+            !freshOrder ||
+            freshOrder.status !== 'PENDING_PAYMENT' ||
+            freshOrder.expiresAt <= new Date() ||
+            !freshPayment ||
+            freshPayment.id !== payment.id ||
+            freshPayment.status !== 'PENDING'
+          ) {
+            throw new ConflictError('Este pedido ya no admite adjuntar comprobantes');
+          }
+
           const proof = await tx.paymentProof.create({
             data: {
-              paymentId: payment.id,
+              paymentId: freshPayment.id,
               storageKey,
               mimeType: file.mimetype,
               fileSize: file.size,
@@ -127,12 +147,12 @@ publicPaymentsRouter.post(
           });
 
           await tx.payment.update({
-            where: { id: payment.id },
+            where: { id: freshPayment.id },
             data: { status: 'UNDER_REVIEW' },
           });
 
           await tx.order.update({
-            where: { id: order.id },
+            where: { id: freshOrder.id },
             data: { status: 'UNDER_REVIEW' },
           });
 

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { env } from '../../core/env.js';
 import { ConflictError, NotFoundError, UnauthorizedError } from '../../core/errors.js';
 import { prisma } from '../../core/prisma.js';
 import { generateStampedPassImage, resolveStickerTemplates } from '../notifications/ficha-card.service.js';
@@ -9,6 +10,21 @@ import { hashToken } from '../reservations/reservations.module.js';
 import { getPaymentSettings, type SinpeReceiverConfig } from '../settings/payment-settings.module.js';
 import { getObjectBuffer, getSignedDownloadUrl } from '../storage/storage.service.js';
 import type { createOrderSchema } from './orders.schema.js';
+
+function timingSafeEqualStrings(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+export function signStampedPassDownloadToken(publicReference: string): string {
+  return crypto
+    .createHmac('sha256', env.SESSION_SECRET)
+    .update(`stamped-pass:${publicReference}`)
+    .digest('hex')
+    .slice(0, 32);
+}
 
 function generatePublicReference(): string {
   const code = crypto.randomBytes(4).toString('hex').toUpperCase();
@@ -36,41 +52,45 @@ const publicOrderInclude = {
   },
 };
 
-async function formatPublicOrder(order: {
-  publicReference: string;
-  status: string;
-  totalAmount: number;
-  expiresAt: Date;
-  confirmedAt: Date | null;
-  createdAt?: Date;
-  customer?: { fullName: string } | null;
-  campaign: {
-    id: string;
-    title: string;
-    slug: string;
-    status?: string;
-    drawAt?: Date | null;
-    endAt?: Date;
-  };
-  items: Array<{
-    comboNameSnapshot: string;
-    passQuantitySnapshot: number;
-    fichaQuantitySnapshot: number;
-    totalPrice: number;
-    passesSnapshotJson: unknown;
-  }>;
-  participations: Array<{ number: string; status: string }>;
-  payments: Array<{
-    id: string;
-    method: string;
-    amount: number;
+async function formatPublicOrder(
+  order: {
+    publicReference: string;
     status: string;
-    rejectionReason: string | null;
-  }>;
-}) {
+    totalAmount: number;
+    expiresAt: Date;
+    confirmedAt: Date | null;
+    createdAt?: Date;
+    customer?: { fullName: string } | null;
+    campaign: {
+      id: string;
+      title: string;
+      slug: string;
+      status?: string;
+      drawAt?: Date | null;
+      endAt?: Date;
+    };
+    items: Array<{
+      comboNameSnapshot: string;
+      passQuantitySnapshot: number;
+      fichaQuantitySnapshot: number;
+      totalPrice: number;
+      passesSnapshotJson: unknown;
+    }>;
+    participations: Array<{ number: string; status: string }>;
+    payments: Array<{
+      id: string;
+      method: string;
+      amount: number;
+      status: string;
+      rejectionReason: string | null;
+    }>;
+  },
+  options: { includeSensitive?: boolean } = {},
+) {
+  const includeSensitive = options.includeSensitive ?? true;
   const latestPayment = order.payments[0] ?? null;
   const passDownloads: Array<{ name: string; downloadUrl: string }> = [];
-  if (order.status === 'CONFIRMED' && latestPayment?.status === 'APPROVED') {
+  if (includeSensitive && order.status === 'CONFIRMED' && latestPayment?.status === 'APPROVED') {
     for (const item of order.items) {
       const snapshot = item.passesSnapshotJson as Array<{
         name: string;
@@ -104,7 +124,7 @@ async function formatPublicOrder(order: {
     expiresAt: order.expiresAt,
     confirmedAt: order.confirmedAt,
     createdAt: order.createdAt ?? order.confirmedAt ?? order.expiresAt,
-    customerName: order.customer?.fullName ?? null,
+    customerName: includeSensitive ? (order.customer?.fullName ?? null) : null,
     campaign: order.campaign,
     items: order.items.map((i) => ({
       comboName: i.comboNameSnapshot,
@@ -113,7 +133,12 @@ async function formatPublicOrder(order: {
       totalPrice: i.totalPrice,
     })),
     fichas: order.participations,
-    payment: order.payments[0] ?? null,
+    payment: latestPayment
+      ? {
+          ...latestPayment,
+          rejectionReason: includeSensitive ? latestPayment.rejectionReason : null,
+        }
+      : null,
     passDownloads,
   };
 }
@@ -304,12 +329,12 @@ export async function getPublicOrderByReference(publicReference: string, accessT
     include: publicOrderInclude,
   });
 
-  if (!order || order.accessTokenHash !== tokenHash) {
+  if (!order || !timingSafeEqualStrings(order.accessTokenHash, tokenHash)) {
     // Anti-enumeration: identical error for missing order or invalid token
     throw new NotFoundError('Pedido no encontrado');
   }
 
-  return formatPublicOrder(order);
+  return formatPublicOrder(order, { includeSensitive: true });
 }
 
 export async function lookupPublicOrdersByCustomer(identifier: string) {
@@ -343,19 +368,27 @@ export async function lookupPublicOrdersByCustomer(identifier: string) {
     include: publicOrderInclude,
   });
 
-  return Promise.all(orders.map((order) => formatPublicOrder(order)));
+  return Promise.all(orders.map((order) => formatPublicOrder(order, { includeSensitive: false })));
 }
 
 export async function getStampedPassForPublicOrder(
   publicReference: string,
   fichaNumber?: string,
+  auth?: { token?: string; dl?: string },
 ): Promise<{ buffer: Buffer; filename: string }> {
   const order = await prisma.order.findUnique({
     where: { publicReference },
     include: publicOrderInclude,
   });
 
-  if (!order) {
+  const hasValidToken = Boolean(
+    order && auth?.token && timingSafeEqualStrings(order.accessTokenHash, hashToken(auth.token)),
+  );
+  const hasValidSignature = Boolean(
+    order && auth?.dl && timingSafeEqualStrings(signStampedPassDownloadToken(publicReference), auth.dl),
+  );
+
+  if (!order || (!hasValidToken && !hasValidSignature)) {
     throw new NotFoundError('Pedido no encontrado');
   }
 
@@ -416,12 +449,8 @@ export async function cancelPendingOrder(publicReference: string, accessToken: s
       where: { publicReference },
     });
 
-    if (!order) {
+    if (!order || !timingSafeEqualStrings(order.accessTokenHash, tokenHash)) {
       throw new NotFoundError('Pedido no encontrado');
-    }
-
-    if (order.accessTokenHash !== tokenHash) {
-      throw new UnauthorizedError('Token de acceso inválido');
     }
 
     if (order.status !== 'PENDING_PAYMENT') {

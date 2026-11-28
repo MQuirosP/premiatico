@@ -186,6 +186,15 @@ export async function rejectPayment(params: {
       throw new ConflictError(`No se puede rechazar un pago en estado ${payment.status}`);
     }
 
+    if (
+      payment.order.status !== 'PENDING_PAYMENT' &&
+      payment.order.status !== 'UNDER_REVIEW'
+    ) {
+      throw new ConflictError(
+        `No se puede rechazar un pedido en estado ${payment.order.status}`,
+      );
+    }
+
     const now = new Date();
 
     const updatedPayment = await tx.payment.update({
@@ -239,15 +248,32 @@ export async function rejectPayment(params: {
   });
 
   if (result.order.customer.email) {
+    const safeName = result.order.customer.fullName
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+    const safeRef = result.order.publicReference
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    const safeReason = params.rejectionReason
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
     await sendOrderNotification({
       orderId: result.order.id,
       type: 'PAYMENT_REJECTED',
       recipientEmail: result.order.customer.email,
       subject: `Actualización de tu pedido ${result.order.publicReference} — Premiático`,
-      html: `<p>Hola ${result.order.customer.fullName},</p>
-      <p>No pudimos confirmar tu pago para el pedido <strong>${result.order.publicReference}</strong>.</p>
-      <p><strong>Motivo:</strong> ${params.rejectionReason}</p>
-      <p>Las fichas asociados fueron liberados. Si creés que hubo un error, contactanos para ayudarte.</p>`,
+      html: `<p>Hola ${safeName},</p>
+      <p>No pudimos confirmar tu pago para el pedido <strong>${safeRef}</strong>.</p>
+      <p><strong>Motivo:</strong> ${safeReason}</p>
+      <p>Las fichas asociadas fueron liberadas. Si creés que hubo un error, contactanos para ayudarte.</p>`,
     });
   }
 

@@ -1,6 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import type { z } from 'zod';
-import { requireAdminAuth } from '../../middlewares/authAdmin.js';
+import { requireAdminAuth, requireAdminRole } from '../../middlewares/authAdmin.js';
 import { validate } from '../../middlewares/validate.js';
 import {
   createDailyPrizeSeriesSchema,
@@ -130,6 +130,7 @@ adminPrizesRouter.post(
 
 adminPrizesRouter.post(
   '/:id/reset',
+  requireAdminRole('SUPER_ADMIN'),
   validate({ params: prizeIdSchema }),
   async (req: Request<{ id: string }>, res: Response, next: NextFunction) => {
     try {

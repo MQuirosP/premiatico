@@ -18,11 +18,18 @@ import {
   uploadObject,
 } from '../storage/storage.service.js';
 
+const passFileKeySchema = z
+  .string()
+  .trim()
+  .min(3)
+  .max(300)
+  .regex(/^passes\/(?!.*\.\.)[a-zA-Z0-9/._-]+$/, 'Clave de archivo inválida');
+
 const createPassSchema = z.object({
   name: z.string().trim().min(2).max(140),
   description: z.string().trim().min(5).max(2000),
   kind: digitalPassKindSchema.default(DigitalPassKind.PASS),
-  fileKey: z.string().trim().min(3).max(300),
+  fileKey: passFileKeySchema,
   mimeType: z.string().trim().min(3).max(100),
   fileSize: z.coerce.number().int().positive().max(100 * 1024 * 1024),
   isActive: z.boolean().default(true),
@@ -32,10 +39,25 @@ const updatePassSchema = createPassSchema.partial();
 const passIdSchema = z.object({ id: z.string().min(1) });
 
 const signedUploadSchema = z.object({
-  passId: z.string().min(1).default('new'),
+  passId: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/, 'Identificador inválido').default('new'),
   fileName: z.string().trim().min(1).max(120),
-  contentType: z.string().trim().min(3).max(100),
+  contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
 });
+
+function hasValidPassMagicBytes(buffer: Buffer, mimeType: string): boolean {
+  if (buffer.length < 12) return false;
+  if (mimeType === 'image/jpeg') return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  if (mimeType === 'image/png') {
+    return buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
+  }
+  if (mimeType === 'image/webp') {
+    return buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WEBP';
+  }
+  if (mimeType === 'application/pdf') {
+    return buffer.subarray(0, 5).toString('ascii') === '%PDF-';
+  }
+  return false;
+}
 
 const generatePreviewSchema = z.object({
   tipo: z.enum(['PASS', 'FICHA', 'BOTH']).default('BOTH'),
@@ -90,6 +112,9 @@ adminPassesRouter.post(
       const file = req.file;
       if (!file) {
         throw new ValidationError('Debés adjuntar el archivo del pase digital');
+      }
+      if (!hasValidPassMagicBytes(file.buffer, file.mimetype)) {
+        throw new ValidationError('El contenido del archivo no coincide con un formato válido (JPG, PNG, WEBP o PDF)');
       }
       const name =
         typeof req.body?.name === 'string' && req.body.name.trim().length >= 2
@@ -165,6 +190,9 @@ adminPassesRouter.post(
       const createdPasses = [];
       for (const variant of variants) {
         const buffer = Buffer.from(variant.base64, 'base64');
+        if (!hasValidPassMagicBytes(buffer, 'image/png')) {
+          throw new ValidationError('La variante generada no corresponde a una imagen PNG válida');
+        }
         const suffix = variant.kind === DigitalPassKind.PASS ? 'Pase' : 'Ficha';
         const passName = variants.length > 1 ? `${name} (${suffix})` : name;
         const safeSlug = passName

@@ -226,20 +226,21 @@ partnerRouter.post(
           throw new ConflictError('La clave de idempotencia pertenece a otro canal');
         }
 
-        const freshAccessToken = crypto.randomBytes(24).toString('hex');
-        await prisma.order.update({
-          where: { id: existingOrder.id },
-          data: { accessTokenHash: hashToken(freshAccessToken) },
-        });
-
         const firstItem = existingOrder.items[0];
+        if (
+          existingOrder.campaignId !== input.campaignId ||
+          (firstItem && firstItem.comboId !== input.comboId)
+        ) {
+          throw new ConflictError('La clave de idempotencia no coincide con los datos de la orden');
+        }
+
         res.status(200).json({
           success: true,
           data: {
             orderId: existingOrder.id,
             publicReference: existingOrder.publicReference,
-            accessToken: freshAccessToken,
-            trackingUrl: buildTrackingUrl(existingOrder.publicReference, freshAccessToken),
+            accessToken: null,
+            trackingUrl: null,
             campaign: {
               id: existingOrder.campaign.id,
               title: existingOrder.campaign.title,
@@ -404,8 +405,15 @@ partnerRouter.post(
           const seedNumber = baseNumbers[0];
           const extraExclude = new Set<string>(baseNumbers);
           const inverseNumber = seedNumber ? seedNumber.split('').reverse().join('') : null;
+          const parsedInverse = inverseNumber ? Number.parseInt(inverseNumber, 10) : -1;
 
-          if (inverseNumber && seedNumber && inverseNumber !== seedNumber) {
+          if (
+            inverseNumber &&
+            seedNumber &&
+            inverseNumber !== seedNumber &&
+            parsedInverse >= 0 &&
+            parsedInverse < campaign.totalFichas
+          ) {
             const existingInverse = await tx.participation.findFirst({
               where: {
                 campaignId: campaign.id,

@@ -1,7 +1,7 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import sharp from 'sharp';
 import { ValidationError } from '../../core/errors.js';
-import { requireAdminAuth } from '../../middlewares/authAdmin.js';
+import { requireAdminAuth, requireAdminRole } from '../../middlewares/authAdmin.js';
 import { createMemoryUpload } from '../../middlewares/upload.js';
 import { validate } from '../../middlewares/validate.js';
 import { getSignedDownloadUrl, r2KeyBuilders, uploadObject } from '../storage/storage.service.js';
@@ -107,11 +107,13 @@ adminCampaignsRouter.post(
 );
 adminCampaignsRouter.post(
   '/:id/reset-evaluation',
+  requireAdminRole('SUPER_ADMIN'),
   validate({ params: campaignIdParamSchema }),
   resetCampaignEvaluationController,
 );
 adminCampaignsRouter.delete(
   '/:id',
+  requireAdminRole('SUPER_ADMIN'),
   validate({ params: campaignIdParamSchema }),
   deleteCampaignController,
 );

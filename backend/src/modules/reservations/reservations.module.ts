@@ -365,6 +365,10 @@ export async function addInversePackageToSession(input: {
       throw new ConflictError(`El número inverso ${inverseNumber} ya no está disponible`);
     }
 
+    if (session.packageCount >= 10) {
+      throw new ConflictError('Alcanzaste el límite máximo de paquetes adicionales en esta sesión');
+    }
+
     const activeCount = await tx.participation.count({
       where: {
         campaignId: session.campaignId,

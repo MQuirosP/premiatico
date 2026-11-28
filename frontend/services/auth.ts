@@ -34,3 +34,13 @@ export async function logoutAdminRequest(): Promise<{ message: string }> {
 export async function getAdminMeRequest(): Promise<{ admin: AdminUser }> {
   return apiRequest<{ admin: AdminUser }>('/admin/auth/me');
 }
+
+export async function changeAdminPasswordRequest(input: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>('/admin/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}

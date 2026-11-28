@@ -66,6 +66,8 @@ const stampedPassQuerySchema = z.object({
     .trim()
     .regex(/^\d{1,5}$/)
     .optional(),
+  token: z.string().trim().min(16).optional(),
+  dl: z.string().trim().min(16).optional(),
 });
 
 publicOrdersRouter.get(
@@ -73,10 +75,12 @@ publicOrdersRouter.get(
   validate({ params: orderLookupParamsSchema, query: stampedPassQuerySchema }),
   async (req: Request<{ publicReference: string }>, res: Response, next: NextFunction) => {
     try {
-      const { number } = req.query as z.infer<typeof stampedPassQuerySchema>;
+      const { number, token, dl } = req.query as z.infer<typeof stampedPassQuerySchema>;
+      const headerToken = req.header('x-order-token')?.trim() || undefined;
       const { buffer, filename } = await getStampedPassForPublicOrder(
         req.params.publicReference,
         number,
+        { token: headerToken ?? token, dl },
       );
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

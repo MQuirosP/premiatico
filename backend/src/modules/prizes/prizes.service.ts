@@ -328,8 +328,12 @@ function assertPrizeDrawTimeReached(drawAt: Date | null): void {
 function assertPrizeEvaluatable(prize: {
   prizeType: PrizeCategory;
   drawAt: Date | null;
+  winnerEvaluatedAt?: Date | null;
   campaign: { drawMode: CampaignDrawMode; status: CampaignStatus };
 }): void {
+  if (prize.winnerEvaluatedAt) {
+    throw new ConflictError('Este premio ya fue evaluado. Revertilo primero si necesitás re-evaluarlo.');
+  }
   if (
     prize.campaign.drawMode !== CampaignDrawMode.MULTI_PRIZE &&
     prize.prizeType !== PrizeCategory.FLASH

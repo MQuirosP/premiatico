@@ -2,6 +2,7 @@ import sharp from 'sharp';
 import { env } from '../../core/env.js';
 import { logger } from '../../core/logger.js';
 import { prisma } from '../../core/prisma.js';
+import { signStampedPassDownloadToken } from '../orders/orders.service.js';
 import { getObjectBuffer } from '../storage/storage.service.js';
 import { sendOrderNotification } from './notifications.service.js';
 
@@ -697,9 +698,10 @@ export async function sendRichOrderEmail(params: {
     (env.NODE_ENV === 'production'
       ? 'https://premiatico-a6bg.onrender.com'
       : `http://localhost:${env.PORT}`);
+  const dlSig = signStampedPassDownloadToken(order.publicReference);
   const passDownloadUrl = `${backendBaseUrl}/api/v1/orders/${encodeURIComponent(
     order.publicReference,
-  )}/stamped-pass`;
+  )}/stamped-pass?dl=${encodeURIComponent(dlSig)}`;
 
   const emailInput: OrderEmailCommonInput = {
     customerName: order.customer.fullName,

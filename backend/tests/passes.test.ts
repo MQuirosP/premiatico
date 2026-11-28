@@ -68,12 +68,16 @@ describe('Admin Digital Passes Upload', () => {
   });
 
   it('POST /api/v1/admin/passes/upload creates a digital pass from multipart upload', async () => {
+    const validJpgFixture = Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+      Buffer.from('fake-jpg-bytes'),
+    ]);
     const res = await request(app)
       .post('/api/v1/admin/passes/upload')
       .set('Cookie', authCookies)
       .field('name', '30MM')
       .field('description', 'Gánate 30 Millonzotes!')
-      .attach('file', Buffer.from('fake-jpg-bytes'), {
+      .attach('file', validJpgFixture, {
         filename: 'test.jpg',
         contentType: 'image/jpeg',
       });
@@ -81,5 +85,17 @@ describe('Admin Digital Passes Upload', () => {
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
     expect(res.body.data.pass.name).toBe('30MM');
+
+    const badRes = await request(app)
+      .post('/api/v1/admin/passes/upload')
+      .set('Cookie', authCookies)
+      .field('name', 'BadPass')
+      .field('description', 'Invalid magic bytes')
+      .attach('file', Buffer.from('<script>alert(1)</script>'), {
+        filename: 'evil.jpg',
+        contentType: 'image/jpeg',
+      });
+
+    expect(badRes.status).toBe(400);
   });
 });

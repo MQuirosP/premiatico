@@ -6,7 +6,7 @@ import { getSignedUploadUrl, r2KeyBuilders } from './storage.service.js';
 
 const imageUploadSchema = z.object({
   scope: z.enum(['campaign', 'prize']),
-  entityId: z.string().min(1),
+  entityId: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/, 'Identificador inválido'),
   fileName: z.string().trim().min(1).max(120),
   contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
 });

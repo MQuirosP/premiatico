@@ -44,11 +44,22 @@ export const createCampaignSchema = z.object({
   legalApprovalStatus: legalApprovalStatusSchema.optional(),
   legalApprovalReference: z.string().trim().max(120).optional().nullable(),
   terms: z.string().trim().min(10).max(10000),
-  coverImageKey: z.string().trim().max(300).optional().nullable(),
+  coverImageKey: z
+    .string()
+    .trim()
+    .regex(/^campaigns\/(?!.*\.\.)[a-zA-Z0-9/._-]+$/, 'Clave de imagen inválida')
+    .max(300)
+    .optional()
+    .nullable(),
   galleryImages: z
     .array(
       z.object({
-        imageKey: z.string().trim().min(1).max(300),
+        imageKey: z
+          .string()
+          .trim()
+          .min(1)
+          .max(300)
+          .regex(/^campaigns\/(?!.*\.\.)[a-zA-Z0-9/._-]+$/, 'Clave de imagen inválida'),
         isCover: z.boolean().default(false),
       }),
     )
@@ -81,11 +92,22 @@ export const updateCampaignSchema = z.object({
   legalApprovalStatus: legalApprovalStatusSchema.optional(),
   legalApprovalReference: z.string().trim().max(120).optional().nullable(),
   terms: z.string().trim().min(10).max(10000).optional(),
-  coverImageKey: z.string().trim().max(300).optional().nullable(),
+  coverImageKey: z
+    .string()
+    .trim()
+    .regex(/^campaigns\/(?!.*\.\.)[a-zA-Z0-9/._-]+$/, 'Clave de imagen inválida')
+    .max(300)
+    .optional()
+    .nullable(),
   galleryImages: z
     .array(
       z.object({
-        imageKey: z.string().trim().min(1).max(300),
+        imageKey: z
+          .string()
+          .trim()
+          .min(1)
+          .max(300)
+          .regex(/^campaigns\/(?!.*\.\.)[a-zA-Z0-9/._-]+$/, 'Clave de imagen inválida'),
         isCover: z.boolean().default(false),
       }),
     )

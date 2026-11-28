@@ -80,7 +80,23 @@ adminDashboardRouter.get(
   requireAdminAuth,
   async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+    const rawStatus = typeof req.query.status === 'string' ? req.query.status.trim() : undefined;
+    const allowedStatuses = new Set([
+      'PENDING_PAYMENT',
+      'UNDER_REVIEW',
+      'CONFIRMED',
+      'CANCELLED',
+      'EXPIRED',
+      'REJECTED',
+    ]);
+    if (rawStatus && !allowedStatuses.has(rawStatus)) {
+      res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Estado de orden inválido' },
+      });
+      return;
+    }
+    const status = rawStatus;
     const search = typeof req.query.q === 'string' ? req.query.q.trim() : undefined;
 
     const orders = await prisma.order.findMany({
@@ -156,6 +172,14 @@ adminDashboardRouter.get(
     const cursor = typeof req.query.cursor === 'string' && req.query.cursor.trim()
       ? req.query.cursor.trim()
       : undefined;
+
+    if (cursor && !/^[a-zA-Z0-9_-]{8,64}$/.test(cursor)) {
+      res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Cursor inválido' },
+      });
+      return;
+    }
 
     const rows = await prisma.auditLog.findMany({
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

@@ -76,7 +76,11 @@ export async function loginAdmin(input: LoginInput): Promise<{
     },
   });
 
+  const DUMMY_BCRYPT_HASH =
+    '$2b$10$CwTycUXWue0Thq9StjUM0uJ8uF3M9zX7f6k8m6H4r5K3p2G1Q0W2.';
+
   if (!adminUser || !adminUser.isActive) {
+    await bcrypt.compare(input.password, DUMMY_BCRYPT_HASH);
     throw new UnauthorizedError('Credenciales inválidas');
   }
 
@@ -174,4 +178,37 @@ export async function resolveAdminFromToken(token: string): Promise<Authenticate
     email: adminUser.email,
     role: adminUser.role,
   };
+}
+
+export async function changeOwnAdminPassword(
+  adminId: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  const adminUser = await prisma.adminUser.findUnique({
+    where: { id: adminId },
+    select: { id: true, passwordHash: true, isActive: true },
+  });
+
+  if (!adminUser || !adminUser.isActive) {
+    throw new UnauthorizedError('Cuenta administrativa inactiva o inexistente');
+  }
+
+  const valid = await bcrypt.compare(currentPassword, adminUser.passwordHash);
+  if (!valid) {
+    throw new UnauthorizedError('La contraseña actual es incorrecta');
+  }
+
+  const nextHash = await bcrypt.hash(newPassword, 12);
+  await prisma.adminUser.update({
+    where: { id: adminId },
+    data: { passwordHash: nextHash },
+  });
+
+  await recordAuditLog({
+    actorId: adminId,
+    action: 'ADMIN_PASSWORD_CHANGED',
+    entityType: 'AdminUser',
+    entityId: adminId,
+  });
 }

@@ -1,7 +1,7 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../core/prisma.js';
-import { requireAdminAuth } from '../../middlewares/authAdmin.js';
+import { requireAdminAuth, requireAdminRole } from '../../middlewares/authAdmin.js';
 import { validate } from '../../middlewares/validate.js';
 import { recordAuditLog } from '../audit/audit.service.js';
 
@@ -158,6 +158,7 @@ adminPaymentSettingsRouter.get(
 
 adminPaymentSettingsRouter.put(
   '/payment',
+  requireAdminRole('SUPER_ADMIN'),
   validate({ body: updatePaymentSettingsSchema }),
   async (req: Request, res: Response, next: NextFunction) => {
     try {

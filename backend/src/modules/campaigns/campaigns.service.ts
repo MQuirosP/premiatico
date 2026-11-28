@@ -196,8 +196,18 @@ export async function listPublicCampaigns() {
         getCampaignProgress(campaign.id, campaign.totalFichas),
         resolveCoverImageUrl(campaign.coverImageKey),
       ]);
+      const {
+        winningOrderId: _winningOrderId,
+        winnerNotes: _winnerNotes,
+        legalApprovalReference: _legalRef,
+        legalApprovalStatus: _legalStatus,
+        requiresLegalApproval: _reqLegal,
+        reviewSlaHours: _sla,
+        coverImageKey: _coverKey,
+        ...publicCampaign
+      } = campaign;
       return {
-        ...campaign,
+        ...publicCampaign,
         coverImageUrl,
         progress,
       };
@@ -313,8 +323,18 @@ export async function getPublicCampaignBySlug(slug: string) {
     campaign.coverImageKey,
     coverImageUrl,
   );
+  const {
+    winningOrderId: _winningOrderId,
+    winnerNotes: _winnerNotes,
+    legalApprovalReference: _legalRef,
+    legalApprovalStatus: _legalStatus,
+    requiresLegalApproval: _reqLegal,
+    reviewSlaHours: _sla,
+    coverImageKey: _coverKey,
+    ...publicCampaign
+  } = campaign;
   return {
-    ...campaign,
+    ...publicCampaign,
     coverImageUrl,
     galleryImages,
     progress,

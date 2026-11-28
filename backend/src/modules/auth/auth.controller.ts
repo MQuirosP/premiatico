@@ -1,8 +1,8 @@
 import type { Request, Response, NextFunction } from 'express';
 import { env } from '../../core/env.js';
 import { extractAdminToken } from '../../middlewares/authAdmin.js';
-import type { LoginInput } from './auth.schema.js';
-import { loginAdmin, logoutAdmin } from './auth.service.js';
+import type { ChangePasswordInput, LoginInput } from './auth.schema.js';
+import { changeOwnAdminPassword, loginAdmin, logoutAdmin } from './auth.service.js';
 
 export async function loginController(
   req: Request<unknown, unknown, LoginInput>,
@@ -59,4 +59,24 @@ export function meController(req: Request, res: Response): void {
     success: true,
     data: { admin: req.admin },
   });
+}
+
+export async function changePasswordController(
+  req: Request<unknown, unknown, ChangePasswordInput>,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    await changeOwnAdminPassword(
+      req.admin!.id,
+      req.body.currentPassword,
+      req.body.newPassword,
+    );
+    res.status(200).json({
+      success: true,
+      data: { message: 'Contraseña actualizada correctamente.' },
+    });
+  } catch (error) {
+    next(error);
+  }
 }

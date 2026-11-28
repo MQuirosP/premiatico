@@ -37,3 +37,8 @@ coverage/
 backend/prisma/*.db
 backend/prisma/*.db-journal
 .neon
+
+# Local agent skills & TypeScript incremental cache
+.agents/
+skills-lock.json
+*.tsbuildinfo

@@ -16,6 +16,7 @@ import { adminPrizesRouter } from '../modules/prizes/prizes.module.js';
 import { publicReservationsRouter } from '../modules/reservations/reservations.module.js';
 import { adminPaymentSettingsRouter } from '../modules/settings/payment-settings.module.js';
 import { adminStorageRouter } from '../modules/storage/storage.routes.js';
+import { adminUsersRouter } from '../modules/admin-users/admin-users.module.js';
 import { adminWinnersRouter } from '../modules/winners/winners.module.js';
 
 export const apiRouter = Router();
@@ -70,3 +71,4 @@ apiRouter.use('/admin/combos', adminCombosRouter);
 apiRouter.use('/admin/payments', adminPaymentsRouter);
 apiRouter.use('/admin/settings', adminPaymentSettingsRouter);
 apiRouter.use('/admin/storage', adminStorageRouter);
+apiRouter.use('/admin/users', adminUsersRouter);

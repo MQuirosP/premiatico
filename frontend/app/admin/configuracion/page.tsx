@@ -13,10 +13,13 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTheme } from '@/components/theme-provider';
+import { AdminUsersPanel } from '@/components/admin/admin-users-panel';
 import { CategoryCatalogPanel } from '@/components/admin/category-catalog-panel';
+import { ChangePasswordCard } from '@/components/admin/change-password-card';
 import { FormSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import type { ThemePreference } from '@/lib/theme';
+import { getAdminMeRequest } from '@/services/auth';
 import {
   getAdminPaymentSettingsRequest,
   updateAdminPaymentSettingsRequest,
@@ -66,6 +69,12 @@ export default function AdminConfiguracionPage() {
   const [sinpeDetailNotice, setSinpeDetailNotice] = useState('');
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const { data: meData } = useQuery({
+    queryKey: ['admin-me'],
+    queryFn: getAdminMeRequest,
+  });
+  const isSuperAdmin = meData?.admin.role === 'SUPER_ADMIN';
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-payment-settings'],
@@ -333,6 +342,12 @@ export default function AdminConfiguracionPage() {
       </div>
 
       <CategoryCatalogPanel />
+
+      <ChangePasswordCard />
+
+      {isSuperAdmin && meData?.admin.id ? (
+        <AdminUsersPanel currentAdminId={meData.admin.id} />
+      ) : null}
     </div>
   );
 }
