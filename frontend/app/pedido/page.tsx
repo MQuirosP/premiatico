@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { OrderLookupSkeleton } from '@/components/ui/skeleton';
@@ -37,6 +37,12 @@ function formatCampaignStatusBadge(status?: string): { label: string; className:
   return { label: 'ACTIVA', className: 'bg-emerald-100 text-emerald-700' };
 }
 
+type OrdersFilterTab = 'ACTIVE' | 'FINISHED' | 'PENDING';
+
+function isPendingOrder(order: PublicOrderDetail): boolean {
+  return order.status === 'PENDING_PAYMENT' || order.status === 'UNDER_REVIEW';
+}
+
 function OrdersSummaryView({ orders }: { orders: PublicOrderDetail[] }) {
   const { customerName, totalFichas, activeCampaigns, finishedCampaigns, pendingOrders, grouped } =
     useMemo(() => {
@@ -57,7 +63,7 @@ function OrdersSummaryView({ orders }: { orders: PublicOrderDetail[] }) {
         if (!resolvedName && order.customerName) {
           resolvedName = order.customerName;
         }
-        if (order.status === 'PENDING_PAYMENT' || order.status === 'UNDER_REVIEW') {
+        if (isPendingOrder(order)) {
           pending += 1;
         }
         total += order.fichas.length;
@@ -103,6 +109,38 @@ function OrdersSummaryView({ orders }: { orders: PublicOrderDetail[] }) {
       };
     }, [orders]);
 
+  const defaultTab: OrdersFilterTab =
+    activeCampaigns > 0 ? 'ACTIVE' : pendingOrders > 0 ? 'PENDING' : 'FINISHED';
+  const [selectedTab, setSelectedTab] = useState<OrdersFilterTab>(defaultTab);
+
+  useEffect(() => {
+    setSelectedTab(defaultTab);
+  }, [defaultTab]);
+
+  const visibleGroups = useMemo(() => {
+    if (selectedTab === 'ACTIVE') {
+      return grouped.filter(
+        (g) => g.campaign.status !== 'COMPLETED' && g.campaign.status !== 'CLOSED',
+      );
+    }
+    if (selectedTab === 'FINISHED') {
+      return grouped.filter(
+        (g) => g.campaign.status === 'COMPLETED' || g.campaign.status === 'CLOSED',
+      );
+    }
+    return grouped
+      .map((g) => {
+        const pendingOnly = g.orders.filter(isPendingOrder);
+        const pendingFichas = pendingOnly.flatMap((o) => o.fichas.map((f) => f.number)).sort();
+        return {
+          ...g,
+          orders: pendingOnly,
+          fichas: pendingFichas,
+        };
+      })
+      .filter((g) => g.orders.length > 0);
+  }, [grouped, selectedTab]);
+
   return (
     <div className="space-y-5">
       <section className="rounded-2xl border bg-white p-6 shadow-sm space-y-4">
@@ -118,23 +156,64 @@ function OrdersSummaryView({ orders }: { orders: PublicOrderDetail[] }) {
           </h2>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-xl bg-slate-50 border border-slate-100 p-4 text-center">
+        <div className="grid grid-cols-3 gap-3" role="tablist" aria-label="Filtrar campañas">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={selectedTab === 'ACTIVE'}
+            onClick={() => setSelectedTab('ACTIVE')}
+            className={`rounded-xl border p-4 text-center transition active:scale-[0.98] ${
+              selectedTab === 'ACTIVE'
+                ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20 dark:border-emerald-500 dark:bg-emerald-950/30'
+                : 'border-slate-100 bg-slate-50 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
+            }`}
+          >
             <div className="text-xl font-extrabold text-slate-900">{activeCampaigns}</div>
-            <div className="text-xs text-slate-500 mt-0.5">Activas</div>
-          </div>
-          <div className="rounded-xl bg-slate-50 border border-slate-100 p-4 text-center">
+            <div className="text-xs font-medium text-slate-500 mt-0.5">Activas</div>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={selectedTab === 'FINISHED'}
+            onClick={() => setSelectedTab('FINISHED')}
+            className={`rounded-xl border p-4 text-center transition active:scale-[0.98] ${
+              selectedTab === 'FINISHED'
+                ? 'border-blue-500 bg-blue-50/70 ring-2 ring-blue-500/20 dark:border-blue-500 dark:bg-blue-950/30'
+                : 'border-slate-100 bg-slate-50 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
+            }`}
+          >
             <div className="text-xl font-extrabold text-slate-900">{finishedCampaigns}</div>
-            <div className="text-xs text-slate-500 mt-0.5">Finalizadas</div>
-          </div>
-          <div className="rounded-xl bg-slate-50 border border-slate-100 p-4 text-center">
+            <div className="text-xs font-medium text-slate-500 mt-0.5">Finalizadas</div>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={selectedTab === 'PENDING'}
+            onClick={() => setSelectedTab('PENDING')}
+            className={`rounded-xl border p-4 text-center transition active:scale-[0.98] ${
+              selectedTab === 'PENDING'
+                ? 'border-amber-500 bg-amber-50/70 ring-2 ring-amber-500/20 dark:border-amber-500 dark:bg-amber-950/30'
+                : 'border-slate-100 bg-slate-50 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
+            }`}
+          >
             <div className="text-xl font-extrabold text-slate-900">{pendingOrders}</div>
-            <div className="text-xs text-slate-500 mt-0.5">Pendientes</div>
-          </div>
+            <div className="text-xs font-medium text-slate-500 mt-0.5">Pendientes</div>
+          </button>
         </div>
       </section>
 
-      {grouped.map((group) => {
+      {visibleGroups.length === 0 ? (
+        <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500 space-y-2">
+          <p>
+            {selectedTab === 'ACTIVE'
+              ? 'No tenés participaciones en campañas activas en este momento.'
+              : selectedTab === 'FINISHED'
+                ? 'Aún no tenés participaciones en campañas finalizadas.'
+                : 'No tenés pedidos pendientes de pago o verificación.'}
+          </p>
+        </div>
+      ) : (
+        visibleGroups.map((group) => {
         const badge = formatCampaignStatusBadge(group.campaign.status);
         return (
           <section
@@ -225,7 +304,8 @@ function OrdersSummaryView({ orders }: { orders: PublicOrderDetail[] }) {
             </div>
           </section>
         );
-      })}
+      })
+      )}
     </div>
   );
 }
