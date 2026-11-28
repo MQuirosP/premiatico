@@ -1,7 +1,8 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ImageLightboxModal } from '@/components/ui/image-lightbox-modal';
 import type { CampaignGalleryImage } from '@/types/campaign';
 
 interface CampaignPublicGalleryProps {
@@ -32,6 +33,7 @@ export function CampaignPublicGallery({
   }, [items]);
 
   const [activeIndex, setActiveIndex] = useState(defaultIndex);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
     setActiveIndex(defaultIndex);
@@ -48,14 +50,28 @@ export function CampaignPublicGallery({
 
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-2xl border bg-slate-900 shadow-md aspect-square">
+      <div
+        onClick={() => setLightboxOpen(true)}
+        className="group relative overflow-hidden rounded-2xl border bg-slate-900 shadow-md aspect-square cursor-zoom-in"
+      >
         <img
           src={activeImage.url ?? ''}
           alt={title}
           decoding="async"
           fetchPriority="high"
-          className="h-full w-full object-cover transition-opacity duration-200"
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
         />
+        <button
+          type="button"
+          aria-label="Ampliar foto"
+          onClick={(e) => {
+            e.stopPropagation();
+            setLightboxOpen(true);
+          }}
+          className="absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-950/65 text-white border border-white/20 backdrop-blur-sm shadow-sm hover:bg-slate-950/85 active:scale-95 transition"
+        >
+          <ZoomIn className="h-4 w-4" />
+        </button>
       </div>
 
       {items.length > 1 ? (
@@ -108,6 +124,17 @@ export function CampaignPublicGallery({
           </button>
         </div>
       ) : null}
+
+      <ImageLightboxModal
+        open={lightboxOpen}
+        images={items.map((img, idx) => ({
+          url: img.url ?? '',
+          alt: `${title} — foto ${idx + 1}`,
+        }))}
+        activeIndex={activeIndex}
+        onChangeIndex={setActiveIndex}
+        onClose={() => setLightboxOpen(false)}
+      />
     </div>
   );
 }

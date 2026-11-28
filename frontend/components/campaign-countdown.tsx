@@ -85,7 +85,7 @@ export function CampaignCountdown({
     <div
       className={`relative overflow-hidden rounded-2xl border p-4 sm:p-5 text-white shadow-md ${theme.countdownCard}`}
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3.5">
         <div className="space-y-1">
           <div
             className={`inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${theme.countdownAccentText}`}
@@ -127,7 +127,7 @@ export function CampaignCountdown({
           ) : null}
         </div>
 
-        <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
           {units.map((unit) => (
             <div
               key={unit.label}

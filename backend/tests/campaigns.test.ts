@@ -36,6 +36,7 @@ vi.mock('../src/core/prisma.js', () => ({
           publishedAt: null,
           combos: [],
           prizes: [],
+          images: [],
           ...data,
         };
         mockCampaigns.push(created);
@@ -46,6 +47,18 @@ vi.mock('../src/core/prisma.js', () => ({
         if (found) Object.assign(found, data);
         return found;
       }),
+    },
+    campaignCategory: {
+      findUnique: vi.fn(async ({ where }: { where: { id?: string; slug?: string } }) => ({
+        id: where.id ?? 'cat_1',
+        name: 'Vehículos',
+        slug: where.slug ?? 'vehiculos',
+      })),
+      create: vi.fn(async ({ data }: { data: { name: string; slug: string } }) => ({
+        id: 'cat_1',
+        name: data.name,
+        slug: data.slug,
+      })),
     },
     participation: {
       count: vi.fn(async ({ where }: { where: { status: string | { in: string[] } } }) => {
@@ -128,6 +141,7 @@ describe('Campaigns & Legal Gate & Progress', () => {
       endAt: new Date('2027-01-01T00:00:00Z'),
       totalFichas: 100,
       prizes: [],
+      images: [],
       combos: [{ id: 'combo_1', name: '1 Pase', price: 4000, passQuantity: 1, fichaQuantity: 4, isActive: true }],
     });
 
