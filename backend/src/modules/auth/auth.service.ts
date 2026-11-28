@@ -20,6 +20,7 @@ export interface AuthenticatedAdmin {
   name: string;
   email: string;
   role: AdminRole;
+  hasCompletedCampaignTour?: boolean;
 }
 
 function signToken(payload: SessionPayload): string {
@@ -113,6 +114,7 @@ export async function loginAdmin(input: LoginInput): Promise<{
       name: adminUser.name,
       email: adminUser.email,
       role: adminUser.role,
+      hasCompletedCampaignTour: adminUser.hasCompletedCampaignTour ?? false,
     },
     token,
     expiresAt: new Date(expSeconds * 1000),
@@ -165,6 +167,7 @@ export async function resolveAdminFromToken(token: string): Promise<Authenticate
       email: true,
       role: true,
       isActive: true,
+      hasCompletedCampaignTour: true,
     },
   });
 
@@ -177,7 +180,15 @@ export async function resolveAdminFromToken(token: string): Promise<Authenticate
     name: adminUser.name,
     email: adminUser.email,
     role: adminUser.role,
+    hasCompletedCampaignTour: adminUser.hasCompletedCampaignTour ?? false,
   };
+}
+
+export async function completeAdminCampaignTour(adminId: string): Promise<void> {
+  await prisma.adminUser.update({
+    where: { id: adminId },
+    data: { hasCompletedCampaignTour: true },
+  });
 }
 
 export async function changeOwnAdminPassword(

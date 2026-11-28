@@ -1,10 +1,11 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
   Banknote,
   Clock,
+  HelpCircle,
   Megaphone,
   Plus,
   Receipt,
@@ -17,6 +18,11 @@ import Link from 'next/link';
 import { DashboardSkeleton } from '@/components/ui/skeleton';
 import { apiRequest } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
+import {
+  completeCampaignTourRequest,
+  getAdminMeRequest,
+  type AdminUser,
+} from '@/services/auth';
 
 interface DashboardStats {
   activeCampaigns: number;
@@ -27,6 +33,13 @@ interface DashboardStats {
 }
 
 export default function AdminDashboardPage() {
+  const queryClient = useQueryClient();
+  const { data: meData } = useQuery({
+    queryKey: ['admin-me'],
+    queryFn: getAdminMeRequest,
+  });
+  const showCampaignTourBanner = meData?.admin.hasCompletedCampaignTour === false;
+
   const { data, isLoading } = useQuery({
     queryKey: ['admin-dashboard'],
     queryFn: () => apiRequest<DashboardStats>('/admin/dashboard'),
@@ -149,6 +162,52 @@ export default function AdminDashboardPage() {
           Resumen operativo en tiempo real de campañas activas, pedidos del día, pagos SINPE y fichas en juego.
         </p>
       </div>
+
+      {showCampaignTourBanner ? (
+        <div className="flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/80 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-blue-900/60 dark:bg-blue-950/30">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
+              <HelpCircle className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                ¿Primera vez creando una campaña?
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                Te guiamos en 4 pasos rápidos para crear campañas, configurar combos/pases y evaluar ganadores.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                void completeCampaignTourRequest()
+                  .then(() => {
+                    queryClient.setQueryData<{ admin: AdminUser } | undefined>(
+                      ['admin-me'],
+                      (prev) =>
+                        prev
+                          ? { admin: { ...prev.admin, hasCompletedCampaignTour: true } }
+                          : prev,
+                    );
+                  })
+                  .catch(() => undefined);
+              }}
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              Omitir
+            </button>
+            <Link
+              href="/admin/campanas?tour=1"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 active:scale-95 transition"
+            >
+              Iniciar tour
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+      ) : null}
 
       {isLoading ? (
         <DashboardSkeleton />

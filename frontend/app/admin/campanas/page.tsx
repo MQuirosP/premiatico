@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CheckCircle2,
+  HelpCircle,
   Loader2,
   Megaphone,
   PauseCircle,
@@ -19,8 +20,14 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CampaignCombosPanel } from '@/components/admin/campaign-combos-panel';
 import { CampaignWizard } from '@/components/admin/campaign-wizard';
+import { SpotlightTour, type SpotlightStep } from '@/components/admin/spotlight-tour';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
+import {
+  completeCampaignTourRequest,
+  getAdminMeRequest,
+  type AdminUser,
+} from '@/services/auth';
 import {
   CAMPAIGN_STATUS,
   getCampaignStatusBadge,
@@ -40,17 +47,79 @@ import {
 } from '@/services/campaigns';
 import type { AdminCampaign } from '@/types/campaign';
 
+const CAMPAIGN_TOUR_STEPS: SpotlightStep[] = [
+  {
+    selector: '[data-tour="new-campaign-btn"]',
+    title: '1. Creá tu campaña',
+    description:
+      'Hacé clic aquí para abrir el asistente: definís título, categoría, fecha de cierre/sorteo, cantidad de fichas (2 a 5 dígitos) y la portada.',
+  },
+  {
+    selector: '[data-tour="campaigns-list"]',
+    title: '2. Controlá estado y aprobación legal',
+    description:
+      'Cada campaña nace en Borrador. Desde aquí podés aprobar su estado legal, publicarla, pausarla o ver el avance de fichas vendidas en tiempo real.',
+  },
+  {
+    selector: '[data-tour="configure-btn"]',
+    title: '3. Combos, pases y premios',
+    description:
+      'Entrá a Configurar para crear los combos de precios, vincular pases digitales y configurar premios mayores o sorteos flash.',
+  },
+  {
+    selector: '[data-tour="draws-btn"]',
+    title: '4. Evaluá ganadores en Sorteos',
+    description:
+      'Cuando llegue la fecha del sorteo, usá Sorteos para evaluar el número ganador o correr sorteos aleatorios y notificar al ganador.',
+  },
+  {
+    selector: '[data-tour="tour-help-btn"]',
+    title: '5. Repetí esta guía cuando querás',
+    description:
+      'Siempre podés volver a abrir este recorrido guiado desde el botón Ver guía.',
+  },
+];
+
 export default function AdminCampaignsPage() {
   const queryClient = useQueryClient();
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+
+  const { data: meData } = useQuery({
+    queryKey: ['admin-me'],
+    queryFn: getAdminMeRequest,
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (new URLSearchParams(window.location.search).get('new') === '1') {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('new') === '1') {
       setShowForm(true);
     }
+    if (params.get('tour') === '1') {
+      setTourOpen(true);
+    }
   }, []);
+
+  useEffect(() => {
+    if (meData?.admin && meData.admin.hasCompletedCampaignTour === false) {
+      setTourOpen(true);
+    }
+  }, [meData?.admin]);
+
+  const finishTour = () => {
+    setTourOpen(false);
+    if (meData?.admin && !meData.admin.hasCompletedCampaignTour) {
+      void completeCampaignTourRequest()
+        .then(() => {
+          queryClient.setQueryData<{ admin: AdminUser } | undefined>(['admin-me'], (prev) =>
+            prev ? { admin: { ...prev.admin, hasCompletedCampaignTour: true } } : prev,
+          );
+        })
+        .catch(() => undefined);
+    }
+  };
   const [actionError, setActionError] = useState<string | null>(null);
   const [legalCampaignId, setLegalCampaignId] = useState<string | null>(null);
   const [legalRef, setLegalRef] = useState('');
@@ -235,12 +304,14 @@ export default function AdminCampaignsPage() {
         </button>
       )}
       <Link
+        data-tour="configure-btn"
         href={`/admin/campanas/detalle?id=${encodeURIComponent(c.id)}`}
         className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 active:scale-95 transition"
       >
         <Settings className="h-3.5 w-3.5" /> Configurar
       </Link>
       <Link
+        data-tour="draws-btn"
         href={`/admin/sorteos?campaignId=${encodeURIComponent(c.id)}`}
         className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 active:scale-95 transition"
       >
@@ -259,14 +330,26 @@ export default function AdminCampaignsPage() {
             Administrá campañas promocionales, autorización legal y publicación.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
-        >
-          <Plus className="h-4 w-4 shrink-0" />
-          Nueva campaña
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-tour="tour-help-btn"
+            onClick={() => setTourOpen(true)}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition whitespace-nowrap"
+          >
+            <HelpCircle className="h-4 w-4 text-blue-600 shrink-0" />
+            Ver guía
+          </button>
+          <button
+            type="button"
+            data-tour="new-campaign-btn"
+            onClick={() => setShowForm((v) => !v)}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 active:scale-95 transition whitespace-nowrap"
+          >
+            <Plus className="h-4 w-4 shrink-0" />
+            Nueva campaña
+          </button>
+        </div>
       </div>
 
       {actionError ? (
@@ -285,7 +368,7 @@ export default function AdminCampaignsPage() {
         />
       ) : null}
 
-      <div className="rounded-xl border bg-white shadow-sm overflow-hidden">
+      <div data-tour="campaigns-list" className="rounded-xl border bg-white shadow-sm overflow-hidden">
         {isLoading ? (
           <TableSkeleton rows={5} columns={5} hasThumbnail />
         ) : !campaigns || campaigns.length === 0 ? (
@@ -452,6 +535,13 @@ export default function AdminCampaignsPage() {
           setComboCampaignId(null);
           setComboSavedMsg(null);
         }}
+      />
+
+      <SpotlightTour
+        open={tourOpen}
+        steps={CAMPAIGN_TOUR_STEPS}
+        onFinish={finishTour}
+        onSkip={finishTour}
       />
     </div>
   );

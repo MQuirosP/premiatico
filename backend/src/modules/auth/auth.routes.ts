@@ -4,6 +4,7 @@ import { rateLimit } from '../../middlewares/rateLimit.js';
 import { validate } from '../../middlewares/validate.js';
 import {
   changePasswordController,
+  completeCampaignTourController,
   loginController,
   logoutController,
   meController,
@@ -26,3 +27,4 @@ authRouter.post(
   validate({ body: changePasswordSchema }),
   changePasswordController,
 );
+authRouter.post('/complete-tour', requireAdminAuth, completeCampaignTourController);

@@ -5,6 +5,7 @@ export interface AdminUser {
   name: string;
   email: string;
   role: 'SUPER_ADMIN' | 'OPERATOR';
+  hasCompletedCampaignTour?: boolean;
 }
 
 export async function loginAdminRequest(input: {
@@ -42,5 +43,13 @@ export async function changeAdminPasswordRequest(input: {
   return apiRequest<{ message: string }>('/admin/auth/change-password', {
     method: 'POST',
     body: JSON.stringify(input),
+  });
+}
+
+export async function completeCampaignTourRequest(): Promise<{
+  hasCompletedCampaignTour: boolean;
+}> {
+  return apiRequest<{ hasCompletedCampaignTour: boolean }>('/admin/auth/complete-tour', {
+    method: 'POST',
   });
 }

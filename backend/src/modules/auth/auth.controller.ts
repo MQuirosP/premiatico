@@ -2,7 +2,12 @@ import type { Request, Response, NextFunction } from 'express';
 import { env } from '../../core/env.js';
 import { extractAdminToken } from '../../middlewares/authAdmin.js';
 import type { ChangePasswordInput, LoginInput } from './auth.schema.js';
-import { changeOwnAdminPassword, loginAdmin, logoutAdmin } from './auth.service.js';
+import {
+  changeOwnAdminPassword,
+  completeAdminCampaignTour,
+  loginAdmin,
+  logoutAdmin,
+} from './auth.service.js';
 
 export async function loginController(
   req: Request<unknown, unknown, LoginInput>,
@@ -59,6 +64,22 @@ export function meController(req: Request, res: Response): void {
     success: true,
     data: { admin: req.admin },
   });
+}
+
+export async function completeCampaignTourController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    await completeAdminCampaignTour(req.admin!.id);
+    res.status(200).json({
+      success: true,
+      data: { hasCompletedCampaignTour: true },
+    });
+  } catch (error) {
+    next(error);
+  }
 }
 
 export async function changePasswordController(
