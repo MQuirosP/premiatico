@@ -67,6 +67,8 @@ export interface PublicOrderDetail {
     title: string;
     slug: string;
     status?: string;
+    drawAt?: string | null;
+    endAt?: string;
   };
   items: Array<{
     comboName: string;

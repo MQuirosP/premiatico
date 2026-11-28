@@ -17,7 +17,7 @@ function generatePublicReference(): string {
 
 const publicOrderInclude = {
   customer: { select: { fullName: true } },
-  campaign: { select: { id: true, title: true, slug: true, status: true } },
+  campaign: { select: { id: true, title: true, slug: true, status: true, drawAt: true, endAt: true } },
   items: true,
   participations: {
     where: { status: { in: ['RESERVED' as const, 'CONFIRMED' as const] } },
@@ -44,7 +44,14 @@ async function formatPublicOrder(order: {
   confirmedAt: Date | null;
   createdAt?: Date;
   customer?: { fullName: string } | null;
-  campaign: { id: string; title: string; slug: string; status?: string };
+  campaign: {
+    id: string;
+    title: string;
+    slug: string;
+    status?: string;
+    drawAt?: Date | null;
+    endAt?: Date;
+  };
   items: Array<{
     comboNameSnapshot: string;
     passQuantitySnapshot: number;
@@ -308,7 +315,6 @@ export async function getPublicOrderByReference(publicReference: string, accessT
 export async function lookupPublicOrdersByCustomer(identifier: string) {
   const trimmed = identifier.trim();
   const isEmail = trimmed.includes('@');
-  const now = new Date();
 
   const customerWhere = isEmail
     ? { email: z.string().email('Correo electrónico inválido').toLowerCase().parse(trimmed) }
@@ -322,11 +328,16 @@ export async function lookupPublicOrdersByCustomer(identifier: string) {
   const orders = await prisma.order.findMany({
     where: {
       customer: customerWhere,
-      campaign: {
-        status: 'ACTIVE',
-        endAt: { gt: now },
-        OR: [{ drawAt: null }, { drawAt: { gt: now } }],
-      },
+      OR: [
+        {
+          campaign: { status: 'ACTIVE' },
+          status: { in: ['CONFIRMED', 'UNDER_REVIEW', 'PENDING_PAYMENT'] },
+        },
+        {
+          campaign: { status: { in: ['CLOSED', 'COMPLETED'] } },
+          status: { in: ['CONFIRMED', 'UNDER_REVIEW'] },
+        },
+      ],
     },
     orderBy: { createdAt: 'desc' },
     include: publicOrderInclude,

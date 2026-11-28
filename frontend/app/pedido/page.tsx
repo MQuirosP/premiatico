@@ -28,8 +28,11 @@ function formatOrderStatusLabel(order: PublicOrderDetail): { label: string; clas
 }
 
 function formatCampaignStatusBadge(status?: string): { label: string; className: string } {
-  if (status === 'COMPLETED' || status === 'CLOSED') {
+  if (status === 'COMPLETED') {
     return { label: 'FINALIZADA', className: 'bg-slate-100 text-slate-700' };
+  }
+  if (status === 'CLOSED') {
+    return { label: 'CERRADA', className: 'bg-amber-100 text-amber-800' };
   }
   return { label: 'ACTIVA', className: 'bg-emerald-100 text-emerald-700' };
 }
@@ -54,7 +57,7 @@ function OrdersSummaryView({ orders }: { orders: PublicOrderDetail[] }) {
         if (!resolvedName && order.customerName) {
           resolvedName = order.customerName;
         }
-        if (order.status !== 'CONFIRMED' || order.payment?.status !== 'APPROVED') {
+        if (order.status === 'PENDING_PAYMENT' || order.status === 'UNDER_REVIEW') {
           pending += 1;
         }
         total += order.fichas.length;
@@ -73,10 +76,17 @@ function OrdersSummaryView({ orders }: { orders: PublicOrderDetail[] }) {
         }
       }
 
-      const groups = Array.from(map.values()).map((g) => ({
-        ...g,
-        fichas: [...g.fichas].sort(),
-      }));
+      const groups = Array.from(map.values())
+        .map((g) => ({
+          ...g,
+          fichas: [...g.fichas].sort(),
+        }))
+        .sort((a, b) => {
+          const aFinished = a.campaign.status === 'COMPLETED' || a.campaign.status === 'CLOSED';
+          const bFinished = b.campaign.status === 'COMPLETED' || b.campaign.status === 'CLOSED';
+          if (aFinished !== bFinished) return aFinished ? 1 : -1;
+          return 0;
+        });
 
       const activeCount = groups.filter(
         (g) => g.campaign.status !== 'COMPLETED' && g.campaign.status !== 'CLOSED',
@@ -134,18 +144,37 @@ function OrdersSummaryView({ orders }: { orders: PublicOrderDetail[] }) {
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1.5">
                 <h3 className="text-lg font-extrabold text-slate-900">{group.campaign.title}</h3>
-                <span
-                  className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badge.className}`}
-                >
-                  {badge.label}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badge.className}`}
+                  >
+                    {badge.label}
+                  </span>
+                  {group.campaign.drawAt || group.campaign.endAt ? (
+                    <span className="text-xs text-slate-500">
+                      {group.campaign.status === 'COMPLETED' ? 'Jugó ' : 'Sorteo '}
+                      {new Date(group.campaign.drawAt ?? group.campaign.endAt!).toLocaleDateString(
+                        'es-CR',
+                      )}
+                    </span>
+                  ) : null}
+                </div>
               </div>
-              <Link
-                href={`/campana?slug=${encodeURIComponent(group.campaign.slug)}`}
-                className="text-xs font-semibold text-slate-600 hover:text-blue-600 whitespace-nowrap"
-              >
-                Ver campaña
-              </Link>
+              {group.campaign.status === 'COMPLETED' ? (
+                <Link
+                  href="/ganadores"
+                  className="text-xs font-semibold text-amber-700 hover:text-amber-600 whitespace-nowrap"
+                >
+                  Ver ganadores
+                </Link>
+              ) : (
+                <Link
+                  href={`/campana?slug=${encodeURIComponent(group.campaign.slug)}`}
+                  className="text-xs font-semibold text-slate-600 hover:text-blue-600 whitespace-nowrap"
+                >
+                  Ver campaña
+                </Link>
+              )}
             </div>
 
             <div className="space-y-2 border-t pt-4">
@@ -277,7 +306,7 @@ function OrderLookupContent() {
           </div>
         ) : customerQuery && orders.length === 0 ? (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            No encontramos pedidos en sorteos vigentes con ese dato.
+            No encontramos pedidos asociados a ese dato.
           </div>
         ) : orders.length > 0 ? (
           <OrdersSummaryView orders={orders} />
