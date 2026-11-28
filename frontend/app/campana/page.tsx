@@ -12,7 +12,7 @@ import { ComboSelector } from '@/components/combo-selector';
 import { PackageFichasModal } from '@/components/package-fichas-modal';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
-import { DetailSkeleton } from '@/components/ui/skeleton';
+import { CampaignDetailSkeleton } from '@/components/ui/skeleton';
 import { getCampaignTheme } from '@/lib/campaign-themes';
 import { getPrizeRuleBadges } from '@/lib/prize-helpers';
 import { formatCRC } from '@/lib/utils';
@@ -44,8 +44,12 @@ function CampaignDetailContent() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <DetailSkeleton />
+      <div className="min-h-screen flex flex-col bg-slate-50">
+        <SiteHeader />
+        <main className="flex-1">
+          <CampaignDetailSkeleton />
+        </main>
+        <SiteFooter />
       </div>
     );
   }
@@ -137,6 +141,43 @@ function CampaignDetailContent() {
           </div>
         </section>
 
+        <section
+          aria-label="Cómo participar"
+          className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 sm:px-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/60"
+        >
+          <div className="grid gap-3 sm:grid-cols-3 sm:gap-6">
+            <div className="flex items-center gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600/15 text-xs font-extrabold text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
+                1
+              </span>
+              <div className="min-w-0 leading-tight">
+                <p className="text-xs font-bold text-slate-900">Elegí tu combo</p>
+                <p className="text-[11px] text-slate-500">Seleccioná tus pases digitales</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 sm:border-l sm:border-slate-200/70 sm:pl-6 dark:sm:border-slate-800">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-xs font-extrabold text-amber-600 dark:bg-amber-400/20 dark:text-amber-300">
+                2
+              </span>
+              <div className="min-w-0 leading-tight">
+                <p className="text-xs font-bold text-slate-900">Descubrí tus fichas</p>
+                <p className="text-[11px] text-slate-500">Números asignados al instante</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 sm:border-l sm:border-slate-200/70 sm:pl-6 dark:sm:border-slate-800">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-xs font-extrabold text-emerald-600 dark:bg-emerald-400/20 dark:text-emerald-300">
+                3
+              </span>
+              <div className="min-w-0 leading-tight">
+                <p className="text-xs font-bold text-slate-900">Pagá con SINPE Móvil</p>
+                <p className="text-[11px] text-slate-500">Subí tu comprobante y listo</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {(() => {
           const activePrizes = (campaign.prizes ?? []).filter((p) => !p.winnerEvaluatedAt);
           if (activePrizes.length === 0) return null;
@@ -208,7 +249,7 @@ function CampaignDetailContent() {
           );
         })()}
 
-        <section className="space-y-4">
+        <section id="elegir-combo" className="space-y-4 scroll-mt-20">
           <div>
             <h2 className="text-xl font-bold text-slate-900">1. Elegí tu combo</h2>
             <p className="text-sm text-slate-500">
@@ -220,6 +261,12 @@ function CampaignDetailContent() {
             combos={campaign.combos}
             selectedComboId={selectedCombo?.id ?? null}
             themeColor={campaign.themeColor}
+            minFlashAmount={(() => {
+              const amounts = (campaign.prizes ?? [])
+                .filter((p) => !p.winnerEvaluatedAt && p.minOrderAmount && p.minOrderAmount > 0)
+                .map((p) => p.minOrderAmount as number);
+              return amounts.length > 0 ? Math.min(...amounts) : null;
+            })()}
             onSelect={(combo) => {
               setSelectedCombo(combo);
               setModalOpen(true);
@@ -249,11 +296,38 @@ function CampaignDetailContent() {
           ) : null}
         </section>
 
-        <section className="rounded-2xl border bg-white p-6 space-y-2">
+        <section className="rounded-2xl border bg-white p-6 space-y-2 mb-16 md:mb-0">
           <h2 className="text-base font-bold text-slate-900">Condiciones y reglamento</h2>
           <p className="text-xs text-slate-600 whitespace-pre-line">{campaign.terms}</p>
         </section>
       </main>
+
+      {campaign.combos.length > 0 && !modalOpen ? (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                Combos desde
+              </p>
+              <p className="text-base font-extrabold text-slate-900">
+                {formatCRC(
+                  campaign.combos.reduce(
+                    (min, c) => (c.price < min ? c.price : min),
+                    campaign.combos[0]?.price ?? 0,
+                  ),
+                )}
+              </p>
+            </div>
+            <a
+              href="#elegir-combo"
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold shadow-sm transition active:scale-95 ${theme.ctaButton}`}
+            >
+              Elegir mi combo →
+            </a>
+          </div>
+        </div>
+      ) : null}
+
       <PackageFichasModal
         campaignId={campaign.id}
         campaignTitle={campaign.title}
@@ -268,13 +342,7 @@ function CampaignDetailContent() {
 
 export default function CampaignPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-5xl px-4 py-10">
-          <DetailSkeleton />
-        </div>
-      }
-    >
+    <Suspense fallback={<CampaignDetailSkeleton />}>
       <CampaignDetailContent />
     </Suspense>
   );

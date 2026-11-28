@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Plus, Ticket, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ApiError } from '@/lib/api';
 import { isCampaignReadOnly } from '@/lib/domain-constants';
 import { formatCRC } from '@/lib/utils';
@@ -34,6 +35,7 @@ export function CampaignDetailCombosPanel({
   const [selectedPassIds, setSelectedPassIds] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [comboToDelete, setComboToDelete] = useState<{ id: string; name: string } | null>(null);
 
   const canEdit = !isCampaignReadOnly(campaignStatus);
 
@@ -295,11 +297,7 @@ export function CampaignDetailCombosPanel({
                     <button
                       type="button"
                       disabled={isDeletingThis}
-                      onClick={() => {
-                        if (window.confirm(`¿Eliminar o desactivar el combo "${combo.name}"?`)) {
-                          deleteMutation.mutate(combo.id);
-                        }
-                      }}
+                      onClick={() => setComboToDelete({ id: combo.id, name: combo.name })}
                       className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60 active:scale-95 transition"
                     >
                       {isDeletingThis ? (
@@ -316,6 +314,22 @@ export function CampaignDetailCombosPanel({
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(comboToDelete)}
+        title="Eliminar o desactivar combo"
+        description={`¿Seguro que querés eliminar o desactivar el combo "${comboToDelete?.name ?? ''}"?`}
+        confirmLabel="Eliminar"
+        variant="danger"
+        isPending={deleteMutation.isPending}
+        onCancel={() => setComboToDelete(null)}
+        onConfirm={() => {
+          if (!comboToDelete) return;
+          deleteMutation.mutate(comboToDelete.id, {
+            onSettled: () => setComboToDelete(null),
+          });
+        }}
+      />
     </section>
   );
 }

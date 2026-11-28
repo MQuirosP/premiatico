@@ -8,7 +8,7 @@ import { Suspense, useState } from 'react';
 import { CampaignWizard } from '@/components/admin/campaign-wizard';
 import { CampaignProgressBar } from '@/components/campaign-progress';
 import { FichasModal, type FichasModalEntry } from '@/components/fichas-modal';
-import { DetailSkeleton } from '@/components/ui/skeleton';
+import { AdminCampaignDetailSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import {
   CAMPAIGN_STATUS,
@@ -77,7 +77,7 @@ function CampaignDetailInner() {
   }
 
   if (isLoading) {
-    return <DetailSkeleton />;
+    return <AdminCampaignDetailSkeleton />;
   }
 
   if (isError || !campaign) {
@@ -448,7 +448,7 @@ function CampaignDetailInner() {
 
 export default function AdminCampaignDetailPage() {
   return (
-    <Suspense fallback={<DetailSkeleton />}>
+    <Suspense fallback={<AdminCampaignDetailSkeleton />}>
       <CampaignDetailInner />
     </Suspense>
   );

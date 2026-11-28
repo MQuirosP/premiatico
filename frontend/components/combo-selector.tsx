@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Gift, Ticket } from 'lucide-react';
+import { Check, Gift, Ticket, Zap } from 'lucide-react';
 import { getCampaignTheme } from '@/lib/campaign-themes';
 import { cn, formatCRC } from '@/lib/utils';
 import type { CampaignCombo } from '@/types/campaign';
@@ -9,6 +9,7 @@ interface ComboSelectorProps {
   combos: CampaignCombo[];
   selectedComboId: string | null;
   themeColor?: string | null;
+  minFlashAmount?: number | null;
   onSelect: (combo: CampaignCombo) => void;
 }
 
@@ -16,6 +17,7 @@ export function ComboSelector({
   combos,
   selectedComboId,
   themeColor,
+  minFlashAmount,
   onSelect,
 }: ComboSelectorProps) {
   const theme = getCampaignTheme(themeColor);
@@ -25,13 +27,15 @@ export function ComboSelector({
       {combos.map((combo) => {
         const selected = combo.id === selectedComboId;
         const highlighted = Boolean(combo.badgeLabel);
+        const qualifiesFlash =
+          minFlashAmount != null && minFlashAmount > 0 && combo.price >= minFlashAmount;
         return (
           <button
             key={combo.id}
             type="button"
             onClick={() => onSelect(combo)}
             className={cn(
-              'relative flex flex-col justify-between rounded-2xl border p-5 text-left transition-all',
+              'relative flex flex-col justify-between rounded-2xl border p-5 text-left transition-all active:scale-[0.98]',
               selected
                 ? theme.selectedCard
                 : highlighted
@@ -70,6 +74,14 @@ export function ComboSelector({
                     {combo.passQuantity === 1 ? 'Pase digital' : 'Pases digitales'}
                   </span>
                 </div>
+                {qualifiesFlash ? (
+                  <div className="pl-7 pt-0.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                      <Zap className="h-3 w-3 text-amber-600" />
+                      Participa en Flash
+                    </span>
+                  </div>
+                ) : null}
               </div>
 
               <span className="text-xl font-extrabold text-slate-900">

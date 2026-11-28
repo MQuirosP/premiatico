@@ -17,6 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ApiError } from '@/lib/api';
 import {
   CAMPAIGN_DRAW_MODE,
@@ -75,6 +76,7 @@ export function CampaignPrizesPanel({
   const [showAddForm, setShowAddForm] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [prizeToReset, setPrizeToReset] = useState<{ id: string; name: string } | null>(null);
 
   const [createMode, setCreateMode] = useState<PrizeCreateMode>(PRIZE_CREATE_MODE.SINGLE);
   const [name, setName] = useState('');
@@ -1085,16 +1087,8 @@ export function CampaignPrizesPanel({
                         <button
                           type="button"
                           disabled={resetMutation.isPending}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                `¿Seguro que querés revertir la evaluación de "${prize.name}"? Quedará como pendiente sin ganador.`,
-                              )
-                            ) {
-                              resetMutation.mutate(prize.id);
-                            }
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                          onClick={() => setPrizeToReset({ id: prize.id, name: prize.name })}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 active:scale-95 transition"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
                           {resetMutation.isPending ? 'Revirtiendo...' : 'Revertir evaluación'}
@@ -1199,6 +1193,22 @@ export function CampaignPrizesPanel({
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(prizeToReset)}
+        title="Revertir evaluación del sorteo"
+        description={`¿Seguro que querés revertir la evaluación de "${prizeToReset?.name ?? ''}"? Quedará como pendiente sin ganador.`}
+        confirmLabel="Revertir"
+        variant="danger"
+        isPending={resetMutation.isPending}
+        onCancel={() => setPrizeToReset(null)}
+        onConfirm={() => {
+          if (!prizeToReset) return;
+          resetMutation.mutate(prizeToReset.id, {
+            onSettled: () => setPrizeToReset(null),
+          });
+        }}
+      />
     </section>
   );
 }

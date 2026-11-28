@@ -11,6 +11,7 @@ import {
   ShieldAlert,
   Sparkles,
   Ticket,
+  Trophy,
 } from 'lucide-react';
 import Link from 'next/link';
 import { DashboardSkeleton } from '@/components/ui/skeleton';
@@ -110,6 +111,15 @@ export default function AdminDashboardPage() {
       surfaceClass:
         'border-emerald-200/70 bg-gradient-to-br from-emerald-50/70 via-white to-white hover:border-emerald-400 hover:ring-emerald-500/20 focus-visible:ring-emerald-500 dark:border-emerald-900/50 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900 dark:hover:border-emerald-500/70',
       iconWrapClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300',
+    },
+    {
+      label: 'Centro de Sorteos',
+      description: 'Evaluá premios mayores, flash y ganadores.',
+      href: '/admin/sorteos',
+      icon: Trophy,
+      surfaceClass:
+        'border-amber-200/70 bg-gradient-to-br from-amber-50/70 via-white to-white hover:border-amber-400 hover:ring-amber-500/20 focus-visible:ring-amber-500 dark:border-amber-900/50 dark:from-amber-950/40 dark:via-slate-900 dark:to-slate-900 dark:hover:border-amber-500/70',
+      iconWrapClass: 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300',
     },
     {
       label: 'Pases y Fichas',

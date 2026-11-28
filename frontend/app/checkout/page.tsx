@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { SinpePaymentStep } from '@/components/checkout/sinpe-payment-step';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
-import { DetailSkeleton, Skeleton } from '@/components/ui/skeleton';
+import { CheckoutSkeleton, Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
 import {
@@ -587,13 +587,7 @@ function CheckoutContent() {
 
 export default function CheckoutPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-5xl px-4 py-10">
-          <DetailSkeleton />
-        </div>
-      }
-    >
+    <Suspense fallback={<CheckoutSkeleton />}>
       <CheckoutContent />
     </Suspense>
   );

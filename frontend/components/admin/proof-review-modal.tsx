@@ -1,6 +1,8 @@
 'use client';
 
-import { Check, Loader2, X } from 'lucide-react';
+import { Check, Loader2, X, ZoomIn } from 'lucide-react';
+import { useState } from 'react';
+import { ImageLightboxModal } from '@/components/ui/image-lightbox-modal';
 import { formatCRC } from '@/lib/utils';
 
 export interface ProofModalPaymentInfo {
@@ -39,7 +41,11 @@ export function ProofReviewModal({
   onReject,
   isSubmitting,
 }: ProofReviewModalProps) {
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
   if (!selectedProof) return null;
+
+  const isImageProof = selectedProof.mimeType.startsWith('image/');
 
   return (
     <div
@@ -71,13 +77,24 @@ export function ProofReviewModal({
         </div>
 
         <div className="flex-1 overflow-auto bg-slate-100 p-4 flex items-center justify-center">
-          {selectedProof.mimeType.startsWith('image/') ? (
-            <img
-              src={selectedProof.url}
-              alt={`Comprobante ${selectedProof.payment.order.publicReference}`}
-              decoding="async"
-              className="max-h-[65vh] w-auto rounded-lg object-contain shadow"
-            />
+          {isImageProof ? (
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              className="group relative inline-flex items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              title="Ampliar comprobante"
+            >
+              <img
+                src={selectedProof.url}
+                alt={`Comprobante ${selectedProof.payment.order.publicReference}`}
+                decoding="async"
+                className="max-h-[65vh] w-auto rounded-lg object-contain shadow transition group-hover:brightness-95"
+              />
+              <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-slate-950/80 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur transition group-hover:bg-slate-950">
+                <ZoomIn className="h-3.5 w-3.5" />
+                Ampliar
+              </span>
+            </button>
           ) : (
             <iframe
               src={selectedProof.url}
@@ -142,6 +159,21 @@ export function ProofReviewModal({
           </button>
         </div>
       </div>
+
+      {isImageProof ? (
+        <ImageLightboxModal
+          open={lightboxOpen}
+          images={[
+            {
+              url: selectedProof.url,
+              alt: `Comprobante ${selectedProof.payment.order.publicReference}`,
+            },
+          ]}
+          activeIndex={0}
+          onChangeIndex={() => {}}
+          onClose={() => setLightboxOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { Award, Calendar, Sparkles, Trophy, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
-import { CardGridSkeleton } from '@/components/ui/skeleton';
+import { WinnersListSkeleton } from '@/components/ui/skeleton';
 import { formatCRC } from '@/lib/utils';
 import { listPublicWinners } from '@/services/campaigns';
 
@@ -52,7 +52,7 @@ export default function GanadoresPage() {
         </div>
 
         {isLoading ? (
-          <CardGridSkeleton count={3} />
+          <WinnersListSkeleton count={4} />
         ) : isError ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800 text-center">
             No pudimos cargar los ganadores en este momento. Intentá recargar en unos segundos.

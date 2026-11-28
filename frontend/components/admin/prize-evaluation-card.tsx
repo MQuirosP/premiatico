@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ApiError } from '@/lib/api';
 import { CAMPAIGN_STATUS } from '@/lib/domain-constants';
 import { buildPrizeWinnerMessage, getPrizeRuleBadges, normalizeCostaRicaPhone } from '@/lib/prize-helpers';
@@ -51,6 +52,7 @@ export function PrizeEvaluationCard({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [eligiblePreview, setEligiblePreview] = useState<PrizeEligibleSummary | null>(null);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [emailFeedback, setEmailFeedback] = useState<{
     status: 'sent' | 'already_sent' | 'info' | 'error';
     message: string;
@@ -499,15 +501,7 @@ export function PrizeEvaluationCard({
             <button
               type="button"
               disabled={resetMutation.isPending}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    `¿Seguro que querés revertir la evaluación de "${prize.name}"? Quedará como pendiente sin ganador.`,
-                  )
-                ) {
-                  resetMutation.mutate();
-                }
-              }}
+              onClick={() => setConfirmResetOpen(true)}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 active:scale-95 transition"
             >
               {resetMutation.isPending ? (
@@ -589,6 +583,21 @@ export function PrizeEvaluationCard({
           )}
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={confirmResetOpen}
+        title="Revertir evaluación del sorteo"
+        description={`¿Seguro que querés revertir la evaluación de "${prize.name}"? Quedará como pendiente sin ganador.`}
+        confirmLabel="Revertir"
+        variant="danger"
+        isPending={resetMutation.isPending}
+        onCancel={() => setConfirmResetOpen(false)}
+        onConfirm={() => {
+          resetMutation.mutate(undefined, {
+            onSettled: () => setConfirmResetOpen(false),
+          });
+        }}
+      />
     </div>
   );
 }

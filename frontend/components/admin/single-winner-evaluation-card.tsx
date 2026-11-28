@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Award, CheckCircle2, Loader2, RotateCcw, Trophy, XCircle } from 'lucide-react';
 import { useState } from 'react';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
 import {
@@ -22,6 +23,7 @@ export function SingleWinnerEvaluationCard({ campaign }: SingleWinnerEvaluationC
   const [winnerNotes, setWinnerNotes] = useState('');
   const [evalError, setEvalError] = useState<string | null>(null);
   const [latestResult, setLatestResult] = useState<CampaignWinnerResult | null>(null);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   const digits = campaign.numberDigits ?? 5;
   const maxNumberLabel = String(Math.max(0, campaign.totalFichas - 1)).padStart(digits, '0');
@@ -81,15 +83,7 @@ export function SingleWinnerEvaluationCard({ campaign }: SingleWinnerEvaluationC
           <button
             type="button"
             disabled={resetEvaluationMutation.isPending}
-            onClick={() => {
-              if (
-                window.confirm(
-                  '¿Seguro que querés revertir la evaluación de esta campaña? Se borrará el número ganador y la campaña volverá a quedar activa/cerrada según su fecha de cierre.',
-                )
-              ) {
-                resetEvaluationMutation.mutate();
-              }
-            }}
+            onClick={() => setConfirmResetOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 active:scale-95 transition"
           >
             {resetEvaluationMutation.isPending ? (
@@ -215,6 +209,21 @@ export function SingleWinnerEvaluationCard({ campaign }: SingleWinnerEvaluationC
           </div>
         )
       ) : null}
+
+      <ConfirmDialog
+        open={confirmResetOpen}
+        title="Revertir evaluación de campaña"
+        description="¿Seguro que querés revertir la evaluación de esta campaña? Se borrará el número ganador y la campaña volverá a quedar activa/cerrada según su fecha de cierre."
+        confirmLabel="Revertir"
+        variant="danger"
+        isPending={resetEvaluationMutation.isPending}
+        onCancel={() => setConfirmResetOpen(false)}
+        onConfirm={() => {
+          resetEvaluationMutation.mutate(undefined, {
+            onSettled: () => setConfirmResetOpen(false),
+          });
+        }}
+      />
     </section>
   );
 }

@@ -19,6 +19,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AdminShellSkeleton } from '@/components/ui/skeleton';
+import { apiRequest } from '@/lib/api';
 import { getAdminMeRequest, logoutAdminRequest } from '@/services/auth';
 
 const navItems = [
@@ -46,6 +47,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     enabled: !isLoginPage,
     retry: false,
   });
+
+  const { data: dashboardStats } = useQuery({
+    queryKey: ['admin-dashboard'],
+    queryFn: () => apiRequest<{ pendingPayments: number }>('/admin/dashboard'),
+    enabled: !isLoginPage && Boolean(data),
+    staleTime: 30_000,
+  });
+
+  const pendingPayments = dashboardStats?.pendingPayments ?? 0;
 
   const logoutMutation = useMutation({
     mutationFn: logoutAdminRequest,
@@ -89,6 +99,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         pathname === item.href ||
         pathname === `${item.href}/` ||
         (item.href !== '/admin' && pathname.startsWith(`${item.href}/`));
+      const showPendingBadge = item.href === '/admin/pedidos' && pendingPayments > 0;
       return (
         <Link
           key={item.href}
@@ -100,8 +111,16 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
           }`}
         >
-          <Icon className="h-4 w-4" />
-          <span>{item.label}</span>
+          <Icon className="h-4 w-4 shrink-0" />
+          <span className="truncate">{item.label}</span>
+          {showPendingBadge ? (
+            <span
+              aria-label={`${pendingPayments} pagos pendientes`}
+              className="ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white"
+            >
+              {pendingPayments > 99 ? '99+' : pendingPayments}
+            </span>
+          ) : null}
         </Link>
       );
     });

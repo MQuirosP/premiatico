@@ -2,10 +2,16 @@
 
 import { Megaphone, Menu, Search, Sparkles, Trophy, X } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 export function SiteHeader() {
+  const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const isCampaigns = pathname === '/' || pathname?.startsWith('/campana');
+  const isWinners = pathname?.startsWith('/ganadores');
+  const isOrder = pathname?.startsWith('/pedido');
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -31,20 +37,32 @@ export function SiteHeader() {
           <nav className="hidden md:flex items-center gap-5 text-sm font-semibold">
             <Link
               href="/#campanas"
-              className="text-slate-600 hover:text-blue-600 transition whitespace-nowrap"
+              className={`transition whitespace-nowrap ${
+                isCampaigns
+                  ? 'text-blue-600 font-bold underline decoration-2 underline-offset-8'
+                  : 'text-slate-600 hover:text-blue-600'
+              }`}
             >
               Campañas
             </Link>
             <Link
               href="/ganadores"
-              className="inline-flex items-center gap-1.5 text-slate-600 hover:text-amber-600 transition whitespace-nowrap"
+              className={`inline-flex items-center gap-1.5 transition whitespace-nowrap ${
+                isWinners
+                  ? 'text-amber-600 font-bold underline decoration-2 underline-offset-8'
+                  : 'text-slate-600 hover:text-amber-600'
+              }`}
             >
               <Trophy className="h-3.5 w-3.5 text-amber-500" />
               Ganadores
             </Link>
             <Link
               href="/pedido"
-              className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3.5 py-1.5 text-blue-700 hover:bg-blue-100 transition whitespace-nowrap"
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 transition whitespace-nowrap active:scale-95 ${
+                isOrder
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'bg-blue-50 text-blue-700 hover:bg-blue-100'
+              }`}
             >
               <Search className="h-3.5 w-3.5" />
               Consultar pedido

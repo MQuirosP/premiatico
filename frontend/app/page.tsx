@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Calendar, Ticket } from 'lucide-react';
+import { ArrowRight, Calendar, Ticket, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { CampaignProgressBar } from '@/components/campaign-progress';
 import { SiteFooter } from '@/components/site-footer';
@@ -32,6 +32,21 @@ export default function HomePage() {
             <p className="text-blue-100 text-lg max-w-2xl mx-auto">
               Adquirí tus pases digitales, recibí tus fichas asignadas al instante y pagá fácil con SINPE Móvil.
             </p>
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+              <a
+                href="#campanas"
+                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-amber-300 active:scale-95"
+              >
+                <span>Explorar campañas</span>
+                <ArrowRight className="h-4 w-4" />
+              </a>
+              <Link
+                href="/ganadores"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20 active:scale-95"
+              >
+                <span>Ver ganadores</span>
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -63,6 +78,7 @@ export default function HomePage() {
                   (min, c) => (c.price < min ? c.price : min),
                   campaign.combos[0]?.price ?? 0,
                 );
+                const hasPendingFlash = (campaign.prizes ?? []).some((p) => !p.winnerEvaluatedAt);
                 return (
                   <article
                     key={campaign.id}
@@ -81,10 +97,18 @@ export default function HomePage() {
                         </div>
                       ) : null}
                       <div className="p-6 space-y-4">
-                        <div className="flex items-center justify-between">
-                          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                            {campaign.category}
-                          </span>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                              {campaign.category}
+                            </span>
+                            {hasPendingFlash ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800">
+                                <Zap className="h-3 w-3 text-amber-600" />
+                                Incluye Flash
+                              </span>
+                            ) : null}
+                          </div>
                           <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                             <Calendar className="h-3.5 w-3.5" />
                             Cierra {new Date(campaign.endAt).toLocaleDateString('es-CR')}

@@ -8,7 +8,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { PrizeEvaluationCard } from '@/components/admin/prize-evaluation-card';
 import { SingleWinnerEvaluationCard } from '@/components/admin/single-winner-evaluation-card';
 import { WinnerDeliveryPanel } from '@/components/admin/winner-delivery-panel';
-import { DetailSkeleton } from '@/components/ui/skeleton';
+import { DrawsCenterSkeleton } from '@/components/ui/skeleton';
 import {
   CAMPAIGN_DRAW_MODE,
   CAMPAIGN_STATUS,
@@ -73,7 +73,7 @@ function AdminDrawsCenterInner() {
   });
 
   if (loadingCampaigns) {
-    return <DetailSkeleton />;
+    return <DrawsCenterSkeleton />;
   }
 
   if (!campaigns || campaigns.length === 0) {
@@ -216,7 +216,7 @@ function AdminDrawsCenterInner() {
       {activeTab === SORTEOS_TAB.DELIVERIES ? (
         <WinnerDeliveryPanel campaignId={selectedCampaignId || undefined} />
       ) : loadingDetail || !campaign ? (
-        <DetailSkeleton />
+        <DrawsCenterSkeleton />
       ) : activeTab === SORTEOS_TAB.PENDING ? (
         <div className="space-y-4">
           {pendingPrizes.length > 0 ? (
@@ -270,7 +270,7 @@ function AdminDrawsCenterInner() {
 
 export default function AdminDrawsCenterPage() {
   return (
-    <Suspense fallback={<DetailSkeleton />}>
+    <Suspense fallback={<DrawsCenterSkeleton />}>
       <AdminDrawsCenterInner />
     </Suspense>
   );
