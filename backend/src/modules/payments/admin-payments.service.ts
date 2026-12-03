@@ -1,4 +1,6 @@
+import { Prisma } from '@prisma/client';
 import { ConflictError, NotFoundError } from '../../core/errors.js';
+import { sliceCursorPage, type CursorPage } from '../../core/pagination.js';
 import { prisma } from '../../core/prisma.js';
 import { recordAuditLog } from '../audit/audit.service.js';
 import { sendRichOrderEmail } from '../notifications/ficha-card.service.js';
@@ -6,22 +8,76 @@ import { sendOrderNotification } from '../notifications/notifications.service.js
 import { appendSellerMovement } from '../sellers/sellers.service.js';
 import { getSignedDownloadUrl } from '../storage/storage.service.js';
 
-export async function listAdminPayments(statusFilter?: string) {
-  let where: any = undefined;
-  if (statusFilter === 'APPROVED') {
-    where = { status: 'APPROVED', order: { status: 'CONFIRMED' } };
-  } else if (statusFilter === 'CANCELLED') {
-    where = { order: { status: 'CANCELLED' } };
-  } else if (statusFilter === 'REJECTED') {
-    where = { status: 'REJECTED', order: { status: { not: 'CANCELLED' } } };
-  } else if (statusFilter) {
-    where = { status: statusFilter as never };
+export interface ListAdminPaymentsOptions {
+  status?: string;
+  campaign?: string;
+  channel?: string;
+  q?: string;
+  limit?: number;
+  cursor?: string;
+}
+
+export async function listAdminPayments(
+  input?: string | ListAdminPaymentsOptions,
+) {
+  const opts: ListAdminPaymentsOptions =
+    typeof input === 'string' ? { status: input } : (input ?? {});
+
+  const limit = opts.limit ?? 20;
+  const conditions: Prisma.PaymentWhereInput[] = [];
+
+  if (opts.status === 'APPROVED') {
+    conditions.push({ status: 'APPROVED', order: { status: 'CONFIRMED' } });
+  } else if (opts.status === 'CANCELLED') {
+    conditions.push({ order: { status: 'CANCELLED' } });
+  } else if (opts.status === 'REJECTED') {
+    conditions.push({ status: 'REJECTED', order: { status: { not: 'CANCELLED' } } });
+  } else if (opts.status && opts.status !== 'ALL') {
+    conditions.push({ status: opts.status as never });
   }
 
-  const payments = await prisma.payment.findMany({
+  if (opts.campaign === 'ACTIVE_ONLY') {
+    conditions.push({ order: { campaign: { status: 'ACTIVE' } } });
+  } else if (opts.campaign && opts.campaign !== 'ALL') {
+    conditions.push({ order: { campaign: { slug: opts.campaign } } });
+  }
+
+  if (opts.channel === 'WEB') {
+    conditions.push({ order: { channel: 'WEB' } });
+  } else if (opts.channel === 'ALL_SELLERS') {
+    conditions.push({ order: { channel: 'SELLER' } });
+  } else if (opts.channel === 'PARTNER') {
+    conditions.push({ order: { channel: 'PARTNER' } });
+  } else if (opts.channel?.startsWith('SELLER:')) {
+    const sellerId = opts.channel.slice(7);
+    if (sellerId) {
+      conditions.push({ order: { channel: 'SELLER', sellerId } });
+    }
+  }
+
+  const q = opts.q?.trim();
+  if (q) {
+    conditions.push({
+      order: {
+        OR: [
+          { publicReference: { contains: q, mode: 'insensitive' } },
+          { customer: { fullName: { contains: q, mode: 'insensitive' } } },
+          { customer: { phone: { contains: q, mode: 'insensitive' } } },
+          { customer: { email: { contains: q, mode: 'insensitive' } } },
+          { seller: { name: { contains: q, mode: 'insensitive' } } },
+        ],
+      },
+    });
+  }
+
+  const where: Prisma.PaymentWhereInput | undefined =
+    conditions.length > 0 ? { AND: conditions } : undefined;
+
+  const rows = await prisma.payment.findMany({
     where,
-    orderBy: { createdAt: 'desc' },
-    take: 100,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: limit + 1,
+    ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
     include: {
       order: {
         include: {
@@ -40,8 +96,10 @@ export async function listAdminPayments(statusFilter?: string) {
     },
   });
 
-  return Promise.all(
-    payments.map(async (p) => ({
+  const page = sliceCursorPage(rows, limit);
+
+  const items = await Promise.all(
+    page.items.map(async (p) => ({
       ...p,
       proofs: await Promise.all(
         p.proofs.map(async (proof) => {
@@ -57,6 +115,12 @@ export async function listAdminPayments(statusFilter?: string) {
       ),
     })),
   );
+
+  return {
+    items,
+    nextCursor: page.nextCursor,
+    hasMore: page.hasMore,
+  } satisfies CursorPage<(typeof items)[number]>;
 }
 
 export async function approvePayment(params: {

@@ -10,6 +10,7 @@ import {
   isCampaignEvaluationClosed,
 } from '../../core/domain-constants.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../core/errors.js';
+import { sliceCursorPage } from '../../core/pagination.js';
 import { prisma } from '../../core/prisma.js';
 import { recordAuditLog } from '../audit/audit.service.js';
 import { resolveCampaignCategory } from '../categories/categories.module.js';
@@ -367,6 +368,41 @@ export async function listAdminCampaigns() {
   );
 }
 
+export async function listCampaignOrdersPaginated(params: {
+  campaignId: string;
+  limit: number;
+  cursor?: string;
+}) {
+  const rows = await prisma.order.findMany({
+    where: { campaignId: params.campaignId },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: params.limit + 1,
+    ...(params.cursor ? { cursor: { id: params.cursor }, skip: 1 } : {}),
+    include: {
+      customer: { select: { id: true, fullName: true, email: true, phone: true } },
+      items: {
+        select: {
+          comboNameSnapshot: true,
+          passQuantitySnapshot: true,
+          fichaQuantitySnapshot: true,
+        },
+      },
+      participations: {
+        where: { status: { in: ACTIVE_PARTICIPATION_STATUSES } },
+        orderBy: { number: 'asc' },
+        select: { number: true, status: true },
+      },
+    },
+  });
+
+  const page = sliceCursorPage(rows, params.limit);
+  return {
+    orders: page.items,
+    nextCursor: page.nextCursor,
+    hasMore: page.hasMore,
+  };
+}
+
 export async function getAdminCampaignById(id: string) {
   const campaign = await prisma.campaign.findUnique({
     where: { id },
@@ -401,8 +437,8 @@ export async function getAdminCampaignById(id: string) {
         orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
       },
       orders: {
-        orderBy: { createdAt: 'desc' },
-        take: 100,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 20,
         include: {
           customer: { select: { id: true, fullName: true, email: true, phone: true } },
           items: {

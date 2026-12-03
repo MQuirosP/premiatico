@@ -8,8 +8,9 @@ import { Suspense, useState } from 'react';
 import { CampaignWizard } from '@/components/admin/campaign-wizard';
 import { CampaignProgressBar } from '@/components/campaign-progress';
 import { FichasModal, type FichasModalEntry } from '@/components/fichas-modal';
+import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { AdminCampaignDetailSkeleton } from '@/components/ui/skeleton';
-import { ApiError } from '@/lib/api';
+import { apiRequest, ApiError } from '@/lib/api';
 import {
   CAMPAIGN_STATUS,
   ORDER_STATUS,
@@ -42,9 +43,25 @@ function CampaignDetailInner() {
   const [cancelReason, setCancelReason] = useState('');
   const [cancelError, setCancelError] = useState<string | null>(null);
 
+  const pagination = useCursorPagination();
+
   const { data: campaign, isLoading, isError } = useQuery({
     queryKey: ['admin-campaign-detail', id],
     queryFn: () => getAdminCampaignDetail(id),
+    enabled: Boolean(id),
+  });
+
+  const { data: ordersPage, isFetching: ordersFetching } = useQuery({
+    queryKey: ['admin-campaign-orders', id, pagination.currentCursor],
+    queryFn: () => {
+      const params = new URLSearchParams({ limit: '20' });
+      if (pagination.currentCursor) params.set('cursor', pagination.currentCursor);
+      return apiRequest<{
+        orders: NonNullable<typeof campaign>['orders'];
+        nextCursor: string | null;
+        hasMore: boolean;
+      }>(`/admin/campaigns/${encodeURIComponent(id)}/orders?${params.toString()}`);
+    },
     enabled: Boolean(id),
   });
 
@@ -96,7 +113,7 @@ function CampaignDetailInner() {
     );
   }
 
-  const orders = campaign.orders ?? [];
+  const orders = ordersPage?.orders ?? campaign.orders ?? [];
   const statusBadge = getCampaignStatusBadge(campaign.status);
   const legalBadge = getLegalStatusBadge(campaign.legalApprovalStatus);
 
@@ -309,6 +326,20 @@ function CampaignDetailInner() {
           </div>
         </>
       )}
+      {ordersPage ? (
+        <div className="border-t px-6 py-3">
+          <CursorPagination
+            page={pagination.page}
+            itemCount={orders.length}
+            hasPrev={pagination.hasPrev}
+            hasMore={ordersPage.hasMore}
+            isFetching={ordersFetching}
+            onPrev={pagination.goPrev}
+            onNext={() => pagination.goNext(ordersPage.nextCursor)}
+            itemLabel="órdenes"
+          />
+        </div>
+      ) : null}
     </section>
   );
 

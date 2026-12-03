@@ -12,6 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
@@ -69,6 +70,11 @@ export default function AdminVendedoresPage() {
 
   // Cash management state
   const [selectedSellerId, setSelectedSellerId] = useState('');
+  const cashPagination = useCursorPagination();
+
+  useEffect(() => {
+    cashPagination.reset();
+  }, [selectedSellerId, cashPagination.reset]);
   const [movementType, setMovementType] = useState<
     'COLLECTION' | 'PAYOUT' | 'OPENING_FUND' | 'FUND_RETURN' | 'ADJUSTMENT'
   >('COLLECTION');
@@ -116,9 +122,13 @@ export default function AdminVendedoresPage() {
       }),
   });
 
-  const { data: selectedAccount, isLoading: accountLoading } = useQuery({
-    queryKey: ['admin-seller-account', selectedSellerId],
-    queryFn: () => getAdminSellerAccountRequest(selectedSellerId),
+  const { data: selectedAccount, isLoading: accountLoading, isFetching: accountFetching } = useQuery({
+    queryKey: ['admin-seller-account', selectedSellerId, cashPagination.currentCursor],
+    queryFn: () =>
+      getAdminSellerAccountRequest(selectedSellerId, {
+        limit: 20,
+        cursor: cashPagination.currentCursor,
+      }),
     enabled: Boolean(selectedSellerId) && activeTab === 'cash',
   });
 
@@ -750,6 +760,18 @@ export default function AdminVendedoresPage() {
                   </div>
                 </>
               )}
+              <div className="border-t px-5 py-3">
+                <CursorPagination
+                  page={cashPagination.page}
+                  itemCount={selectedAccount.movements.length}
+                  hasPrev={cashPagination.hasPrev}
+                  hasMore={selectedAccount.hasMore}
+                  isFetching={accountFetching}
+                  onPrev={cashPagination.goPrev}
+                  onNext={() => cashPagination.goNext(selectedAccount.nextCursor)}
+                  itemLabel="movimientos"
+                />
+              </div>
             </div>
           ) : null}
         </div>

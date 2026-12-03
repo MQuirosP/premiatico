@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { ClipboardList } from 'lucide-react';
+import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { formatCRC } from '@/lib/utils';
 import { listSellerOrdersRequest } from '@/services/sellers';
@@ -22,10 +23,13 @@ function formatStatusBadge(status: string) {
 }
 
 export default function MisVentasPage() {
-  const { data: orders = [], isLoading } = useQuery({
-    queryKey: ['seller-orders'],
-    queryFn: listSellerOrdersRequest,
+  const pagination = useCursorPagination();
+  const { data, isLoading, isFetching } = useQuery({
+    queryKey: ['seller-orders', pagination.currentCursor],
+    queryFn: () => listSellerOrdersRequest({ limit: 20, cursor: pagination.currentCursor }),
   });
+
+  const orders = data?.orders ?? [];
 
   return (
     <div className="space-y-6">
@@ -133,6 +137,17 @@ export default function MisVentasPage() {
           </div>
         </div>
       )}
+
+      <CursorPagination
+        page={pagination.page}
+        itemCount={orders.length}
+        hasPrev={pagination.hasPrev}
+        hasMore={Boolean(data?.hasMore)}
+        isFetching={isFetching}
+        onPrev={pagination.goPrev}
+        onNext={() => pagination.goNext(data?.nextCursor ?? null)}
+        itemLabel="ventas"
+      />
     </div>
   );
 }

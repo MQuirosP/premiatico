@@ -7,6 +7,7 @@ import {
   NotFoundError,
   ValidationError,
 } from '../../core/errors.js';
+import { sliceCursorPage } from '../../core/pagination.js';
 import { prisma } from '../../core/prisma.js';
 import { recordAuditLog } from '../audit/audit.service.js';
 import {
@@ -611,11 +612,16 @@ export async function uploadSellerOrderProof(params: {
   }
 }
 
-export async function listSellerOrders(sellerId: string) {
-  return prisma.order.findMany({
+export async function listSellerOrders(
+  sellerId: string,
+  pagination: { limit?: number; cursor?: string } = {},
+) {
+  const limit = pagination.limit ?? 20;
+  const rows = await prisma.order.findMany({
     where: { sellerId, channel: 'SELLER' },
-    orderBy: { createdAt: 'desc' },
-    take: 100,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: limit + 1,
+    ...(pagination.cursor ? { cursor: { id: pagination.cursor }, skip: 1 } : {}),
     include: {
       customer: { select: { fullName: true, phone: true, email: true } },
       campaign: { select: { id: true, title: true, slug: true, status: true } },
@@ -632,9 +638,20 @@ export async function listSellerOrders(sellerId: string) {
       },
     },
   });
+
+  const page = sliceCursorPage(rows, limit);
+  return {
+    orders: page.items,
+    nextCursor: page.nextCursor,
+    hasMore: page.hasMore,
+  };
 }
 
-export async function getSellerAccountSummary(sellerId: string) {
+export async function getSellerAccountSummary(
+  sellerId: string,
+  pagination: { limit?: number; cursor?: string } = {},
+) {
+  const limit = pagination.limit ?? 20;
   const seller = await prisma.adminUser.findUnique({
     where: { id: sellerId },
     select: {
@@ -653,11 +670,17 @@ export async function getSellerAccountSummary(sellerId: string) {
     throw new NotFoundError('Vendedor no encontrado');
   }
 
-  const [movements, confirmedOrdersAgg] = await Promise.all([
+  const [latestMovement, movementRows, confirmedOrdersAgg] = await Promise.all([
+    prisma.sellerAccountMovement.findFirst({
+      where: { sellerId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { balanceAfter: true },
+    }),
     prisma.sellerAccountMovement.findMany({
       where: { sellerId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: 100,
+      take: limit + 1,
+      ...(pagination.cursor ? { cursor: { id: pagination.cursor }, skip: 1 } : {}),
       include: {
         order: { select: { publicReference: true, totalAmount: true } },
         createdBy: { select: { name: true } },
@@ -675,7 +698,8 @@ export async function getSellerAccountSummary(sellerId: string) {
     }),
   ]);
 
-  const currentBalance = movements[0]?.balanceAfter ?? 0;
+  const page = sliceCursorPage(movementRows, limit);
+  const currentBalance = latestMovement?.balanceAfter ?? 0;
   const confirmedSummary = confirmedOrdersAgg[0];
 
   return {
@@ -685,7 +709,9 @@ export async function getSellerAccountSummary(sellerId: string) {
     confirmedSalesCount: confirmedSummary?._count.id ?? 0,
     confirmedSalesTotal: confirmedSummary?._sum.totalAmount ?? 0,
     confirmedCommissionTotal: confirmedSummary?._sum.commissionAmount ?? 0,
-    movements,
+    movements: page.items,
+    nextCursor: page.nextCursor,
+    hasMore: page.hasMore,
   };
 }
 

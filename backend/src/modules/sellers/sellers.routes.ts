@@ -1,6 +1,7 @@
 import { AdminRole } from '@prisma/client';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { ValidationError } from '../../core/errors.js';
+import { parseCursorPagination } from '../../core/pagination.js';
 import { requireAdminAuth, requireAdminRole } from '../../middlewares/authAdmin.js';
 import { createMemoryUpload } from '../../middlewares/upload.js';
 import { validate } from '../../middlewares/validate.js';
@@ -93,8 +94,9 @@ sellerPortalRouter.post(
 
 sellerPortalRouter.get('/orders', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const orders = await listSellerOrders(req.admin!.id);
-    res.status(200).json({ success: true, data: { orders } });
+    const { limit, cursor } = parseCursorPagination(req.query, 20, 100);
+    const data = await listSellerOrders(req.admin!.id, { limit, cursor });
+    res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
   }
@@ -102,7 +104,8 @@ sellerPortalRouter.get('/orders', async (req: Request, res: Response, next: Next
 
 sellerPortalRouter.get('/account', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const summary = await getSellerAccountSummary(req.admin!.id);
+    const { limit, cursor } = parseCursorPagination(req.query, 20, 100);
+    const summary = await getSellerAccountSummary(req.admin!.id, { limit, cursor });
     res.status(200).json({ success: true, data: summary });
   } catch (error) {
     next(error);
@@ -181,7 +184,8 @@ adminSellersRouter.get(
   validate({ params: sellerIdParamSchema }),
   async (req: Request<{ id: string }>, res: Response, next: NextFunction) => {
     try {
-      const summary = await getSellerAccountSummary(req.params.id);
+      const { limit, cursor } = parseCursorPagination(req.query, 20, 100);
+      const summary = await getSellerAccountSummary(req.params.id, { limit, cursor });
       res.status(200).json({ success: true, data: summary });
     } catch (error) {
       next(error);

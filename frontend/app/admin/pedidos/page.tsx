@@ -5,11 +5,13 @@ import { Check, Eye, Loader2, Search, X, XCircle } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ProofReviewModal } from '@/components/admin/proof-review-modal';
 import { FichasModal, type FichasModalEntry } from '@/components/fichas-modal';
+import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { apiRequest, ApiError } from '@/lib/api';
 import { PAYMENT_STATUS_BADGES } from '@/lib/domain-constants';
 import { formatCRC } from '@/lib/utils';
 import { cancelAdminOrder } from '@/services/campaigns';
+import { listCommissionMatrixRequest } from '@/services/sellers';
 
 interface AdminPaymentRow {
   id: string;
@@ -62,6 +64,19 @@ export default function AdminPedidosPage() {
   const [campaignFilter, setCampaignFilter] = useState<string>('ACTIVE_ONLY');
   const [channelFilter, setChannelFilter] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [debouncedSearch, setDebouncedSearch] = useState<string>('');
+  const pagination = useCursorPagination();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchTerm.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    pagination.reset();
+  }, [statusFilter, campaignFilter, channelFilter, debouncedSearch, pagination.reset]);
   const [orderToCancel, setOrderToCancel] = useState<{
     id: string;
     publicReference: string;
@@ -84,65 +99,61 @@ export default function AdminPedidosPage() {
   } | null>(null);
   const [rejectReason, setRejectReason] = useState('Comprobante rechazado en revisión manual');
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin-payments', statusFilter],
-    queryFn: () =>
-      apiRequest<{ payments: AdminPaymentRow[] }>(
-        statusFilter === 'ALL' ? '/admin/payments' : `/admin/payments?status=${statusFilter}`,
-      ),
+  const { data, isLoading, isFetching } = useQuery({
+    queryKey: [
+      'admin-payments',
+      statusFilter,
+      campaignFilter,
+      channelFilter,
+      debouncedSearch,
+      pagination.currentCursor,
+    ],
+    queryFn: () => {
+      const params = new URLSearchParams({ limit: '20' });
+      if (statusFilter && statusFilter !== 'ALL') params.set('status', statusFilter);
+      if (campaignFilter && campaignFilter !== 'ALL') params.set('campaign', campaignFilter);
+      if (channelFilter && channelFilter !== 'ALL') params.set('channel', channelFilter);
+      if (debouncedSearch) params.set('q', debouncedSearch);
+      if (pagination.currentCursor) params.set('cursor', pagination.currentCursor);
+      return apiRequest<{
+        payments: AdminPaymentRow[];
+        nextCursor: string | null;
+        hasMore: boolean;
+      }>(`/admin/payments?${params.toString()}`);
+    },
+  });
+
+  const { data: sellersMatrix } = useQuery({
+    queryKey: ['admin-sellers-commissions'],
+    queryFn: listCommissionMatrixRequest,
+    staleTime: 60_000,
   });
 
   const campaignOptions = useMemo(() => {
     const map = new Map<string, string>();
+    for (const c of sellersMatrix?.campaigns ?? []) {
+      map.set(c.slug, c.title);
+    }
     for (const p of data?.payments ?? []) {
       map.set(p.order.campaign.slug, p.order.campaign.title);
     }
     return Array.from(map.entries());
-  }, [data?.payments]);
+  }, [sellersMatrix?.campaigns, data?.payments]);
 
   const sellerOptions = useMemo(() => {
     const map = new Map<string, string>();
+    for (const s of sellersMatrix?.sellers ?? []) {
+      map.set(s.id, s.name);
+    }
     for (const p of data?.payments ?? []) {
       if (p.order.channel === 'SELLER' && p.order.seller?.id) {
         map.set(p.order.seller.id, p.order.seller.name);
       }
     }
     return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  }, [data?.payments]);
+  }, [sellersMatrix?.sellers, data?.payments]);
 
-  const filteredPayments = useMemo(() => {
-    const list = data?.payments ?? [];
-    const q = searchTerm.trim().toLowerCase();
-    return list.filter((p) => {
-      if (campaignFilter === 'ACTIVE_ONLY') {
-        if (p.order.campaign.status && p.order.campaign.status !== 'ACTIVE') return false;
-      } else if (campaignFilter !== 'ALL' && p.order.campaign.slug !== campaignFilter) {
-        return false;
-      }
-
-      if (channelFilter === 'WEB' && (p.order.channel ?? 'WEB') !== 'WEB') {
-        return false;
-      } else if (channelFilter === 'ALL_SELLERS' && p.order.channel !== 'SELLER') {
-        return false;
-      } else if (channelFilter === 'PARTNER' && p.order.channel !== 'PARTNER') {
-        return false;
-      } else if (channelFilter.startsWith('SELLER:')) {
-        const targetSellerId = channelFilter.slice(7);
-        if (p.order.channel !== 'SELLER' || p.order.seller?.id !== targetSellerId) {
-          return false;
-        }
-      }
-
-      if (!q) return true;
-      return (
-        p.order.publicReference.toLowerCase().includes(q) ||
-        p.order.customer.fullName.toLowerCase().includes(q) ||
-        p.order.customer.phone.toLowerCase().includes(q) ||
-        (p.order.customer.email ?? '').toLowerCase().includes(q) ||
-        (p.order.seller?.name ?? '').toLowerCase().includes(q)
-      );
-    });
-  }, [data?.payments, campaignFilter, channelFilter, searchTerm]);
+  const filteredPayments = data?.payments ?? [];
 
   const cancelOrderMutation = useMutation({
     mutationFn: (payload: { orderId: string; reason?: string }) =>
@@ -617,6 +628,17 @@ export default function AdminPedidosPage() {
           </>
         )}
       </div>
+
+      <CursorPagination
+        page={pagination.page}
+        itemCount={filteredPayments.length}
+        hasPrev={pagination.hasPrev}
+        hasMore={Boolean(data?.hasMore)}
+        isFetching={isFetching}
+        onPrev={pagination.goPrev}
+        onNext={() => pagination.goNext(data?.nextCursor ?? null)}
+        itemLabel="pedidos"
+      />
 
       <ProofReviewModal
         selectedProof={selectedProof}

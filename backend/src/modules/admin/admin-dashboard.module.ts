@@ -9,6 +9,7 @@ import {
   PaymentStatus,
 } from '../../core/domain-constants.js';
 import { NotFoundError } from '../../core/errors.js';
+import { parseCursorPagination, sliceCursorPage } from '../../core/pagination.js';
 import { prisma } from '../../core/prisma.js';
 import { requireAdminAuth } from '../../middlewares/authAdmin.js';
 import { validate } from '../../middlewares/validate.js';
@@ -154,11 +155,26 @@ adminDashboardRouter.get(
 adminDashboardRouter.get(
   '/customers',
   requireAdminAuth,
-  async (_req: Request, res: Response, next: NextFunction) => {
+  async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const customers = await prisma.customer.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: 100,
+    const { limit, cursor } = parseCursorPagination(req.query, 20, 100);
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+
+    const where: Prisma.CustomerWhereInput | undefined = q
+      ? {
+          OR: [
+            { fullName: { contains: q, mode: 'insensitive' } },
+            { phone: { contains: q, mode: 'insensitive' } },
+            { email: { contains: q, mode: 'insensitive' } },
+          ],
+        }
+      : undefined;
+
+    const rows = await prisma.customer.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       include: {
         _count: { select: { orders: true } },
         orders: {
@@ -179,7 +195,15 @@ adminDashboardRouter.get(
         },
       },
     });
-    res.status(200).json({ success: true, data: { customers } });
+    const page = sliceCursorPage(rows, limit);
+    res.status(200).json({
+      success: true,
+      data: {
+        customers: page.items,
+        nextCursor: page.nextCursor,
+        hasMore: page.hasMore,
+      },
+    });
   } catch (error) {
     next(error);
   }

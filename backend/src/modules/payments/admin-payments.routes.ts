@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
+import { parseCursorPagination } from '../../core/pagination.js';
 import { requireAdminAuth } from '../../middlewares/authAdmin.js';
 import { validate } from '../../middlewares/validate.js';
 import {
@@ -14,9 +15,21 @@ adminPaymentsRouter.use(requireAdminAuth);
 
 adminPaymentsRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const statusFilter = typeof req.query.status === 'string' ? req.query.status : undefined;
-    const payments = await listAdminPayments(statusFilter);
-    res.status(200).json({ success: true, data: { payments } });
+    const { limit, cursor } = parseCursorPagination(req.query, 20, 100);
+    const status = typeof req.query.status === 'string' ? req.query.status.trim() : undefined;
+    const campaign = typeof req.query.campaign === 'string' ? req.query.campaign.trim() : undefined;
+    const channel = typeof req.query.channel === 'string' ? req.query.channel.trim() : undefined;
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : undefined;
+
+    const page = await listAdminPayments({ status, campaign, channel, q, limit, cursor });
+    res.status(200).json({
+      success: true,
+      data: {
+        payments: page.items,
+        nextCursor: page.nextCursor,
+        hasMore: page.hasMore,
+      },
+    });
   } catch (error) {
     next(error);
   }

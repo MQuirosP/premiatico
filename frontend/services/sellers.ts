@@ -104,6 +104,8 @@ export interface SellerAccountSummary {
   confirmedSalesTotal: number;
   confirmedCommissionTotal: number;
   movements: SellerAccountMovementRecord[];
+  nextCursor: string | null;
+  hasMore: boolean;
 }
 
 export interface SellerReportRow {
@@ -183,13 +185,30 @@ export async function uploadSellerProofRequest(payload: {
   );
 }
 
-export async function listSellerOrdersRequest(): Promise<SellerOrderRecord[]> {
-  const res = await apiRequest<{ orders: SellerOrderRecord[] }>('/admin/seller/orders');
-  return res.orders;
+export async function listSellerOrdersRequest(params?: {
+  limit?: number;
+  cursor?: string | null;
+}): Promise<{
+  orders: SellerOrderRecord[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}> {
+  const qs = new URLSearchParams({ limit: String(params?.limit ?? 20) });
+  if (params?.cursor) qs.set('cursor', params.cursor);
+  return apiRequest<{
+    orders: SellerOrderRecord[];
+    nextCursor: string | null;
+    hasMore: boolean;
+  }>(`/admin/seller/orders?${qs.toString()}`);
 }
 
-export async function getSellerAccountRequest(): Promise<SellerAccountSummary> {
-  return apiRequest<SellerAccountSummary>('/admin/seller/account');
+export async function getSellerAccountRequest(params?: {
+  limit?: number;
+  cursor?: string | null;
+}): Promise<SellerAccountSummary> {
+  const qs = new URLSearchParams({ limit: String(params?.limit ?? 20) });
+  if (params?.cursor) qs.set('cursor', params.cursor);
+  return apiRequest<SellerAccountSummary>(`/admin/seller/account?${qs.toString()}`);
 }
 
 export async function listCommissionMatrixRequest() {
@@ -250,9 +269,12 @@ export async function getSellersReportRequest(filters?: {
 
 export async function getAdminSellerAccountRequest(
   sellerId: string,
+  params?: { limit?: number; cursor?: string | null },
 ): Promise<SellerAccountSummary> {
+  const qs = new URLSearchParams({ limit: String(params?.limit ?? 20) });
+  if (params?.cursor) qs.set('cursor', params.cursor);
   return apiRequest<SellerAccountSummary>(
-    `/admin/sellers/${encodeURIComponent(sellerId)}/account`,
+    `/admin/sellers/${encodeURIComponent(sellerId)}/account?${qs.toString()}`,
   );
 }
 

@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Wallet } from 'lucide-react';
+import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { formatCRC } from '@/lib/utils';
 import { getSellerAccountRequest, type SellerMovementType } from '@/services/sellers';
@@ -35,9 +36,10 @@ function formatSignedCRC(amount: number): string {
 }
 
 export default function MiCajaPage() {
-  const { data, isLoading } = useQuery({
-    queryKey: ['seller-account'],
-    queryFn: getSellerAccountRequest,
+  const pagination = useCursorPagination();
+  const { data, isLoading, isFetching } = useQuery({
+    queryKey: ['seller-account', pagination.currentCursor],
+    queryFn: () => getSellerAccountRequest({ limit: 20, cursor: pagination.currentCursor }),
   });
 
   if (isLoading || !data) {
@@ -183,6 +185,17 @@ export default function MiCajaPage() {
           </>
         )}
       </div>
+
+      <CursorPagination
+        page={pagination.page}
+        itemCount={data.movements.length}
+        hasPrev={pagination.hasPrev}
+        hasMore={data.hasMore}
+        isFetching={isFetching}
+        onPrev={pagination.goPrev}
+        onNext={() => pagination.goNext(data.nextCursor)}
+        itemLabel="movimientos"
+      />
     </div>
   );
 }

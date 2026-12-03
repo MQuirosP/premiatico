@@ -2,8 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Eye, Loader2, Pencil, Search, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FichasModal, type FichasModalEntry } from '@/components/fichas-modal';
+import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError, apiRequest } from '@/lib/api';
 
@@ -29,6 +30,19 @@ interface CustomerRow {
 export default function AdminClientesPage() {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const pagination = useCursorPagination();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchTerm.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    pagination.reset();
+  }, [debouncedSearch, pagination.reset]);
   const [selectedCustomer, setSelectedCustomer] = useState<{
     title: string;
     subtitle: string;
@@ -42,22 +56,21 @@ export default function AdminClientesPage() {
   const [editError, setEditError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'warn'; text: string } | null>(null);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin-customers'],
-    queryFn: () => apiRequest<{ customers: CustomerRow[] }>('/admin/customers'),
+  const { data, isLoading, isFetching } = useQuery({
+    queryKey: ['admin-customers', debouncedSearch, pagination.currentCursor],
+    queryFn: () => {
+      const params = new URLSearchParams({ limit: '20' });
+      if (debouncedSearch) params.set('q', debouncedSearch);
+      if (pagination.currentCursor) params.set('cursor', pagination.currentCursor);
+      return apiRequest<{
+        customers: CustomerRow[];
+        nextCursor: string | null;
+        hasMore: boolean;
+      }>(`/admin/customers?${params.toString()}`);
+    },
   });
 
-  const filteredCustomers = useMemo(() => {
-    const list = data?.customers ?? [];
-    const q = searchTerm.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
-      (c) =>
-        c.fullName.toLowerCase().includes(q) ||
-        c.phone.toLowerCase().includes(q) ||
-        (c.email ?? '').toLowerCase().includes(q),
-    );
-  }, [data?.customers, searchTerm]);
+  const filteredCustomers = data?.customers ?? [];
 
   const updateMutation = useMutation({
     mutationFn: (payload: {
@@ -283,6 +296,17 @@ export default function AdminClientesPage() {
           </>
         )}
       </div>
+
+      <CursorPagination
+        page={pagination.page}
+        itemCount={filteredCustomers.length}
+        hasPrev={pagination.hasPrev}
+        hasMore={Boolean(data?.hasMore)}
+        isFetching={isFetching}
+        onPrev={pagination.goPrev}
+        onNext={() => pagination.goNext(data?.nextCursor ?? null)}
+        itemLabel="clientes"
+      />
 
       {/* Modal de edición de cliente */}
       {editingCustomer ? (
