@@ -23,6 +23,39 @@ export async function getPublicCampaignBySlug(slug: string): Promise<PublicCampa
   return res.campaign;
 }
 
+export interface NumberAvailabilityResult {
+  input: string;
+  normalized: string | null;
+  valid: boolean;
+  available: boolean;
+  reason: string | null;
+  suggestions: string[];
+}
+
+export async function checkCampaignNumbersRequest(
+  campaignId: string,
+  numbers: string[],
+): Promise<{
+  digits: number;
+  maxPool: number;
+  allAvailable: boolean;
+  results: NumberAvailabilityResult[];
+}> {
+  return apiRequest(`/campaigns/${encodeURIComponent(campaignId)}/numbers/check`, {
+    method: 'POST',
+    body: JSON.stringify({ numbers }),
+  });
+}
+
+export async function searchCampaignNumbersBySuffixRequest(
+  campaignId: string,
+  suffix: string,
+  limit = 12,
+): Promise<{ digits: number; suffix: string; available: string[] }> {
+  const qs = new URLSearchParams({ suffix, limit: String(limit) });
+  return apiRequest(`/campaigns/${encodeURIComponent(campaignId)}/numbers/search?${qs.toString()}`);
+}
+
 export interface PublicWinnerItem {
   id: string;
   sourceType: 'CAMPAIGN' | 'FLASH' | 'PRIZE';
@@ -162,6 +195,7 @@ export async function createAdminCampaign(payload: {
   coverImageKey?: string | null;
   galleryImages?: Array<{ imageKey: string; isCover: boolean }>;
   enableInverseNumbers?: boolean;
+  allowManualSelection?: boolean;
   themeColor?: string;
   drawMode?: CampaignDrawMode;
   countdownTitle?: string | null;
@@ -190,6 +224,7 @@ export async function updateAdminCampaign(
     coverImageKey?: string | null;
     galleryImages?: Array<{ imageKey: string; isCover: boolean }>;
     enableInverseNumbers?: boolean;
+    allowManualSelection?: boolean;
     maxNumberChanges?: number;
     themeColor?: string;
     countdownTitle?: string | null;

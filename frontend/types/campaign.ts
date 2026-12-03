@@ -99,6 +99,7 @@ export interface PublicCampaign {
   totalFichas: number;
   maxNumberChanges: number;
   enableInverseNumbers: boolean;
+  allowManualSelection?: boolean;
   themeColor?: string;
   countdownTitle?: string | null;
   drawMode?: CampaignDrawMode;

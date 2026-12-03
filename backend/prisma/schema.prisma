@@ -177,6 +177,7 @@ model Campaign {
   totalFichas            Int
   maxNumberChanges       Int                 @default(5)
   enableInverseNumbers   Boolean             @default(false)
+  allowManualSelection   Boolean             @default(true)
   themeColor             String              @default("classic")
   countdownTitle         String?
   drawMode               CampaignDrawMode    @default(SINGLE_WINNER)

@@ -97,6 +97,8 @@ export interface PublicOrderDetail {
 export async function createReservationRequest(payload: {
   campaignId: string;
   comboId: string;
+  selectionMode?: 'RANDOM' | 'MANUAL';
+  selectedNumbers?: string[];
 }): Promise<ReservationSessionData> {
   return apiRequest<ReservationSessionData>('/reservations', {
     method: 'POST',

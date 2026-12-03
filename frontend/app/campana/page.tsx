@@ -331,6 +331,9 @@ function CampaignDetailContent() {
       <PackageFichasModal
         campaignId={campaign.id}
         campaignTitle={campaign.title}
+        totalFichas={safeTotalFichas}
+        numberDigits={numberDigits}
+        allowManualSelection={campaign.allowManualSelection !== false}
         combo={selectedCombo}
         open={modalOpen}
         onClose={() => setModalOpen(false)}

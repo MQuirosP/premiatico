@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { NumberPicker } from '@/components/number-picker';
 import { SellerSinpeQrCard } from '@/components/seller/seller-sinpe-qr-card';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
@@ -31,7 +32,7 @@ export default function SellerPosPage() {
   const [comboId, setComboId] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [selectionMode, setSelectionMode] = useState<'RANDOM' | 'MANUAL'>('RANDOM');
-  const [manualNumbersRaw, setManualNumbersRaw] = useState('');
+  const [manualNumbers, setManualNumbers] = useState<string[]>([]);
   const [includeInverse, setIncludeInverse] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'SINPE_MOVIL'>('CASH');
   const [fullName, setFullName] = useState('');
@@ -63,6 +64,10 @@ export default function SellerPosPage() {
       setComboId('');
     }
     setIncludeInverse(false);
+    setManualNumbers([]);
+    if (selectedCampaign?.allowManualSelection === false) {
+      setSelectionMode('RANDOM');
+    }
   }, [selectedCampaign, comboId]);
 
   const selectedCombo = useMemo(
@@ -98,7 +103,7 @@ export default function SellerPosPage() {
     setFullName('');
     setPhone('');
     setEmail('');
-    setManualNumbersRaw('');
+    setManualNumbers([]);
     setQuantity(1);
     setIncludeInverse(false);
     setErrorMsg(null);
@@ -112,25 +117,18 @@ export default function SellerPosPage() {
       return;
     }
 
-    const parsedManual =
-      selectionMode === 'MANUAL'
-        ? manualNumbersRaw
-            .split(/[\s,;]+/)
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : undefined;
-
-    if (selectionMode === 'MANUAL' && (!parsedManual || parsedManual.length !== totalFichasNeeded)) {
-      setErrorMsg(`Debés ingresar exactamente ${totalFichasNeeded} número(s) separados por coma o espacio.`);
-      return;
-    }
+    const baseFichasCount = selectedCombo.fichaQuantity * quantity;
+    const useManual =
+      selectionMode === 'MANUAL' &&
+      selectedCampaign.allowManualSelection !== false &&
+      manualNumbers.length > 0;
 
     createMutation.mutate({
       campaignId: selectedCampaign.id,
       comboId: selectedCombo.id,
       quantity,
-      selectionMode,
-      selectedNumbers: parsedManual,
+      selectionMode: useManual ? 'MANUAL' : 'RANDOM',
+      selectedNumbers: useManual ? manualNumbers.slice(0, baseFichasCount) : undefined,
       includeInverse,
       paymentMethod,
       idempotencyKey:
@@ -323,11 +321,17 @@ export default function SellerPosPage() {
               </label>
               <select
                 value={selectionMode}
-                onChange={(e) => setSelectionMode(e.target.value as 'RANDOM' | 'MANUAL')}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white"
+                onChange={(e) => {
+                  setSelectionMode(e.target.value as 'RANDOM' | 'MANUAL');
+                  setManualNumbers([]);
+                }}
+                disabled={selectedCampaign?.allowManualSelection === false}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white disabled:opacity-60"
               >
                 <option value="RANDOM">Aleatorios (Automático)</option>
-                <option value="MANUAL">Elegir números manuales</option>
+                {selectedCampaign?.allowManualSelection !== false ? (
+                  <option value="MANUAL">Elegir números (Manual / Híbrido)</option>
+                ) : null}
               </select>
             </div>
 
@@ -350,20 +354,15 @@ export default function SellerPosPage() {
             </div>
           </div>
 
-          {selectionMode === 'MANUAL' ? (
-            <div>
-              <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5">
-                Números manuales ({totalFichasNeeded} requeridos, {selectedCampaign?.digits ?? 5}{' '}
-                dígitos c/u)
-              </label>
-              <input
-                type="text"
-                value={manualNumbersRaw}
-                onChange={(e) => setManualNumbersRaw(e.target.value)}
-                placeholder={`Ej. ${'0'.repeat(selectedCampaign?.digits ?? 5)}, ${'1'.repeat(selectedCampaign?.digits ?? 5)}`}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-mono"
-              />
-            </div>
+          {selectionMode === 'MANUAL' && selectedCampaign && selectedCombo ? (
+            <NumberPicker
+              campaignId={selectedCampaign.id}
+              totalFichas={selectedCampaign.totalFichas}
+              digits={selectedCampaign.digits}
+              maxSelectable={selectedCombo.fichaQuantity * quantity}
+              selectedNumbers={manualNumbers}
+              onChange={setManualNumbers}
+            />
           ) : null}
 
           <div className="border-t pt-4 space-y-4">

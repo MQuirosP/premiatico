@@ -11,6 +11,7 @@ import { sliceCursorPage } from '../../core/pagination.js';
 import { prisma } from '../../core/prisma.js';
 import { recordAuditLog } from '../audit/audit.service.js';
 import {
+  allocateManualNumbers,
   allocateRandomNumbers,
   getCampaignNumberDigits,
   releaseExpiredReservations,
@@ -36,81 +37,6 @@ function buildTrackingUrl(publicReference: string, accessToken: string): string 
     '',
   );
   return `${baseUrl}/pedido?ref=${encodeURIComponent(publicReference)}&token=${encodeURIComponent(accessToken)}`;
-}
-
-async function allocateManualNumbers(params: {
-  tx: Prisma.TransactionClient;
-  campaignId: string;
-  totalFichas: number;
-  expectedQuantity: number;
-  selectedNumbers?: string[];
-  orderId: string;
-  status: 'RESERVED' | 'CONFIRMED';
-  reservedUntil: Date | null;
-  confirmedAt: Date | null;
-}): Promise<string[]> {
-  const digits = getCampaignNumberDigits(params.totalFichas);
-  const maxNumberLabel = String(Math.max(0, params.totalFichas - 1)).padStart(digits, '0');
-  const rawList = params.selectedNumbers ?? [];
-
-  if (rawList.length !== params.expectedQuantity) {
-    throw new ValidationError(
-      `Debés indicar exactamente ${params.expectedQuantity} número(s) para este combo`,
-    );
-  }
-
-  const seen = new Set<string>();
-  const normalized: string[] = [];
-  for (const raw of rawList) {
-    if (!/^\d+$/.test(raw)) {
-      throw new ValidationError(
-        `El número "${raw}" no es válido. Ingresá solo dígitos (${'0'.repeat(digits)} - ${maxNumberLabel})`,
-      );
-    }
-    const numValue = Number.parseInt(raw, 10);
-    if (!Number.isInteger(numValue) || numValue < 0 || numValue >= params.totalFichas) {
-      throw new ValidationError(
-        `El número "${raw}" está fuera del rango permitido (${'0'.repeat(digits)} - ${maxNumberLabel})`,
-      );
-    }
-    const padded = String(numValue).padStart(digits, '0');
-    if (seen.has(padded)) {
-      throw new ValidationError(
-        `No podés repetir números en la misma orden (duplicado: ${padded})`,
-      );
-    }
-    seen.add(padded);
-    normalized.push(padded);
-  }
-
-  const occupied = await params.tx.participation.findMany({
-    where: {
-      campaignId: params.campaignId,
-      number: { in: normalized },
-      status: { in: ['RESERVED', 'CONFIRMED'] },
-    },
-    select: { number: true },
-  });
-
-  if (occupied.length > 0) {
-    const takenList = occupied.map((o) => o.number).sort().join(', ');
-    throw new ConflictError(
-      `Los siguientes números ya no están disponibles: ${takenList}. Elegí otros o usá asignación automática.`,
-    );
-  }
-
-  await params.tx.participation.createMany({
-    data: normalized.map((number) => ({
-      campaignId: params.campaignId,
-      orderId: params.orderId,
-      number,
-      status: params.status,
-      reservedUntil: params.reservedUntil,
-      confirmedAt: params.confirmedAt,
-    })),
-  });
-
-  return [...normalized].sort();
 }
 
 export async function appendSellerMovement(
@@ -196,6 +122,7 @@ export async function listActivePosCampaigns() {
     totalFichas: c.totalFichas,
     digits: getCampaignNumberDigits(c.totalFichas),
     enableInverseNumbers: c.enableInverseNumbers,
+    allowManualSelection: c.allowManualSelection,
     endAt: c.endAt,
     drawAt: c.drawAt,
     remainingFichas: Math.max(0, c.totalFichas - c._count.participations),
@@ -381,29 +308,59 @@ export async function createSellerOrder(params: {
       },
     });
 
-    const numbers =
-      input.selectionMode === 'MANUAL'
-        ? await allocateManualNumbers({
-            tx,
-            campaignId: campaign.id,
-            totalFichas: campaign.totalFichas,
-            expectedQuantity: totalFichasNeeded,
-            selectedNumbers: input.selectedNumbers,
-            orderId: order.id,
-            status: isCash ? 'CONFIRMED' : 'RESERVED',
-            reservedUntil: isCash ? null : expiresAt,
-            confirmedAt: isCash ? now : null,
-          })
-        : await allocateRandomNumbers({
-            tx,
-            campaignId: campaign.id,
-            totalFichas: campaign.totalFichas,
-            quantity: totalFichasNeeded,
-            orderId: order.id,
-            status: isCash ? 'CONFIRMED' : 'RESERVED',
-            reservedUntil: isCash ? null : expiresAt,
-            confirmedAt: isCash ? now : null,
-          });
+    const useManual =
+      input.selectionMode === 'MANUAL' &&
+      Array.isArray(input.selectedNumbers) &&
+      input.selectedNumbers.length > 0;
+
+    if (input.selectionMode === 'MANUAL' && !campaign.allowManualSelection) {
+      throw new ConflictError('Esta campaña solo permite asignación aleatoria de números');
+    }
+
+    let numbers: string[];
+    if (useManual) {
+      const baseSelection = input.selectedNumbers!.slice(0, baseFichas);
+      let combinedSelection = [...baseSelection];
+      if (input.includeInverse) {
+        const digits = getCampaignNumberDigits(campaign.totalFichas);
+        const maxPool = Math.min(100000, Math.max(10, campaign.totalFichas));
+        const seen = new Set(
+          baseSelection.map((n) => String(Number.parseInt(n, 10)).padStart(digits, '0')),
+        );
+        for (const raw of baseSelection) {
+          const padded = String(Number.parseInt(raw, 10)).padStart(digits, '0');
+          const inv = padded.split('').reverse().join('');
+          const invNum = Number.parseInt(inv, 10);
+          if (inv !== padded && !seen.has(inv) && invNum >= 0 && invNum < maxPool) {
+            seen.add(inv);
+            combinedSelection.push(inv);
+          }
+        }
+      }
+      numbers = await allocateManualNumbers({
+        tx,
+        campaignId: campaign.id,
+        totalFichas: campaign.totalFichas,
+        expectedQuantity: totalFichasNeeded,
+        selectedNumbers: combinedSelection,
+        fillRemainingRandom: true,
+        orderId: order.id,
+        status: isCash ? 'CONFIRMED' : 'RESERVED',
+        reservedUntil: isCash ? null : expiresAt,
+        confirmedAt: isCash ? now : null,
+      });
+    } else {
+      numbers = await allocateRandomNumbers({
+        tx,
+        campaignId: campaign.id,
+        totalFichas: campaign.totalFichas,
+        quantity: totalFichasNeeded,
+        orderId: order.id,
+        status: isCash ? 'CONFIRMED' : 'RESERVED',
+        reservedUntil: isCash ? null : expiresAt,
+        confirmedAt: isCash ? now : null,
+      });
+    }
 
     const payment = await tx.payment.create({
       data: {

@@ -4,10 +4,12 @@ import { useMutation } from '@tanstack/react-query';
 import { ArrowRightLeft, Clock, RefreshCw, Sparkles, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { NumberPicker } from '@/components/number-picker';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
 import {
   addInversePackageRequest,
+  cancelReservationRequest,
   createReservationRequest,
   regenerateNumbersRequest,
   type InverseOffer,
@@ -18,6 +20,9 @@ import type { CampaignCombo } from '@/types/campaign';
 interface PackageFichasModalProps {
   campaignId: string;
   campaignTitle: string;
+  totalFichas?: number;
+  numberDigits?: number;
+  allowManualSelection?: boolean;
   combo: CampaignCombo | null;
   open: boolean;
   onClose: () => void;
@@ -33,12 +38,17 @@ function formatRemaining(ms: number): string {
 export function PackageFichasModal({
   campaignId,
   campaignTitle,
+  totalFichas = 10000,
+  numberDigits = 4,
+  allowManualSelection = false,
   combo,
   open,
   onClose,
 }: PackageFichasModalProps) {
   const router = useRouter();
   const [session, setSession] = useState<ReservationSessionData | null>(null);
+  const [selectionMode, setSelectionMode] = useState<'RANDOM' | 'MANUAL'>('RANDOM');
+  const [manualNumbers, setManualNumbers] = useState<string[]>([]);
   const [selectedInverseSource, setSelectedInverseSource] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [remainingMs, setRemainingMs] = useState<number>(0);
@@ -122,9 +132,40 @@ export function PackageFichasModal({
     }
 
     setSession(null);
-    reserveMutation.mutate({ campaignId, comboId: combo.id });
+    setSelectionMode('RANDOM');
+    setManualNumbers([]);
+    reserveMutation.mutate({ campaignId, comboId: combo.id, selectionMode: 'RANDOM' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, combo?.id, campaignId]);
+
+  const handleSwitchMode = async (nextMode: 'RANDOM' | 'MANUAL') => {
+    if (nextMode === selectionMode) return;
+    setErrorMsg(null);
+    if (nextMode === 'MANUAL') {
+      if (session) {
+        await cancelReservationRequest({
+          sessionId: session.sessionId,
+          sessionToken: session.sessionToken,
+        }).catch(() => undefined);
+        if (storageKey) {
+          try {
+            sessionStorage.removeItem(storageKey);
+          } catch {
+            // ignore
+          }
+        }
+        setSession(null);
+      }
+      setSelectionMode('MANUAL');
+      return;
+    }
+
+    setSelectionMode('RANDOM');
+    setManualNumbers([]);
+    if (!session) {
+      reserveMutation.mutate({ campaignId, comboId: combo!.id, selectionMode: 'RANDOM' });
+    }
+  };
 
   useEffect(() => {
     if (!session) {
@@ -226,13 +267,83 @@ export function PackageFichasModal({
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 [scrollbar-width:thin]">
+          {allowManualSelection && (!session || selectionMode === 'RANDOM') ? (
+            <div className="inline-flex rounded-xl border bg-slate-100 p-1 text-xs font-bold">
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void handleSwitchMode('RANDOM')}
+                className={`rounded-lg px-3 py-1.5 transition ${
+                  selectionMode === 'RANDOM'
+                    ? 'bg-white text-blue-700 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Aleatorios
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void handleSwitchMode('MANUAL')}
+                className={`rounded-lg px-3 py-1.5 transition ${
+                  selectionMode === 'MANUAL'
+                    ? 'bg-white text-blue-700 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Elegir mis números
+              </button>
+            </div>
+          ) : null}
+
           {errorMsg ? (
             <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
               {errorMsg}
             </div>
           ) : null}
 
-          {reserveMutation.isPending || !session ? (
+          {selectionMode === 'MANUAL' && !session ? (
+            <div className="space-y-4">
+              <NumberPicker
+                campaignId={campaignId}
+                totalFichas={totalFichas}
+                digits={numberDigits}
+                maxSelectable={combo.fichaQuantity}
+                selectedNumbers={manualNumbers}
+                onChange={setManualNumbers}
+              />
+              <button
+                type="button"
+                disabled={reserveMutation.isPending}
+                onClick={() => {
+                  if (manualNumbers.length === 0) {
+                    reserveMutation.mutate({
+                      campaignId,
+                      comboId: combo.id,
+                      selectionMode: 'RANDOM',
+                    });
+                    return;
+                  }
+                  reserveMutation.mutate({
+                    campaignId,
+                    comboId: combo.id,
+                    selectionMode: 'MANUAL',
+                    selectedNumbers: manualNumbers,
+                  });
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+              >
+                <Sparkles className="h-4 w-4" />
+                {reserveMutation.isPending
+                  ? 'Reservando...'
+                  : manualNumbers.length === 0
+                    ? 'Asignar al azar y continuar'
+                    : manualNumbers.length < combo.fichaQuantity
+                      ? `Reservar ${manualNumbers.length} elegidos + ${combo.fichaQuantity - manualNumbers.length} al azar`
+                      : 'Reservar mis números'}
+              </button>
+            </div>
+          ) : reserveMutation.isPending || !session ? (
             <div className="py-10 text-center text-sm text-slate-500">
               Generando tus números aleatorios disponibles...
             </div>

@@ -7,6 +7,7 @@ export interface PosCampaign {
   totalFichas: number;
   digits: number;
   enableInverseNumbers: boolean;
+  allowManualSelection?: boolean;
   endAt: string;
   drawAt: string | null;
   remainingFichas: number;

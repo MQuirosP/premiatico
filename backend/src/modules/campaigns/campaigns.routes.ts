@@ -3,8 +3,10 @@ import sharp from 'sharp';
 import { ValidationError } from '../../core/errors.js';
 import { parseCursorPagination } from '../../core/pagination.js';
 import { requireAdminAuth, requireAdminRole } from '../../middlewares/authAdmin.js';
+import { rateLimit } from '../../middlewares/rateLimit.js';
 import { createMemoryUpload } from '../../middlewares/upload.js';
 import { validate } from '../../middlewares/validate.js';
+import { checkNumbersAvailability, searchAvailableBySuffix } from '../fichas/fichas.service.js';
 import { getSignedDownloadUrl, r2KeyBuilders, uploadObject } from '../storage/storage.service.js';
 import {
   closeCampaignController,
@@ -24,8 +26,10 @@ import {
 import {
   campaignIdParamSchema,
   campaignSlugParamSchema,
+  checkNumbersSchema,
   createCampaignSchema,
   evaluateWinnerSchema,
+  searchNumbersBySuffixQuerySchema,
   updateCampaignSchema,
 } from './campaigns.schema.js';
 import { listCampaignOrdersPaginated } from './campaigns.service.js';
@@ -37,6 +41,41 @@ publicCampaignsRouter.get(
   '/:slug',
   validate({ params: campaignSlugParamSchema }),
   getPublicCampaignBySlugController,
+);
+publicCampaignsRouter.post(
+  '/:id/numbers/check',
+  rateLimit({ keyPrefix: 'numbers-check', windowSeconds: 60, maxRequests: 60 }),
+  validate({ params: campaignIdParamSchema, body: checkNumbersSchema }),
+  async (req: Request<{ id: string }>, res: Response, next: NextFunction) => {
+    try {
+      const data = await checkNumbersAvailability({
+        campaignId: req.params.id,
+        numbers: (req.body as { numbers: string[] }).numbers,
+      });
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+publicCampaignsRouter.get(
+  '/:id/numbers/search',
+  rateLimit({ keyPrefix: 'numbers-search', windowSeconds: 60, maxRequests: 60 }),
+  validate({ params: campaignIdParamSchema, query: searchNumbersBySuffixQuerySchema }),
+  async (req: Request<{ id: string }>, res: Response, next: NextFunction) => {
+    try {
+      const suffix = String(req.query.suffix ?? '');
+      const limit = Number(req.query.limit ?? 12);
+      const data = await searchAvailableBySuffix({
+        campaignId: req.params.id,
+        suffix,
+        limit,
+      });
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
 );
 
 const coverUpload = createMemoryUpload({

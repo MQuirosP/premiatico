@@ -34,6 +34,7 @@ export const createCampaignSchema = z.object({
   totalFichas: z.coerce.number().int().min(1).max(100000),
   maxNumberChanges: z.coerce.number().int().min(0).max(20).default(5),
   enableInverseNumbers: z.boolean().default(false),
+  allowManualSelection: z.boolean().default(true),
   themeColor: z.enum(CAMPAIGN_THEME_COLORS).default('classic'),
   countdownTitle: z.string().trim().max(120).optional().nullable(),
   drawMode: campaignDrawModeSchema.default(CampaignDrawMode.SINGLE_WINNER),
@@ -82,6 +83,7 @@ export const updateCampaignSchema = z.object({
   totalFichas: z.coerce.number().int().min(1).max(100000).optional(),
   maxNumberChanges: z.coerce.number().int().min(0).max(20).optional(),
   enableInverseNumbers: z.boolean().optional(),
+  allowManualSelection: z.boolean().optional(),
   themeColor: z.enum(CAMPAIGN_THEME_COLORS).optional(),
   countdownTitle: z.string().trim().max(120).optional().nullable(),
   drawMode: campaignDrawModeSchema.optional(),
@@ -129,6 +131,15 @@ export const evaluateWinnerSchema = z.object({
     .trim()
     .regex(/^\d{1,5}$/, 'El número ganador debe contener solo dígitos'),
   notes: z.string().trim().max(500).optional().nullable(),
+});
+
+export const checkNumbersSchema = z.object({
+  numbers: z.array(z.string().trim().min(1).max(5)).min(1).max(20),
+});
+
+export const searchNumbersBySuffixQuerySchema = z.object({
+  suffix: z.string().trim().regex(/^\d{2}$/, 'Ingresá exactamente 2 dígitos (00 - 99)'),
+  limit: z.coerce.number().int().min(1).max(20).optional().default(12),
 });
 
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;

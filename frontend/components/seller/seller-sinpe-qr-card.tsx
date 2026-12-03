@@ -70,11 +70,13 @@ export function SellerSinpeQrCard({ order, onReset }: SellerSinpeQrCardProps) {
 
   if (!sinpe) return null;
 
-  const sinpeDigits = sinpe.receiverPhone.replace(/\D/g, '');
+  const customerDigits = order.customer.phone.replace(/\D/g, '');
   const whatsappText = encodeURIComponent(
     `Hola ${order.customer.fullName}, aquí tenés los datos para pagar tu pase ${order.publicReference} (${order.campaignTitle}):\n• SINPE Móvil: ${formatSinpePhone(sinpe.receiverPhone)}\n• Monto exacto: ${formatCRC(order.totalAmount)}\n• Detalle/Referencia: ${order.publicReference}\n\nTambién podés ver tu pase y subir el comprobante aquí: ${order.trackingUrl}`,
   );
-  const whatsappHref = `https://wa.me/${sinpeDigits.length === 8 ? `506${sinpeDigits}` : sinpeDigits}?text=${whatsappText}`;
+  const whatsappHref = customerDigits
+    ? `https://wa.me/${customerDigits.length === 8 ? `506${customerDigits}` : customerDigits}?text=${whatsappText}`
+    : `https://wa.me/?text=${whatsappText}`;
 
   return (
     <div className="rounded-2xl border border-blue-200 bg-white p-5 sm:p-6 shadow-sm space-y-6">
@@ -291,7 +293,7 @@ export function SellerSinpeQrCard({ order, onReset }: SellerSinpeQrCardProps) {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                 >
                   <MessageCircle className="h-4 w-4" />
-                  Enviar por WhatsApp
+                  Enviar al cliente por WhatsApp
                 </a>
               </div>
 

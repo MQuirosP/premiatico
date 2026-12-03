@@ -29,6 +29,7 @@ export interface CampaignCreatePayload {
   totalFichas: number;
   maxNumberChanges: number;
   enableInverseNumbers: boolean;
+  allowManualSelection: boolean;
   themeColor: CampaignThemeColor;
   countdownTitle?: string | null;
   drawMode: CampaignDrawMode;
@@ -58,6 +59,7 @@ export function CampaignCreateForm({
   const [totalFichas, setTotalFichas] = useState(10000);
   const [maxNumberChanges, setMaxNumberChanges] = useState(5);
   const [enableInverseNumbers, setEnableInverseNumbers] = useState(false);
+  const [allowManualSelection, setAllowManualSelection] = useState(true);
   const [themeColor, setThemeColor] = useState<CampaignThemeColor>('classic');
   const [countdownTitle, setCountdownTitle] = useState('');
   const [drawMode, setDrawMode] = useState<CampaignDrawMode>(CAMPAIGN_DRAW_MODE.SINGLE_WINNER);
@@ -95,6 +97,7 @@ export function CampaignCreateForm({
           totalFichas,
           maxNumberChanges,
           enableInverseNumbers,
+          allowManualSelection,
           themeColor,
           countdownTitle: countdownTitle.trim() || null,
           drawMode,
@@ -245,6 +248,25 @@ export function CampaignCreateForm({
                 <span className="block text-xs text-slate-500">
                   Si está activo, al seleccionar un paquete el comprador podrá agregar el número
                   inverso disponible (ej. 83897 → 79838) sumando otro paquete completo.
+                </span>
+              </div>
+            </label>
+          </div>
+          <div className="sm:col-span-2">
+            <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 cursor-pointer hover:border-blue-300 transition">
+              <input
+                type="checkbox"
+                checked={allowManualSelection}
+                onChange={(e) => setAllowManualSelection(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              />
+              <div>
+                <span className="block text-sm font-semibold text-slate-900">
+                  Permitir selección manual de números
+                </span>
+                <span className="block text-xs text-slate-500">
+                  Si está activo, tanto en la web pública como en el POS del vendedor se podrán elegir
+                  números específicos o buscar por últimos 2 dígitos.
                 </span>
               </div>
             </label>

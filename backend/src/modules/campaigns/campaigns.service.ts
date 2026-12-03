@@ -579,6 +579,7 @@ export async function createCampaign(input: CreateCampaignInput, actorId: string
       totalFichas: input.totalFichas,
       maxNumberChanges: input.maxNumberChanges,
       enableInverseNumbers: input.enableInverseNumbers,
+      allowManualSelection: input.allowManualSelection,
       themeColor: input.themeColor,
       countdownTitle: input.countdownTitle?.trim() || null,
       drawMode: input.drawMode,

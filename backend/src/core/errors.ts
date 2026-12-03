@@ -38,7 +38,7 @@ export class NotFoundError extends AppError {
 }
 
 export class ConflictError extends AppError {
-  constructor(message = 'Conflicto de estado o concurrencia') {
-    super(message, 409, 'CONFLICT');
+  constructor(message = 'Conflicto de estado o concurrencia', details?: unknown) {
+    super(message, 409, 'CONFLICT', details);
   }
 }

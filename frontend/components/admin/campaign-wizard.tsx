@@ -118,6 +118,7 @@ export function CampaignWizard({
   const [totalFichas, setTotalFichas] = useState(10000);
   const [maxNumberChanges, setMaxNumberChanges] = useState(5);
   const [enableInverseNumbers, setEnableInverseNumbers] = useState(false);
+  const [allowManualSelection, setAllowManualSelection] = useState(true);
   const [drawMode, setDrawMode] = useState<CampaignDrawMode>(CAMPAIGN_DRAW_MODE.SINGLE_WINNER);
   const [themeColor, setThemeColor] = useState<CampaignThemeColor>('classic');
   const [galleryImages, setGalleryImages] = useState<CampaignGalleryImage[]>([]);
@@ -137,6 +138,7 @@ export function CampaignWizard({
     setTotalFichas(activeCampaign.totalFichas);
     setMaxNumberChanges(activeCampaign.maxNumberChanges);
     setEnableInverseNumbers(activeCampaign.enableInverseNumbers);
+    setAllowManualSelection(activeCampaign.allowManualSelection ?? true);
     setDrawMode(activeCampaign.drawMode ?? CAMPAIGN_DRAW_MODE.SINGLE_WINNER);
     setThemeColor((activeCampaign.themeColor as CampaignThemeColor) ?? 'classic');
 
@@ -212,6 +214,7 @@ export function CampaignWizard({
         totalFichas,
         maxNumberChanges,
         enableInverseNumbers,
+        allowManualSelection,
         themeColor,
         countdownTitle: countdownTitle.trim() || null,
         drawMode,
@@ -708,6 +711,33 @@ export function CampaignWizard({
               }`}
             >
               {enableInverseNumbers ? 'Habilitado' : 'Deshabilitado'}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+            <div>
+              <p className="text-xs font-bold text-slate-900">Selección manual de números</p>
+              <p className="text-[11px] text-slate-500">
+                Permite al cliente y vendedor elegir números específicos o buscar por últimos 2 dígitos.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={isReadOnly || updateFieldMutation.isPending}
+              onClick={() => {
+                const next = !allowManualSelection;
+                setAllowManualSelection(next);
+                if (activeCampaign) {
+                  updateFieldMutation.mutate({ allowManualSelection: next });
+                }
+              }}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold active:scale-95 transition disabled:opacity-50 ${
+                allowManualSelection
+                  ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                  : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+              }`}
+            >
+              {allowManualSelection ? 'Habilitado' : 'Deshabilitado'}
             </button>
           </div>
 

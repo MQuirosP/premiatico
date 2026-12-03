@@ -5,7 +5,11 @@ import { z } from 'zod';
 import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from '../../core/errors.js';
 import { prisma } from '../../core/prisma.js';
 import { validate } from '../../middlewares/validate.js';
-import { allocateRandomNumbers, releaseExpiredReservations } from '../fichas/fichas.service.js';
+import {
+  allocateManualNumbers,
+  allocateRandomNumbers,
+  releaseExpiredReservations,
+} from '../fichas/fichas.service.js';
 
 export function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -73,6 +77,8 @@ async function computeAvailableInverses(params: {
 const createReservationSchema = z.object({
   campaignId: z.string().min(1),
   comboId: z.string().min(1),
+  selectionMode: z.enum(['RANDOM', 'MANUAL']).optional().default('RANDOM'),
+  selectedNumbers: z.array(z.string().trim().min(1).max(5)).max(20).optional(),
 });
 
 const tokenBodySchema = z.object({
@@ -91,6 +97,8 @@ const sessionIdParamSchema = z.object({
 export async function createReservationSession(input: {
   campaignId: string;
   comboId: string;
+  selectionMode?: 'RANDOM' | 'MANUAL';
+  selectedNumbers?: string[];
 }) {
   const rawToken = crypto.randomBytes(32).toString('hex');
   const tokenHash = hashToken(rawToken);
@@ -135,14 +143,34 @@ export async function createReservationSession(input: {
       },
     });
 
-    const numbers = await allocateRandomNumbers({
-      tx,
-      campaignId: campaign.id,
-      totalFichas: campaign.totalFichas,
-      quantity: combo.fichaQuantity,
-      reservationSessionId: session.id,
-      reservedUntil: expiresAt,
-    });
+    const useManual =
+      input.selectionMode === 'MANUAL' &&
+      Array.isArray(input.selectedNumbers) &&
+      input.selectedNumbers.length > 0;
+
+    if (input.selectionMode === 'MANUAL' && !campaign.allowManualSelection) {
+      throw new ConflictError('Esta campaña solo permite asignación aleatoria de números');
+    }
+
+    const numbers = useManual
+      ? await allocateManualNumbers({
+          tx,
+          campaignId: campaign.id,
+          totalFichas: campaign.totalFichas,
+          expectedQuantity: combo.fichaQuantity,
+          selectedNumbers: input.selectedNumbers!,
+          fillRemainingRandom: true,
+          reservationSessionId: session.id,
+          reservedUntil: expiresAt,
+        })
+      : await allocateRandomNumbers({
+          tx,
+          campaignId: campaign.id,
+          totalFichas: campaign.totalFichas,
+          quantity: combo.fichaQuantity,
+          reservationSessionId: session.id,
+          reservedUntil: expiresAt,
+        });
 
     const availableInverses = await computeAvailableInverses({
       tx,
