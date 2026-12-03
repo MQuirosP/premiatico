@@ -60,6 +60,7 @@ export default function AdminPedidosPage() {
     }
   }, []);
   const [campaignFilter, setCampaignFilter] = useState<string>('ACTIVE_ONLY');
+  const [channelFilter, setChannelFilter] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [orderToCancel, setOrderToCancel] = useState<{
     id: string;
@@ -99,6 +100,16 @@ export default function AdminPedidosPage() {
     return Array.from(map.entries());
   }, [data?.payments]);
 
+  const sellerOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of data?.payments ?? []) {
+      if (p.order.channel === 'SELLER' && p.order.seller?.id) {
+        map.set(p.order.seller.id, p.order.seller.name);
+      }
+    }
+    return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
+  }, [data?.payments]);
+
   const filteredPayments = useMemo(() => {
     const list = data?.payments ?? [];
     const q = searchTerm.trim().toLowerCase();
@@ -108,15 +119,30 @@ export default function AdminPedidosPage() {
       } else if (campaignFilter !== 'ALL' && p.order.campaign.slug !== campaignFilter) {
         return false;
       }
+
+      if (channelFilter === 'WEB' && (p.order.channel ?? 'WEB') !== 'WEB') {
+        return false;
+      } else if (channelFilter === 'ALL_SELLERS' && p.order.channel !== 'SELLER') {
+        return false;
+      } else if (channelFilter === 'PARTNER' && p.order.channel !== 'PARTNER') {
+        return false;
+      } else if (channelFilter.startsWith('SELLER:')) {
+        const targetSellerId = channelFilter.slice(7);
+        if (p.order.channel !== 'SELLER' || p.order.seller?.id !== targetSellerId) {
+          return false;
+        }
+      }
+
       if (!q) return true;
       return (
         p.order.publicReference.toLowerCase().includes(q) ||
         p.order.customer.fullName.toLowerCase().includes(q) ||
         p.order.customer.phone.toLowerCase().includes(q) ||
-        (p.order.customer.email ?? '').toLowerCase().includes(q)
+        (p.order.customer.email ?? '').toLowerCase().includes(q) ||
+        (p.order.seller?.name ?? '').toLowerCase().includes(q)
       );
     });
-  }, [data?.payments, campaignFilter, searchTerm]);
+  }, [data?.payments, campaignFilter, channelFilter, searchTerm]);
 
   const cancelOrderMutation = useMutation({
     mutationFn: (payload: { orderId: string; reason?: string }) =>
@@ -285,6 +311,22 @@ export default function AdminPedidosPage() {
               </option>
             ))}
           </select>
+          <select
+            value={channelFilter}
+            onChange={(e) => setChannelFilter(e.target.value)}
+            aria-label="Filtrar por canal o vendedor"
+            className="rounded-lg border bg-white px-3 py-1.5 text-xs text-slate-700"
+          >
+            <option value="ALL">Todos los canales</option>
+            <option value="WEB">Solo Web</option>
+            <option value="ALL_SELLERS">Todos los vendedores</option>
+            {sellerOptions.map(([id, name]) => (
+              <option key={id} value={`SELLER:${id}`}>
+                Vendedor: {name}
+              </option>
+            ))}
+            <option value="PARTNER">Bancas / Partner</option>
+          </select>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -439,15 +481,15 @@ export default function AdminPedidosPage() {
             {/* Vista desktop en tabla */}
             <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 border-b text-xs uppercase text-slate-500 whitespace-nowrap">
+            <thead className="bg-slate-50 border-b text-xs uppercase text-slate-500">
               <tr>
-                <th className="px-4 py-3">Pedido y campaña</th>
-                <th className="px-4 py-3">Cliente</th>
-                <th className="px-4 py-3">Combo / Fichas</th>
-                <th className="px-4 py-3">Monto</th>
-                <th className="px-4 py-3">Comprobante</th>
-                <th className="px-4 py-3">Estado</th>
-                <th className="px-4 py-3 text-right">Revisión</th>
+                <th className="px-3 py-3">Pedido y campaña</th>
+                <th className="px-3 py-3">Cliente</th>
+                <th className="px-3 py-3">Combo / Fichas</th>
+                <th className="px-3 py-3">Monto</th>
+                <th className="px-3 py-3">Comprobante</th>
+                <th className="px-3 py-3">Estado</th>
+                <th className="px-3 py-3 text-right">Revisión</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -466,10 +508,13 @@ export default function AdminPedidosPage() {
                 const proof = p.proofs[0];
                 return (
                   <tr key={p.id} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-slate-900">
-                          {p.order.publicReference}
+                    <td className="px-3 py-3 align-top">
+                      <div className="font-mono font-bold text-slate-900 whitespace-nowrap">
+                        {p.order.publicReference}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1">
+                        <span className="inline-block rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                          {p.order.campaign.title}
                         </span>
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
@@ -487,20 +532,18 @@ export default function AdminPedidosPage() {
                               : 'WEB'}
                         </span>
                       </div>
-                      <div className="mt-0.5 inline-block rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
-                        {p.order.campaign.title}
-                      </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-slate-900 whitespace-nowrap">
+                    <td className="px-3 py-3 align-top max-w-[200px]">
+                      <div className="font-medium text-slate-900 truncate">
                         {p.order.customer.fullName}
                       </div>
-                      <div className="text-xs text-slate-500 whitespace-nowrap">
-                        {p.order.customer.phone} · {p.order.customer.email ?? '—'}
+                      <div className="text-xs text-slate-500 truncate">
+                        {p.order.customer.phone}
+                        {p.order.customer.email ? ` · ${p.order.customer.email}` : ''}
                       </div>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
+                    <td className="px-3 py-3 align-top">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="text-xs font-semibold text-slate-800">
                           {p.order.items?.map((item) => item.comboNameSnapshot).join(', ') || 'Combo'}
                         </span>
@@ -522,7 +565,7 @@ export default function AdminPedidosPage() {
                                 ],
                               })
                             }
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline whitespace-nowrap"
                           >
                             <Eye className="h-3.5 w-3.5" />
                             Ver ({p.order.participations.length})
@@ -532,10 +575,10 @@ export default function AdminPedidosPage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-semibold whitespace-nowrap">
+                    <td className="px-3 py-3 font-semibold whitespace-nowrap align-top">
                       {formatCRC(p.amount)}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-3 py-3 whitespace-nowrap align-top">
                       {proof?.signedUrl ? (
                         <button
                           type="button"
@@ -555,14 +598,14 @@ export default function AdminPedidosPage() {
                         <span className="text-xs text-slate-400">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-3 py-3 whitespace-nowrap align-top">
                       <span
                         className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${badge.className}`}
                       >
                         {badge.label}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <td className="px-3 py-3 text-right align-top">
                       {renderReviewActions(p, canCancelOrder, true)}
                     </td>
                   </tr>
