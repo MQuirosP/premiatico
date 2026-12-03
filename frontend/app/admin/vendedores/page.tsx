@@ -39,6 +39,23 @@ const MOVEMENT_LABELS: Record<SellerMovementType, string> = {
   ADJUSTMENT: 'Ajuste manual',
 };
 
+const MOVEMENT_BADGES: Record<SellerMovementType, string> = {
+  OPENING_FUND: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-300',
+  FUND_RETURN: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  CASH_SALE: 'bg-blue-100 text-blue-800 dark:bg-blue-950/50 dark:text-blue-300',
+  SINPE_COMMISSION: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
+  COLLECTION: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300',
+  PAYOUT: 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
+  ORDER_REVERSAL: 'bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300',
+  ADJUSTMENT: 'bg-purple-100 text-purple-800 dark:bg-purple-950/50 dark:text-purple-300',
+};
+
+function formatSignedCRC(amount: number): string {
+  if (amount < 0) return `-${formatCRC(Math.abs(amount))}`;
+  if (amount > 0) return `+${formatCRC(amount)}`;
+  return formatCRC(0);
+}
+
 export default function AdminVendedoresPage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabKey>('reports');
@@ -458,15 +475,16 @@ export default function AdminVendedoresPage() {
       {/* TAB 2: CASH / COLLECTIONS / PAYOUTS */}
       {activeTab === 'cash' ? (
         <div className="space-y-5">
-          <div className="rounded-2xl border bg-white p-5 shadow-sm grid gap-4 lg:grid-cols-[280px_1fr]">
-            <div>
-              <label className="block text-xs font-bold uppercase text-slate-400 mb-1.5">
-                Vendedor seleccionado
+          {/* Bloque 1: Selector de vendedor + 3 KPI Cards */}
+          <div className="rounded-2xl border bg-white p-4 sm:p-5 shadow-sm flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Vendedor
               </label>
               <select
                 value={selectedSellerId}
                 onChange={(e) => setSelectedSellerId(e.target.value)}
-                className="w-full rounded-xl border px-3 py-2.5 text-sm font-semibold bg-white"
+                className="h-10 min-w-[220px] rounded-xl border px-3 text-sm font-semibold bg-white"
               >
                 {sellers.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -474,111 +492,176 @@ export default function AdminVendedoresPage() {
                   </option>
                 ))}
               </select>
+            </div>
+            {selectedAccount ? (
+              <span className="text-xs text-slate-500">
+                Comisión base:{' '}
+                <strong className="text-slate-700 dark:text-slate-200">
+                  {(selectedAccount.seller.defaultCommissionBps / 100).toFixed(2)}%
+                </strong>
+              </span>
+            ) : null}
+          </div>
 
-              {selectedAccount ? (
-                <div className="mt-4 space-y-2 rounded-xl bg-slate-50 border p-3.5 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Fondo de caja:</span>
-                    <span className="font-bold">
-                      {formatCRC(selectedAccount.seller.cashFundAmount)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Saldo actual:</span>
-                    <span className="font-extrabold text-blue-700">
-                      {formatCRC(selectedAccount.currentBalance)}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 pt-1 border-t">
+          {selectedAccount ? (
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-2xl border bg-white p-4 shadow-sm">
+                <p className="text-xs font-bold uppercase text-slate-400">Fondo de caja</p>
+                <p className="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">
+                  {formatCRC(selectedAccount.seller.cashFundAmount)}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">Efectivo base asignado</p>
+              </div>
+
+              <div
+                className={`rounded-2xl border p-4 shadow-sm ${
+                  selectedAccount.currentBalance > 0
+                    ? 'border-blue-200 bg-blue-50/40 dark:border-blue-800/60 dark:bg-blue-950/40'
+                    : selectedAccount.currentBalance < 0
+                      ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-800/60 dark:bg-emerald-950/40'
+                      : 'bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase text-slate-400">Saldo actual</p>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      selectedAccount.currentBalance > 0
+                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300'
+                        : selectedAccount.currentBalance < 0
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300'
+                          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
                     {selectedAccount.currentBalance > 0
-                      ? 'Positivo = el vendedor debe entregar este monto.'
+                      ? 'Por cobrar al vendedor'
                       : selectedAccount.currentBalance < 0
-                        ? 'Negativo = Premiático le debe este monto al vendedor.'
-                        : 'Cuenta al día (₡0).'}
-                  </p>
+                        ? 'Por pagar al vendedor'
+                        : 'Al día'}
+                  </span>
                 </div>
+                <p
+                  className={`mt-1 text-2xl font-extrabold tabular-nums ${
+                    selectedAccount.currentBalance > 0
+                      ? 'text-blue-700 dark:text-blue-300'
+                      : selectedAccount.currentBalance < 0
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : 'text-slate-900'
+                  }`}
+                >
+                  {formatCRC(Math.abs(selectedAccount.currentBalance))}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border bg-white p-4 shadow-sm">
+                <p className="text-xs font-bold uppercase text-slate-400">
+                  Ventas y comisiones
+                </p>
+                <p className="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">
+                  {formatCRC(selectedAccount.confirmedSalesTotal)}
+                </p>
+                <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
+                  {selectedAccount.confirmedSalesCount} órdenes · Com.{' '}
+                  {formatCRC(selectedAccount.confirmedCommissionTotal)}
+                </p>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Bloque 2: Formulario compacto en 1 fila */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              movementMutation.mutate();
+            }}
+            className="rounded-2xl border bg-white p-5 shadow-sm space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-slate-900">
+                Registrar cobro, giro o fondo de caja
+              </h2>
+              {selectedAccount && selectedAccount.currentBalance !== 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const abs = Math.abs(selectedAccount.currentBalance);
+                    setMovementType(selectedAccount.currentBalance > 0 ? 'COLLECTION' : 'PAYOUT');
+                    setMovementAmount(String(abs));
+                  }}
+                  className="rounded-lg border border-blue-200 bg-blue-50 dark:border-blue-800/60 dark:bg-blue-950/40 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100"
+                >
+                  Usar saldo exacto ({formatCRC(Math.abs(selectedAccount.currentBalance))})
+                </button>
               ) : null}
             </div>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                movementMutation.mutate();
-              }}
-              className="space-y-4"
-            >
-              <h2 className="text-base font-bold text-slate-900">
-                Registrar cobro, giro o fondo de caja
-              </h2>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    Tipo de movimiento
-                  </label>
-                  <select
-                    value={movementType}
-                    onChange={(e) =>
-                      setMovementType(
-                        e.target.value as
-                          | 'COLLECTION'
-                          | 'PAYOUT'
-                          | 'OPENING_FUND'
-                          | 'FUND_RETURN'
-                          | 'ADJUSTMENT',
-                      )
-                    }
-                    className="w-full rounded-xl border px-3 py-2 text-sm bg-white"
-                  >
-                    <option value="COLLECTION">Cobro al vendedor (entrega efectivo)</option>
-                    <option value="PAYOUT">Pago / giro al vendedor (comisión)</option>
-                    <option value="OPENING_FUND">Asignar fondo de caja</option>
-                    <option value="FUND_RETURN">Devolución de fondo de caja</option>
-                    <option value="ADJUSTMENT">Ajuste manual (+/-)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    Monto (CRC)
-                  </label>
-                  <input
-                    required
-                    type="number"
-                    value={movementAmount}
-                    onChange={(e) => setMovementAmount(e.target.value)}
-                    placeholder="10000"
-                    className="w-full rounded-xl border px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    Nota / referencia
-                  </label>
-                  <input
-                    type="text"
-                    value={movementNotes}
-                    onChange={(e) => setMovementNotes(e.target.value)}
-                    placeholder="Ej. Cierre del día / SINPE #123"
-                    className="w-full rounded-xl border px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end">
-                <button
-                  type="submit"
-                  disabled={movementMutation.isPending || !selectedSellerId}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+            <div className="grid gap-3 md:grid-cols-[1.4fr_0.9fr_1.4fr_auto] items-end">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Tipo de movimiento
+                </label>
+                <select
+                  value={movementType}
+                  onChange={(e) =>
+                    setMovementType(
+                      e.target.value as
+                        | 'COLLECTION'
+                        | 'PAYOUT'
+                        | 'OPENING_FUND'
+                        | 'FUND_RETURN'
+                        | 'ADJUSTMENT',
+                    )
+                  }
+                  className="h-10 w-full rounded-xl border px-3 text-sm bg-white"
                 >
-                  {movementType === 'PAYOUT' ? (
-                    <ArrowUpCircle className="h-4 w-4" />
-                  ) : (
-                    <ArrowDownCircle className="h-4 w-4" />
-                  )}
-                  Registrar movimiento
-                </button>
+                  <option value="COLLECTION">Cobro al vendedor (entrega efectivo)</option>
+                  <option value="PAYOUT">Pago / giro al vendedor (comisión)</option>
+                  <option value="OPENING_FUND">Asignar fondo de caja</option>
+                  <option value="FUND_RETURN">Devolución de fondo de caja</option>
+                  <option value="ADJUSTMENT">Ajuste manual (+/-)</option>
+                </select>
               </div>
-            </form>
-          </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Monto (CRC)
+                </label>
+                <input
+                  required
+                  type="number"
+                  value={movementAmount}
+                  onChange={(e) => setMovementAmount(e.target.value)}
+                  placeholder="10000"
+                  className="h-10 w-full rounded-xl border px-3 text-sm tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Nota / referencia
+                </label>
+                <input
+                  type="text"
+                  value={movementNotes}
+                  onChange={(e) => setMovementNotes(e.target.value)}
+                  placeholder="Ej. Cierre del día / SINPE #123"
+                  className="h-10 w-full rounded-xl border px-3 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={movementMutation.isPending || !selectedSellerId}
+                className="h-10 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 whitespace-nowrap"
+              >
+                {movementType === 'PAYOUT' ? (
+                  <ArrowUpCircle className="h-4 w-4" />
+                ) : (
+                  <ArrowDownCircle className="h-4 w-4" />
+                )}
+                Registrar
+              </button>
+            </div>
+          </form>
 
+          {/* Bloque 3: Historial de movimientos */}
           {accountLoading ? (
             <TableSkeleton rows={4} />
           ) : selectedAccount ? (
@@ -592,15 +675,31 @@ export default function AdminVendedoresPage() {
                 <>
                   <div className="divide-y sm:hidden">
                     {selectedAccount.movements.map((m) => (
-                      <div key={m.id} className="p-4 text-sm space-y-1">
-                        <div className="flex justify-between font-semibold">
-                          <span>{MOVEMENT_LABELS[m.type] ?? m.type}</span>
-                          <span>{m.amount >= 0 ? `+${formatCRC(m.amount)}` : formatCRC(m.amount)}</span>
+                      <div key={m.id} className="p-4 text-sm space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                              MOVEMENT_BADGES[m.type] ?? 'bg-slate-100 text-slate-700'
+                            }`}
+                          >
+                            {MOVEMENT_LABELS[m.type] ?? m.type}
+                          </span>
+                          <span
+                            className={`font-bold tabular-nums ${
+                              m.amount < 0
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-slate-900'
+                            }`}
+                          >
+                            {formatSignedCRC(m.amount)}
+                          </span>
                         </div>
                         <p className="text-xs text-slate-500">{m.notes ?? '—'}</p>
                         <div className="flex justify-between text-xs text-slate-400">
                           <span>{new Date(m.createdAt).toLocaleString('es-CR')}</span>
-                          <span>Saldo: {formatCRC(m.balanceAfter)}</span>
+                          <span className="tabular-nums font-semibold">
+                            Saldo: {formatCRC(m.balanceAfter)}
+                          </span>
                         </div>
                       </div>
                     ))}
@@ -612,28 +711,36 @@ export default function AdminVendedoresPage() {
                           <th className="px-4 py-3">Fecha</th>
                           <th className="px-4 py-3">Tipo</th>
                           <th className="px-4 py-3">Detalle</th>
-                          <th className="px-4 py-3">Monto</th>
-                          <th className="px-4 py-3">Saldo</th>
+                          <th className="px-4 py-3 text-right">Monto</th>
+                          <th className="px-4 py-3 text-right">Saldo</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y">
                         {selectedAccount.movements.map((m) => (
-                          <tr key={m.id}>
-                            <td className="px-4 py-3 text-xs text-slate-500">
+                          <tr key={m.id} className="hover:bg-slate-50/50">
+                            <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
                               {new Date(m.createdAt).toLocaleString('es-CR')}
                             </td>
-                            <td className="px-4 py-3 font-medium">
-                              {MOVEMENT_LABELS[m.type] ?? m.type}
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span
+                                className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                  MOVEMENT_BADGES[m.type] ?? 'bg-slate-100 text-slate-700'
+                                }`}
+                              >
+                                {MOVEMENT_LABELS[m.type] ?? m.type}
+                              </span>
                             </td>
                             <td className="px-4 py-3 text-xs text-slate-600">{m.notes ?? '—'}</td>
                             <td
-                              className={`px-4 py-3 font-bold ${
-                                m.amount >= 0 ? 'text-slate-900' : 'text-emerald-700'
+                              className={`px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap ${
+                                m.amount < 0
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-slate-900'
                               }`}
                             >
-                              {m.amount >= 0 ? `+${formatCRC(m.amount)}` : formatCRC(m.amount)}
+                              {formatSignedCRC(m.amount)}
                             </td>
-                            <td className="px-4 py-3 font-bold text-blue-700">
+                            <td className="px-4 py-3 text-right font-bold text-blue-700 dark:text-blue-300 tabular-nums whitespace-nowrap">
                               {formatCRC(m.balanceAfter)}
                             </td>
                           </tr>

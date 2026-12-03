@@ -17,6 +17,23 @@ const MOVEMENT_LABELS: Record<SellerMovementType, string> = {
   ADJUSTMENT: 'Ajuste administrativo',
 };
 
+const MOVEMENT_BADGES: Record<SellerMovementType, string> = {
+  OPENING_FUND: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-300',
+  FUND_RETURN: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  CASH_SALE: 'bg-blue-100 text-blue-800 dark:bg-blue-950/50 dark:text-blue-300',
+  SINPE_COMMISSION: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
+  COLLECTION: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300',
+  PAYOUT: 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
+  ORDER_REVERSAL: 'bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300',
+  ADJUSTMENT: 'bg-purple-100 text-purple-800 dark:bg-purple-950/50 dark:text-purple-300',
+};
+
+function formatSignedCRC(amount: number): string {
+  if (amount < 0) return `-${formatCRC(Math.abs(amount))}`;
+  if (amount > 0) return `+${formatCRC(amount)}`;
+  return formatCRC(0);
+}
+
 export default function MiCajaPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['seller-account'],
@@ -93,21 +110,29 @@ export default function MiCajaPage() {
           <>
             <div className="divide-y sm:hidden">
               {data.movements.map((m) => (
-                <div key={m.id} className="p-4 space-y-1 text-sm">
+                <div key={m.id} className="p-4 space-y-1.5 text-sm">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-900">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        MOVEMENT_BADGES[m.type] ?? 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
                       {MOVEMENT_LABELS[m.type] ?? m.type}
                     </span>
                     <span
-                      className={`font-bold ${m.amount >= 0 ? 'text-slate-900' : 'text-emerald-700'}`}
+                      className={`font-bold tabular-nums ${
+                        m.amount < 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900'
+                      }`}
                     >
-                      {m.amount >= 0 ? `+${formatCRC(m.amount)}` : formatCRC(m.amount)}
+                      {formatSignedCRC(m.amount)}
                     </span>
                   </div>
                   {m.notes ? <p className="text-xs text-slate-500">{m.notes}</p> : null}
                   <div className="flex items-center justify-between text-xs text-slate-400">
                     <span>{new Date(m.createdAt).toLocaleString('es-CR')}</span>
-                    <span>Saldo: {formatCRC(m.balanceAfter)}</span>
+                    <span className="tabular-nums font-semibold">
+                      Saldo: {formatCRC(m.balanceAfter)}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -120,28 +145,34 @@ export default function MiCajaPage() {
                     <th className="px-4 py-3">Fecha</th>
                     <th className="px-4 py-3">Tipo</th>
                     <th className="px-4 py-3">Detalle</th>
-                    <th className="px-4 py-3">Monto</th>
-                    <th className="px-4 py-3">Saldo resultante</th>
+                    <th className="px-4 py-3 text-right">Monto</th>
+                    <th className="px-4 py-3 text-right">Saldo resultante</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {data.movements.map((m) => (
                     <tr key={m.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 text-xs text-slate-500">
+                      <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
                         {new Date(m.createdAt).toLocaleString('es-CR')}
                       </td>
-                      <td className="px-4 py-3 font-medium text-slate-800">
-                        {MOVEMENT_LABELS[m.type] ?? m.type}
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            MOVEMENT_BADGES[m.type] ?? 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {MOVEMENT_LABELS[m.type] ?? m.type}
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-600">{m.notes ?? '—'}</td>
                       <td
-                        className={`px-4 py-3 font-bold ${
-                          m.amount >= 0 ? 'text-slate-900' : 'text-emerald-700'
+                        className={`px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap ${
+                          m.amount < 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900'
                         }`}
                       >
-                        {m.amount >= 0 ? `+${formatCRC(m.amount)}` : formatCRC(m.amount)}
+                        {formatSignedCRC(m.amount)}
                       </td>
-                      <td className="px-4 py-3 font-bold text-blue-700">
+                      <td className="px-4 py-3 text-right font-bold text-blue-700 dark:text-blue-300 tabular-nums whitespace-nowrap">
                         {formatCRC(m.balanceAfter)}
                       </td>
                     </tr>
