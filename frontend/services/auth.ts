@@ -4,8 +4,10 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
-  role: 'SUPER_ADMIN' | 'OPERATOR';
+  role: 'SUPER_ADMIN' | 'OPERATOR' | 'SELLER';
   hasCompletedCampaignTour?: boolean;
+  defaultCommissionBps?: number;
+  cashFundAmount?: number;
 }
 
 export async function loginAdminRequest(input: {

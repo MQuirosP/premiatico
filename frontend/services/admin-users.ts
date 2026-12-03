@@ -1,6 +1,6 @@
 import { apiRequest } from '@/lib/api';
 
-export type AdminRole = 'SUPER_ADMIN' | 'OPERATOR';
+export type AdminRole = 'SUPER_ADMIN' | 'OPERATOR' | 'SELLER';
 
 export interface AdminUserRecord {
   id: string;
@@ -9,6 +9,8 @@ export interface AdminUserRecord {
   email: string;
   role: AdminRole;
   isActive: boolean;
+  defaultCommissionBps: number;
+  cashFundAmount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -24,6 +26,8 @@ export async function createAdminUserRequest(input: {
   email: string;
   password: string;
   role: AdminRole;
+  defaultCommissionBps?: number;
+  cashFundAmount?: number;
 }): Promise<AdminUserRecord> {
   const res = await apiRequest<{ user: AdminUserRecord }>('/admin/users', {
     method: 'POST',
@@ -39,6 +43,8 @@ export async function updateAdminUserRequest(
     username?: string | null;
     role?: AdminRole;
     isActive?: boolean;
+    defaultCommissionBps?: number;
+    cashFundAmount?: number;
   },
 ): Promise<AdminUserRecord> {
   const res = await apiRequest<{ user: AdminUserRecord }>(`/admin/users/${encodeURIComponent(id)}`, {

@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { ConflictError, NotFoundError } from '../../core/errors.js';
 import { prisma } from '../../core/prisma.js';
+import { appendSellerMovement } from '../sellers/sellers.service.js';
 
 export interface CancelOrderParams {
   orderId?: string;
@@ -30,6 +31,11 @@ export async function cancelOrderTransactional(
       include: {
         campaign: {
           select: { id: true, status: true },
+        },
+        payments: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { method: true },
         },
       },
     });
@@ -84,6 +90,29 @@ export async function cancelOrderTransactional(
         rejectionReason: params.reason || fallbackReason,
       },
     });
+
+    if (order.status === 'CONFIRMED' && order.channel === 'SELLER' && order.sellerId) {
+      const paymentMethod = order.payments[0]?.method;
+      if (paymentMethod === 'CASH' && order.netPlatformAmount > 0) {
+        await appendSellerMovement(tx, {
+          sellerId: order.sellerId,
+          orderId: order.id,
+          type: 'ORDER_REVERSAL',
+          amount: -order.netPlatformAmount,
+          notes: `Reverso venta efectivo por anulación ${order.publicReference}`,
+          createdById: params.actorId ?? null,
+        });
+      } else if (paymentMethod === 'SINPE_MOVIL' && order.commissionAmount > 0) {
+        await appendSellerMovement(tx, {
+          sellerId: order.sellerId,
+          orderId: order.id,
+          type: 'ORDER_REVERSAL',
+          amount: order.commissionAmount,
+          notes: `Reverso comisión SINPE por anulación ${order.publicReference}`,
+          createdById: params.actorId ?? null,
+        });
+      }
+    }
 
     await tx.auditLog.create({
       data: {

@@ -3,6 +3,7 @@ import { prisma } from '../../core/prisma.js';
 import { recordAuditLog } from '../audit/audit.service.js';
 import { sendRichOrderEmail } from '../notifications/ficha-card.service.js';
 import { sendOrderNotification } from '../notifications/notifications.service.js';
+import { appendSellerMovement } from '../sellers/sellers.service.js';
 import { getSignedDownloadUrl } from '../storage/storage.service.js';
 
 export async function listAdminPayments(statusFilter?: string) {
@@ -26,6 +27,7 @@ export async function listAdminPayments(statusFilter?: string) {
         include: {
           customer: { select: { fullName: true, email: true, phone: true } },
           campaign: { select: { title: true, slug: true, status: true } },
+          seller: { select: { id: true, name: true } },
           items: { select: { comboNameSnapshot: true, fichaQuantitySnapshot: true } },
           participations: {
             where: { status: { in: ['RESERVED', 'CONFIRMED'] } },
@@ -125,6 +127,22 @@ export async function approvePayment(params: {
         reservedUntil: null,
       },
     });
+
+    if (
+      payment.order.channel === 'SELLER' &&
+      payment.order.sellerId &&
+      payment.method === 'SINPE_MOVIL' &&
+      payment.order.commissionAmount > 0
+    ) {
+      await appendSellerMovement(tx, {
+        sellerId: payment.order.sellerId,
+        orderId: payment.order.id,
+        type: 'SINPE_COMMISSION',
+        amount: -payment.order.commissionAmount,
+        notes: `Comisión SINPE QR ${payment.order.publicReference}`,
+        createdById: params.adminId,
+      });
+    }
 
     await recordAuditLog(
       {

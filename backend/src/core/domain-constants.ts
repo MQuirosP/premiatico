@@ -1,5 +1,7 @@
 import {
+  AdminRole,
   CampaignDrawMode,
+  CampaignExpenseCategory,
   CampaignStatus,
   DigitalPassKind,
   LegalApprovalStatus,
@@ -12,13 +14,16 @@ import {
   PrizeCategory,
   PrizeDrawWeightMode,
   ReservationStatus,
+  SellerMovementType,
   WinnerDeliveryStatus,
   WinnerSourceType,
 } from '@prisma/client';
 import { z } from 'zod';
 
 export {
+  AdminRole,
   CampaignDrawMode,
+  CampaignExpenseCategory,
   CampaignStatus,
   DigitalPassKind,
   LegalApprovalStatus,
@@ -31,6 +36,7 @@ export {
   PrizeCategory,
   PrizeDrawWeightMode,
   ReservationStatus,
+  SellerMovementType,
   WinnerDeliveryStatus,
   WinnerSourceType,
 };

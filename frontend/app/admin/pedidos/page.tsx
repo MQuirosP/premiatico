@@ -22,8 +22,9 @@ interface AdminPaymentRow {
     id: string;
     publicReference: string;
     status: string;
-    channel?: 'WEB' | 'PARTNER';
+    channel?: 'WEB' | 'PARTNER' | 'SELLER';
     partnerCode?: string | null;
+    seller?: { id: string; name: string } | null;
     customer: { fullName: string; email: string | null; phone: string };
     campaign: { title: string; slug: string; status?: string };
     items?: Array<{ comboNameSnapshot: string; fichaQuantitySnapshot: number }>;
@@ -63,8 +64,9 @@ export default function AdminPedidosPage() {
   const [orderToCancel, setOrderToCancel] = useState<{
     id: string;
     publicReference: string;
-    channel?: 'WEB' | 'PARTNER';
+    channel?: 'WEB' | 'PARTNER' | 'SELLER';
     partnerCode?: string | null;
+    seller?: { id: string; name: string } | null;
     customerName: string;
   } | null>(null);
   const [cancelReason, setCancelReason] = useState<string>('');
@@ -330,6 +332,7 @@ export default function AdminPedidosPage() {
                       className: 'bg-slate-100 text-slate-700',
                     });
                 const isPartner = p.order.channel === 'PARTNER';
+                const isSeller = p.order.channel === 'SELLER';
                 const canCancelOrder =
                   p.order.status === 'CONFIRMED' && p.order.campaign.status === 'ACTIVE';
                 const proof = p.proofs[0];
@@ -348,10 +351,16 @@ export default function AdminPedidosPage() {
                             className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
                               isPartner
                                 ? 'bg-purple-100 text-purple-800'
-                                : 'bg-slate-100 text-slate-600'
+                                : isSeller
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-slate-100 text-slate-600'
                             }`}
                           >
-                            {isPartner ? (p.order.partnerCode ?? 'BANCAS') : 'WEB'}
+                            {isPartner
+                              ? (p.order.partnerCode ?? 'BANCAS')
+                              : isSeller
+                                ? `VENDEDOR${p.order.seller?.name ? ` · ${p.order.seller.name}` : ''}`
+                                : 'WEB'}
                           </span>
                         </div>
                         <div className="mt-0.5 inline-block rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
@@ -451,6 +460,7 @@ export default function AdminPedidosPage() {
                       className: 'bg-slate-100 text-slate-700',
                     });
                 const isPartner = p.order.channel === 'PARTNER';
+                const isSeller = p.order.channel === 'SELLER';
                 const canCancelOrder =
                   p.order.status === 'CONFIRMED' && p.order.campaign.status === 'ACTIVE';
                 const proof = p.proofs[0];
@@ -465,10 +475,16 @@ export default function AdminPedidosPage() {
                           className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
                             isPartner
                               ? 'bg-purple-100 text-purple-800'
-                              : 'bg-slate-100 text-slate-600'
+                              : isSeller
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-slate-100 text-slate-600'
                           }`}
                         >
-                          {isPartner ? (p.order.partnerCode ?? 'BANCAS') : 'WEB'}
+                          {isPartner
+                            ? (p.order.partnerCode ?? 'BANCAS')
+                            : isSeller
+                              ? `VENDEDOR${p.order.seller?.name ? ` · ${p.order.seller.name}` : ''}`
+                              : 'WEB'}
                         </span>
                       </div>
                       <div className="mt-0.5 inline-block rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">

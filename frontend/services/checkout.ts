@@ -85,6 +85,13 @@ export interface PublicOrderDetail {
     rejectionReason: string | null;
   } | null;
   passDownloads: Array<{ name: string; downloadUrl: string }>;
+  sinpeInstructions?: {
+    receiverPhone: string;
+    receiverHolder: string;
+    receiverBank: string | null;
+    instructions: string;
+    detailNotice: string | null;
+  } | null;
 }
 
 export async function createReservationRequest(payload: {

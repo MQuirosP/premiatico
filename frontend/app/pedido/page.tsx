@@ -5,6 +5,7 @@ import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import { PendingSinpeOrderCard } from '@/components/public/pending-sinpe-order-card';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { OrderLookupSkeleton } from '@/components/ui/skeleton';
@@ -389,7 +390,12 @@ function OrderLookupContent() {
             No encontramos pedidos asociados a ese dato.
           </div>
         ) : orders.length > 0 ? (
-          <OrdersSummaryView orders={orders} />
+          <>
+            {!customerQuery && directQuery.data && initialToken ? (
+              <PendingSinpeOrderCard order={directQuery.data} accessToken={initialToken} />
+            ) : null}
+            <OrdersSummaryView orders={orders} />
+          </>
         ) : null}
       </main>
       <SiteFooter />

@@ -1,4 +1,6 @@
+import { AdminRole } from '@prisma/client';
 import { Router } from 'express';
+import { requireAdminAuth, requireAdminRole } from '../middlewares/authAdmin.js';
 import { rateLimit } from '../middlewares/rateLimit.js';
 import { requirePartnerAuth } from '../middlewares/authPartner.js';
 import { verifyTurnstile } from '../middlewares/turnstile.js';
@@ -7,6 +9,7 @@ import { authRouter } from '../modules/auth/auth.routes.js';
 import { adminCampaignsRouter, publicCampaignsRouter } from '../modules/campaigns/campaigns.routes.js';
 import { adminCategoriesRouter } from '../modules/categories/categories.module.js';
 import { adminCombosRouter } from '../modules/combos/combos.module.js';
+import { adminFinanceRouter } from '../modules/finance/finance.routes.js';
 import { publicOrdersRouter } from '../modules/orders/orders.module.js';
 import { partnerRouter } from '../modules/partner/partner.module.js';
 import { adminPassesRouter } from '../modules/passes/passes.module.js';
@@ -14,6 +17,7 @@ import { adminPaymentsRouter } from '../modules/payments/admin-payments.module.j
 import { publicPaymentsRouter } from '../modules/payments/payments.module.js';
 import { adminPrizesRouter } from '../modules/prizes/prizes.module.js';
 import { publicReservationsRouter } from '../modules/reservations/reservations.module.js';
+import { adminSellersRouter, sellerPortalRouter } from '../modules/sellers/sellers.routes.js';
 import { adminPaymentSettingsRouter } from '../modules/settings/payment-settings.module.js';
 import { adminStorageRouter } from '../modules/storage/storage.routes.js';
 import { adminUsersRouter } from '../modules/admin-users/admin-users.module.js';
@@ -59,16 +63,26 @@ apiRouter.use(
   partnerRouter,
 );
 
-// Admin endpoints
+// Auth & Seller Portal endpoints (SUPER_ADMIN, OPERATOR, SELLER)
 apiRouter.use('/admin/auth', authRouter);
-apiRouter.use('/admin', adminDashboardRouter);
-apiRouter.use('/admin/campaigns', adminCampaignsRouter);
-apiRouter.use('/admin/categories', adminCategoriesRouter);
-apiRouter.use('/admin/prizes', adminPrizesRouter);
-apiRouter.use('/admin/winners', adminWinnersRouter);
-apiRouter.use('/admin/passes', adminPassesRouter);
-apiRouter.use('/admin/combos', adminCombosRouter);
-apiRouter.use('/admin/payments', adminPaymentsRouter);
-apiRouter.use('/admin/settings', adminPaymentSettingsRouter);
-apiRouter.use('/admin/storage', adminStorageRouter);
-apiRouter.use('/admin/users', adminUsersRouter);
+apiRouter.use('/admin/seller', sellerPortalRouter);
+
+// Staff-only Admin endpoints (SUPER_ADMIN, OPERATOR)
+const requireStaff = [
+  requireAdminAuth,
+  requireAdminRole(AdminRole.SUPER_ADMIN, AdminRole.OPERATOR),
+];
+
+apiRouter.use('/admin/campaigns', ...requireStaff, adminCampaignsRouter);
+apiRouter.use('/admin/categories', ...requireStaff, adminCategoriesRouter);
+apiRouter.use('/admin/prizes', ...requireStaff, adminPrizesRouter);
+apiRouter.use('/admin/winners', ...requireStaff, adminWinnersRouter);
+apiRouter.use('/admin/passes', ...requireStaff, adminPassesRouter);
+apiRouter.use('/admin/combos', ...requireStaff, adminCombosRouter);
+apiRouter.use('/admin/payments', ...requireStaff, adminPaymentsRouter);
+apiRouter.use('/admin/settings', ...requireStaff, adminPaymentSettingsRouter);
+apiRouter.use('/admin/storage', ...requireStaff, adminStorageRouter);
+apiRouter.use('/admin/users', ...requireStaff, adminUsersRouter);
+apiRouter.use('/admin/sellers', ...requireStaff, adminSellersRouter);
+apiRouter.use('/admin/finance', ...requireStaff, adminFinanceRouter);
+apiRouter.use('/admin', ...requireStaff, adminDashboardRouter);

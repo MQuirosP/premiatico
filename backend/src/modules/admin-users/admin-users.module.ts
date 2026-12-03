@@ -15,6 +15,8 @@ const adminUserSelect = {
   email: true,
   role: true,
   isActive: true,
+  defaultCommissionBps: true,
+  cashFundAmount: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -33,7 +35,11 @@ const createAdminUserSchema = z.object({
     .nullable(),
   email: z.string().trim().email('Correo electrónico inválido').max(160),
   password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres').max(128),
-  role: z.enum([AdminRole.OPERATOR, AdminRole.SUPER_ADMIN]).default(AdminRole.OPERATOR),
+  role: z
+    .enum([AdminRole.OPERATOR, AdminRole.SUPER_ADMIN, AdminRole.SELLER])
+    .default(AdminRole.OPERATOR),
+  defaultCommissionBps: z.coerce.number().int().min(0).max(10000).optional().default(0),
+  cashFundAmount: z.coerce.number().int().min(0).max(100_000_000).optional().default(0),
 });
 
 const updateAdminUserSchema = z
@@ -45,15 +51,19 @@ const updateAdminUserSchema = z
       .regex(/^[a-zA-Z0-9._-]{3,40}$/, 'Usuario inválido (3-40 caracteres alfanuméricos, . _ -)')
       .optional()
       .nullable(),
-    role: z.enum([AdminRole.OPERATOR, AdminRole.SUPER_ADMIN]).optional(),
+    role: z.enum([AdminRole.OPERATOR, AdminRole.SUPER_ADMIN, AdminRole.SELLER]).optional(),
     isActive: z.boolean().optional(),
+    defaultCommissionBps: z.coerce.number().int().min(0).max(10000).optional(),
+    cashFundAmount: z.coerce.number().int().min(0).max(100_000_000).optional(),
   })
   .refine(
     (data) =>
       data.name !== undefined ||
       data.username !== undefined ||
       data.role !== undefined ||
-      data.isActive !== undefined,
+      data.isActive !== undefined ||
+      data.defaultCommissionBps !== undefined ||
+      data.cashFundAmount !== undefined,
     { message: 'Debés enviar al menos un campo para actualizar' },
   );
 
@@ -94,6 +104,8 @@ adminUsersRouter.post(
           passwordHash,
           role: body.role,
           isActive: true,
+          defaultCommissionBps: body.defaultCommissionBps,
+          cashFundAmount: body.cashFundAmount,
         },
         select: adminUserSelect,
       });
@@ -175,6 +187,10 @@ adminUsersRouter.patch(
               : {}),
             ...(body.role !== undefined ? { role: body.role } : {}),
             ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
+            ...(body.defaultCommissionBps !== undefined
+              ? { defaultCommissionBps: body.defaultCommissionBps }
+              : {}),
+            ...(body.cashFundAmount !== undefined ? { cashFundAmount: body.cashFundAmount } : {}),
           },
           select: adminUserSelect,
         });

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -9,10 +10,14 @@ import {
   Receipt,
   Settings,
   ShieldAlert,
+  ShoppingBag,
   Sparkles,
   Ticket,
+  TrendingUp,
   Trophy,
+  UserCheck,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -22,16 +27,33 @@ import { AdminShellSkeleton } from '@/components/ui/skeleton';
 import { apiRequest } from '@/lib/api';
 import { getAdminMeRequest, logoutAdminRequest } from '@/services/auth';
 
-const navItems = [
+const staffNavItems = [
   { href: '/admin', label: 'Resumen', icon: LayoutDashboard },
   { href: '/admin/campanas', label: 'Campañas', icon: Megaphone },
   { href: '/admin/sorteos', label: 'Centro de Sorteos', icon: Trophy },
   { href: '/admin/pases', label: 'Pases y Fichas', icon: Ticket },
   { href: '/admin/pedidos', label: 'Pedidos y pagos', icon: Receipt },
+  { href: '/admin/vendedores', label: 'Vendedores y Caja', icon: UserCheck },
+  { href: '/admin/finanzas', label: 'Finanzas', icon: TrendingUp },
   { href: '/admin/clientes', label: 'Clientes', icon: Users },
   { href: '/admin/auditoria', label: 'Auditoría', icon: ShieldAlert },
   { href: '/admin/configuracion', label: 'Configuración', icon: Settings },
 ];
+
+const sellerNavItems = [
+  { href: '/admin/vender', label: 'Punto de Venta', icon: ShoppingBag },
+  { href: '/admin/mis-ventas', label: 'Mis Ventas', icon: ClipboardList },
+  { href: '/admin/mi-caja', label: 'Mi Caja y Comisiones', icon: Wallet },
+];
+
+const SELLER_ALLOWED_PREFIXES = ['/admin/vender', '/admin/mis-ventas', '/admin/mi-caja'];
+
+function formatRoleLabel(role: string): string {
+  if (role === 'SUPER_ADMIN') return 'Super Admin';
+  if (role === 'OPERATOR') return 'Operador';
+  if (role === 'SELLER') return 'Vendedor';
+  return role;
+}
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -48,12 +70,25 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     retry: false,
   });
 
+  const isSeller = data?.admin.role === 'SELLER';
+
   const { data: dashboardStats } = useQuery({
     queryKey: ['admin-dashboard'],
     queryFn: () => apiRequest<{ pendingPayments: number }>('/admin/dashboard'),
-    enabled: !isLoginPage && Boolean(data),
+    enabled: !isLoginPage && Boolean(data) && !isSeller,
     staleTime: 30_000,
   });
+
+  useEffect(() => {
+    if (!isLoginPage && isSeller) {
+      const allowed = SELLER_ALLOWED_PREFIXES.some(
+        (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+      );
+      if (!allowed) {
+        router.replace('/admin/vender');
+      }
+    }
+  }, [isLoginPage, isSeller, pathname, router]);
 
   const pendingPayments = dashboardStats?.pendingPayments ?? 0;
 
@@ -92,6 +127,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return <AdminShellSkeleton />;
   }
 
+  const navItems = isSeller ? sellerNavItems : staffNavItems;
+
   const renderNavLinks = (onNavigate?: () => void) =>
     navItems.map((item) => {
       const Icon = item.icon;
@@ -128,7 +165,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="h-dvh overflow-hidden flex flex-col md:flex-row bg-slate-50">
       <header className="md:hidden flex items-center justify-between border-b bg-white px-4 py-3 shrink-0 z-30">
-        <Link href="/admin" className="flex items-center gap-2 font-bold text-lg text-blue-600">
+        <Link
+          href={isSeller ? '/admin/vender' : '/admin'}
+          className="flex items-center gap-2 font-bold text-lg text-blue-600"
+        >
           <Sparkles className="h-5 w-5 text-amber-500" />
           <span>Premiático</span>
         </Link>
@@ -154,7 +194,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
         <div className="border-t p-3">
           <div className="px-3 py-1.5 text-xs text-slate-500 truncate">
-            {data.admin.name} ({data.admin.role})
+            {data.admin.name} ({formatRoleLabel(data.admin.role)})
           </div>
           <button
             type="button"
@@ -185,7 +225,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <div className="flex items-center justify-between border-b px-4 py-3.5">
             <div className="flex items-center gap-2 font-bold text-base text-blue-600">
               <Sparkles className="h-5 w-5 text-amber-500" />
-              <span>Premiático Admin</span>
+              <span>Premiático</span>
             </div>
             <button
               type="button"
@@ -203,7 +243,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
           <div className="border-t p-3">
             <div className="px-3 py-1.5 text-xs text-slate-500 truncate">
-              {data.admin.name} ({data.admin.role})
+              {data.admin.name} ({formatRoleLabel(data.admin.role)})
             </div>
             <button
               type="button"

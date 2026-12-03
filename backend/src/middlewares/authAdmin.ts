@@ -31,6 +31,10 @@ export async function requireAdminAuth(
   next: NextFunction,
 ): Promise<void> {
   try {
+    if (req.admin) {
+      next();
+      return;
+    }
     const token = extractAdminToken(req);
     if (!token) {
       throw new UnauthorizedError('Autenticación administrativa requerida');

@@ -37,6 +37,7 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<AdminRole>('OPERATOR');
+  const [commissionPercent, setCommissionPercent] = useState('10');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
@@ -60,6 +61,7 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
       setEmail('');
       setPassword('');
       setRole('OPERATOR');
+      setCommissionPercent('10');
       setErrorMsg(null);
       setStatusMsg(`Usuario "${created.name}" (${created.role}) creado correctamente.`);
       void invalidateUsers();
@@ -71,8 +73,13 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, input }: { id: string; input: { role?: AdminRole; isActive?: boolean } }) =>
-      updateAdminUserRequest(id, input),
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: { role?: AdminRole; isActive?: boolean; defaultCommissionBps?: number };
+    }) => updateAdminUserRequest(id, input),
     onSuccess: (updated) => {
       setErrorMsg(null);
       setStatusMsg(`Usuario "${updated.name}" actualizado.`);
@@ -140,12 +147,18 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            const parsedPct = Number.parseFloat(commissionPercent);
+            const defaultCommissionBps =
+              role === 'SELLER' && Number.isFinite(parsedPct)
+                ? Math.max(0, Math.min(10000, Math.round(parsedPct * 100)))
+                : 0;
             createMutation.mutate({
               name: name.trim(),
               username: username.trim() || null,
               email: email.trim(),
               password,
               role,
+              defaultCommissionBps,
             });
           }}
           className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 grid gap-3 sm:grid-cols-2"
@@ -189,9 +202,27 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
               className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
             >
               <option value="OPERATOR">OPERATOR (operación diaria)</option>
+              <option value="SELLER">SELLER (vendedor POS / comisiones)</option>
               <option value="SUPER_ADMIN">SUPER_ADMIN (acceso total)</option>
             </select>
           </div>
+          {role === 'SELLER' ? (
+            <div className="space-y-1 sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-700">
+                Comisión por defecto (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step="0.5"
+                value={commissionPercent}
+                onChange={(e) => setCommissionPercent(e.target.value)}
+                placeholder="10"
+                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+              />
+            </div>
+          ) : null}
           <div className="space-y-1 sm:col-span-2">
             <label className="block text-xs font-semibold text-slate-700">
               Contraseña inicial
@@ -261,6 +292,9 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
                   <p className="text-xs text-slate-500 truncate">
                     {u.email}
                     {u.username ? ` · @${u.username}` : ''}
+                    {u.role === 'SELLER'
+                      ? ` · Comisión ${(u.defaultCommissionBps / 100).toFixed(2)}%`
+                      : ''}
                   </p>
                 </div>
 
@@ -278,6 +312,7 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
                     className="rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50"
                   >
                     <option value="OPERATOR">OPERATOR</option>
+                    <option value="SELLER">SELLER</option>
                     <option value="SUPER_ADMIN">SUPER_ADMIN</option>
                   </select>
 

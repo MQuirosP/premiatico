@@ -21,6 +21,8 @@ export interface AuthenticatedAdmin {
   email: string;
   role: AdminRole;
   hasCompletedCampaignTour?: boolean;
+  defaultCommissionBps?: number;
+  cashFundAmount?: number;
 }
 
 function signToken(payload: SessionPayload): string {
@@ -115,6 +117,8 @@ export async function loginAdmin(input: LoginInput): Promise<{
       email: adminUser.email,
       role: adminUser.role,
       hasCompletedCampaignTour: adminUser.hasCompletedCampaignTour ?? false,
+      defaultCommissionBps: adminUser.defaultCommissionBps,
+      cashFundAmount: adminUser.cashFundAmount,
     },
     token,
     expiresAt: new Date(expSeconds * 1000),
@@ -168,6 +172,8 @@ export async function resolveAdminFromToken(token: string): Promise<Authenticate
       role: true,
       isActive: true,
       hasCompletedCampaignTour: true,
+      defaultCommissionBps: true,
+      cashFundAmount: true,
     },
   });
 
@@ -181,6 +187,8 @@ export async function resolveAdminFromToken(token: string): Promise<Authenticate
     email: adminUser.email,
     role: adminUser.role,
     hasCompletedCampaignTour: adminUser.hasCompletedCampaignTour ?? false,
+    defaultCommissionBps: adminUser.defaultCommissionBps,
+    cashFundAmount: adminUser.cashFundAmount,
   };
 }
 

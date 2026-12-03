@@ -9,6 +9,7 @@ datasource db {
 enum AdminRole {
   SUPER_ADMIN
   OPERATOR
+  SELLER
 }
 
 enum CampaignStatus {
@@ -91,11 +92,31 @@ enum OrderStatus {
 enum PaymentMethod {
   SINPE_MOVIL
   PARTNER_POS
+  CASH
 }
 
 enum OrderChannel {
   WEB
   PARTNER
+  SELLER
+}
+
+enum SellerMovementType {
+  OPENING_FUND
+  FUND_RETURN
+  CASH_SALE
+  SINPE_COMMISSION
+  COLLECTION
+  PAYOUT
+  ORDER_REVERSAL
+  ADJUSTMENT
+}
+
+enum CampaignExpenseCategory {
+  PRIZE
+  MARKETING
+  OPERATIONAL
+  OTHER
 }
 
 enum PaymentStatus {
@@ -125,12 +146,19 @@ model AdminUser {
   role                     AdminRole @default(OPERATOR)
   isActive                 Boolean   @default(true)
   hasCompletedCampaignTour Boolean   @default(false)
+  defaultCommissionBps     Int       @default(0)
+  cashFundAmount           Int       @default(0)
   createdAt                DateTime  @default(now())
   updatedAt                DateTime  @updatedAt
 
   reviewedPayments       Payment[]
   auditLogs              AuditLog[]
   paymentSettingsUpdates PaymentSettings[]
+  ordersSold             Order[]                    @relation("SellerOrders")
+  campaignCommissions    SellerCampaignCommission[]
+  accountMovements       SellerAccountMovement[]    @relation("SellerMovements")
+  createdSellerMovements SellerAccountMovement[]    @relation("SellerMovementCreator")
+  campaignExpenses       CampaignExpense[]
 }
 
 model Campaign {
@@ -175,6 +203,8 @@ model Campaign {
   participations      Participation[]
   reservationSessions ReservationSession[]
   drawWinners         DrawWinner[]
+  sellerCommissions   SellerCampaignCommission[]
+  expenses            CampaignExpense[]
 
   @@index([status, startAt, endAt])
 }
@@ -347,7 +377,11 @@ model Order {
   externalVentanaId    String?
   externalSellerId     String?
   externalSellerName   String?
-  status                    OrderStatus @default(PENDING_PAYMENT)
+  sellerId             String?
+  commissionRateBps    Int         @default(0)
+  commissionAmount     Int         @default(0)
+  netPlatformAmount    Int         @default(0)
+  status               OrderStatus @default(PENDING_PAYMENT)
   totalAmount               Int
   sinpeReceiverSnapshotJson Json?
   expiresAt                 DateTime
@@ -358,16 +392,19 @@ model Order {
   customer           Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
   campaign           Campaign            @relation(fields: [campaignId], references: [id], onDelete: Restrict)
   reservationSession ReservationSession? @relation(fields: [reservationSessionId], references: [id], onDelete: SetNull)
+  seller             AdminUser?          @relation("SellerOrders", fields: [sellerId], references: [id], onDelete: SetNull)
   items              OrderItem[]
   participations     Participation[]
   payments           Payment[]
   notifications      NotificationLog[]
   wonPrizes          CampaignPrize[]     @relation("WinningPrizeOrder")
   drawWinners        DrawWinner[]
+  sellerMovements    SellerAccountMovement[]
 
   @@index([campaignId, status])
   @@index([customerId])
   @@index([status, expiresAt])
+  @@index([sellerId, status])
 }
 
 model OrderItem {
@@ -484,4 +521,54 @@ model PaymentSettings {
   updatedAt         DateTime @updatedAt
 
   updatedBy AdminUser? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+}
+
+model SellerCampaignCommission {
+  id            String   @id @default(cuid())
+  sellerId      String
+  campaignId    String
+  commissionBps Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  seller   AdminUser @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  campaign Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([sellerId, campaignId])
+  @@index([campaignId])
+}
+
+model SellerAccountMovement {
+  id           String             @id @default(cuid())
+  sellerId     String
+  orderId      String?
+  type         SellerMovementType
+  amount       Int
+  balanceAfter Int
+  notes        String?
+  createdById  String?
+  createdAt    DateTime           @default(now())
+
+  seller    AdminUser  @relation("SellerMovements", fields: [sellerId], references: [id], onDelete: Cascade)
+  order     Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  createdBy AdminUser? @relation("SellerMovementCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([sellerId, createdAt])
+  @@index([orderId])
+}
+
+model CampaignExpense {
+  id          String                  @id @default(cuid())
+  campaignId  String
+  category    CampaignExpenseCategory @default(OPERATIONAL)
+  description String
+  amount      Int
+  createdById String?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+
+  campaign  Campaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  createdBy AdminUser? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([campaignId, category])
 }

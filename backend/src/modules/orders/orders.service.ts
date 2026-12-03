@@ -60,6 +60,7 @@ async function formatPublicOrder(
     expiresAt: Date;
     confirmedAt: Date | null;
     createdAt?: Date;
+    sinpeReceiverSnapshotJson?: unknown;
     customer?: { fullName: string } | null;
     campaign: {
       id: string;
@@ -117,6 +118,36 @@ async function formatPublicOrder(
     }
   }
 
+  let sinpeInstructions: {
+    receiverPhone: string;
+    receiverHolder: string;
+    receiverBank: string | null;
+    instructions: string;
+    detailNotice: string | null;
+  } | null = null;
+
+  if (includeSensitive && order.status === 'PENDING_PAYMENT') {
+    const snap = order.sinpeReceiverSnapshotJson as Partial<SinpeReceiverConfig> | null;
+    if (snap?.sinpePhone) {
+      sinpeInstructions = {
+        receiverPhone: snap.sinpePhone,
+        receiverHolder: snap.sinpeHolderName ?? 'Premiático Costa Rica',
+        receiverBank: snap.sinpeBankName ?? null,
+        instructions: snap.sinpeInstructions ?? '',
+        detailNotice: snap.sinpeDetailNotice ?? null,
+      };
+    } else {
+      const fallback = await getPaymentSettings();
+      sinpeInstructions = {
+        receiverPhone: fallback.sinpePhone,
+        receiverHolder: fallback.sinpeHolderName,
+        receiverBank: fallback.sinpeBankName,
+        instructions: fallback.sinpeInstructions,
+        detailNotice: fallback.sinpeDetailNotice,
+      };
+    }
+  }
+
   return {
     publicReference: order.publicReference,
     status: order.status,
@@ -140,6 +171,7 @@ async function formatPublicOrder(
         }
       : null,
     passDownloads,
+    sinpeInstructions,
   };
 }
 

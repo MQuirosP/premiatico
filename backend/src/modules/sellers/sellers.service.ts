@@ -1,0 +1,1017 @@
+import crypto from 'node:crypto';
+import { Prisma, SellerMovementType } from '@prisma/client';
+import { env } from '../../core/env.js';
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '../../core/errors.js';
+import { prisma } from '../../core/prisma.js';
+import { recordAuditLog } from '../audit/audit.service.js';
+import {
+  allocateRandomNumbers,
+  getCampaignNumberDigits,
+  releaseExpiredReservations,
+} from '../fichas/fichas.service.js';
+import { sendRichOrderEmail } from '../notifications/ficha-card.service.js';
+import { hashToken } from '../reservations/reservations.module.js';
+import { getPaymentSettings } from '../settings/payment-settings.module.js';
+import { deleteObject, r2KeyBuilders, uploadObject } from '../storage/storage.service.js';
+import type {
+  CreateSellerMovementInput,
+  CreateSellerOrderInput,
+  SellerReportQuery,
+} from './sellers.schema.js';
+
+function generatePublicReference(): string {
+  const code = crypto.randomBytes(4).toString('hex').toUpperCase();
+  return `PRM-${code}`;
+}
+
+function buildTrackingUrl(publicReference: string, accessToken: string): string {
+  const baseUrl = (env.FRONTEND_URL ?? 'https://premiatico.mquirosp78.workers.dev').replace(
+    /\/$/,
+    '',
+  );
+  return `${baseUrl}/pedido?ref=${encodeURIComponent(publicReference)}&token=${encodeURIComponent(accessToken)}`;
+}
+
+async function allocateManualNumbers(params: {
+  tx: Prisma.TransactionClient;
+  campaignId: string;
+  totalFichas: number;
+  expectedQuantity: number;
+  selectedNumbers?: string[];
+  orderId: string;
+  status: 'RESERVED' | 'CONFIRMED';
+  reservedUntil: Date | null;
+  confirmedAt: Date | null;
+}): Promise<string[]> {
+  const digits = getCampaignNumberDigits(params.totalFichas);
+  const maxNumberLabel = String(Math.max(0, params.totalFichas - 1)).padStart(digits, '0');
+  const rawList = params.selectedNumbers ?? [];
+
+  if (rawList.length !== params.expectedQuantity) {
+    throw new ValidationError(
+      `Debés indicar exactamente ${params.expectedQuantity} número(s) para este combo`,
+    );
+  }
+
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+  for (const raw of rawList) {
+    if (!/^\d+$/.test(raw)) {
+      throw new ValidationError(
+        `El número "${raw}" no es válido. Ingresá solo dígitos (${'0'.repeat(digits)} - ${maxNumberLabel})`,
+      );
+    }
+    const numValue = Number.parseInt(raw, 10);
+    if (!Number.isInteger(numValue) || numValue < 0 || numValue >= params.totalFichas) {
+      throw new ValidationError(
+        `El número "${raw}" está fuera del rango permitido (${'0'.repeat(digits)} - ${maxNumberLabel})`,
+      );
+    }
+    const padded = String(numValue).padStart(digits, '0');
+    if (seen.has(padded)) {
+      throw new ValidationError(
+        `No podés repetir números en la misma orden (duplicado: ${padded})`,
+      );
+    }
+    seen.add(padded);
+    normalized.push(padded);
+  }
+
+  const occupied = await params.tx.participation.findMany({
+    where: {
+      campaignId: params.campaignId,
+      number: { in: normalized },
+      status: { in: ['RESERVED', 'CONFIRMED'] },
+    },
+    select: { number: true },
+  });
+
+  if (occupied.length > 0) {
+    const takenList = occupied.map((o) => o.number).sort().join(', ');
+    throw new ConflictError(
+      `Los siguientes números ya no están disponibles: ${takenList}. Elegí otros o usá asignación automática.`,
+    );
+  }
+
+  await params.tx.participation.createMany({
+    data: normalized.map((number) => ({
+      campaignId: params.campaignId,
+      orderId: params.orderId,
+      number,
+      status: params.status,
+      reservedUntil: params.reservedUntil,
+      confirmedAt: params.confirmedAt,
+    })),
+  });
+
+  return [...normalized].sort();
+}
+
+export async function appendSellerMovement(
+  tx: Prisma.TransactionClient,
+  params: {
+    sellerId: string;
+    orderId?: string | null;
+    type: SellerMovementType;
+    amount: number;
+    notes?: string | null;
+    createdById?: string | null;
+  },
+) {
+  await tx.$queryRaw`SELECT id FROM "AdminUser" WHERE id = ${params.sellerId} FOR UPDATE`;
+
+  const lastMovement = await tx.sellerAccountMovement.findFirst({
+    where: { sellerId: params.sellerId },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    select: { balanceAfter: true },
+  });
+
+  const previousBalance = lastMovement?.balanceAfter ?? 0;
+  const balanceAfter = previousBalance + params.amount;
+
+  const movement = await tx.sellerAccountMovement.create({
+    data: {
+      sellerId: params.sellerId,
+      orderId: params.orderId ?? null,
+      type: params.type,
+      amount: params.amount,
+      balanceAfter,
+      notes: params.notes ?? null,
+      createdById: params.createdById ?? null,
+    },
+  });
+
+  if (params.type === 'OPENING_FUND') {
+    await tx.adminUser.update({
+      where: { id: params.sellerId },
+      data: { cashFundAmount: { increment: Math.abs(params.amount) } },
+    });
+  } else if (params.type === 'FUND_RETURN') {
+    const seller = await tx.adminUser.findUnique({
+      where: { id: params.sellerId },
+      select: { cashFundAmount: true },
+    });
+    const nextFund = Math.max(0, (seller?.cashFundAmount ?? 0) - Math.abs(params.amount));
+    await tx.adminUser.update({
+      where: { id: params.sellerId },
+      data: { cashFundAmount: nextFund },
+    });
+  }
+
+  return movement;
+}
+
+export async function listActivePosCampaigns() {
+  const now = new Date();
+  const campaigns = await prisma.campaign.findMany({
+    where: {
+      status: 'ACTIVE',
+      startAt: { lte: now },
+      endAt: { gte: now },
+    },
+    orderBy: { endAt: 'asc' },
+    include: {
+      combos: {
+        where: { isActive: true },
+        orderBy: [{ sortOrder: 'asc' }, { price: 'asc' }],
+      },
+      _count: {
+        select: {
+          participations: { where: { status: { in: ['RESERVED', 'CONFIRMED'] } } },
+        },
+      },
+    },
+  });
+
+  return campaigns.map((c) => ({
+    id: c.id,
+    slug: c.slug,
+    title: c.title,
+    totalFichas: c.totalFichas,
+    digits: getCampaignNumberDigits(c.totalFichas),
+    enableInverseNumbers: c.enableInverseNumbers,
+    endAt: c.endAt,
+    drawAt: c.drawAt,
+    remainingFichas: Math.max(0, c.totalFichas - c._count.participations),
+    combos: c.combos.map((combo) => ({
+      id: combo.id,
+      name: combo.name,
+      description: combo.description,
+      price: combo.price,
+      passQuantity: combo.passQuantity,
+      fichaQuantity: combo.fichaQuantity,
+      badgeLabel: combo.badgeLabel,
+    })),
+  }));
+}
+
+export async function createSellerOrder(params: {
+  sellerId: string;
+  sellerName: string;
+  input: CreateSellerOrderInput;
+}) {
+  const { input, sellerId } = params;
+  const sinpeSettings = await getPaymentSettings();
+
+  if (input.idempotencyKey) {
+    const existing = await prisma.order.findUnique({
+      where: { idempotencyKey: input.idempotencyKey },
+      include: {
+        participations: {
+          where: { status: { in: ['RESERVED', 'CONFIRMED'] } },
+          orderBy: { number: 'asc' },
+          select: { number: true },
+        },
+        payments: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+      },
+    });
+    if (existing) {
+      throw new ConflictError(
+        `Esta venta ya fue registrada con la referencia ${existing.publicReference}`,
+      );
+    }
+  }
+
+  const accessToken = crypto.randomBytes(24).toString('hex');
+  const accessTokenHash = hashToken(accessToken);
+
+  const txResult = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Campaign" WHERE id = ${input.campaignId} FOR UPDATE`;
+
+    await releaseExpiredReservations(input.campaignId, tx);
+
+    const campaign = await tx.campaign.findUnique({
+      where: { id: input.campaignId },
+    });
+    if (!campaign) {
+      throw new NotFoundError('Campaña no encontrada');
+    }
+    if (campaign.status !== 'ACTIVE') {
+      throw new ConflictError('La campaña no está activa para ventas');
+    }
+
+    const combo = await tx.campaignCombo.findFirst({
+      where: { id: input.comboId, campaignId: campaign.id, isActive: true },
+      include: {
+        passItems: {
+          include: {
+            digitalPass: {
+              select: { id: true, name: true, kind: true, fileKey: true },
+            },
+          },
+        },
+      },
+    });
+    if (!combo) {
+      throw new NotFoundError('Combo no encontrado o inactivo');
+    }
+
+    const seller = await tx.adminUser.findUnique({
+      where: { id: sellerId },
+      select: { id: true, name: true, isActive: true, defaultCommissionBps: true },
+    });
+    if (!seller || !seller.isActive) {
+      throw new ForbiddenError('Usuario vendedor inactivo');
+    }
+
+    const override = await tx.sellerCampaignCommission.findUnique({
+      where: {
+        sellerId_campaignId: {
+          sellerId,
+          campaignId: campaign.id,
+        },
+      },
+      select: { commissionBps: true },
+    });
+
+    const commissionRateBps = override?.commissionBps ?? seller.defaultCommissionBps ?? 0;
+
+    const baseFichas = combo.fichaQuantity * input.quantity;
+    if (input.includeInverse && !campaign.enableInverseNumbers) {
+      throw new ValidationError('Esta campaña no tiene habilitada la opción de inversos');
+    }
+
+    const inverseUnitPrice = Math.max(100, Math.round(combo.price * 0.5));
+    const totalAmount =
+      combo.price * input.quantity + (input.includeInverse ? inverseUnitPrice * input.quantity : 0);
+
+    const commissionAmount = Math.round((totalAmount * commissionRateBps) / 10000);
+    const netPlatformAmount = totalAmount - commissionAmount;
+
+    const totalFichasNeeded = input.includeInverse ? baseFichas * 2 : baseFichas;
+
+    const now = new Date();
+    const isCash = input.paymentMethod === 'CASH';
+    const expiresAt = isCash
+      ? now
+      : new Date(now.getTime() + campaign.paymentWindowMinutes * 60_000);
+
+    let customer = await tx.customer.findFirst({
+      where: { phone: input.customer.phone },
+    });
+    if (!customer) {
+      customer = await tx.customer.create({
+        data: {
+          fullName: input.customer.fullName,
+          phone: input.customer.phone,
+          email: input.customer.email ?? null,
+        },
+      });
+    } else if (input.customer.email && !customer.email) {
+      customer = await tx.customer.update({
+        where: { id: customer.id },
+        data: { email: input.customer.email, fullName: input.customer.fullName },
+      });
+    }
+
+    const publicReference = generatePublicReference();
+
+    const order = await tx.order.create({
+      data: {
+        publicReference,
+        accessTokenHash,
+        customerId: customer.id,
+        campaignId: campaign.id,
+        channel: 'SELLER',
+        sellerId: seller.id,
+        idempotencyKey: input.idempotencyKey ?? null,
+        commissionRateBps,
+        commissionAmount,
+        netPlatformAmount,
+        status: isCash ? 'CONFIRMED' : 'PENDING_PAYMENT',
+        totalAmount,
+        sinpeReceiverSnapshotJson: isCash
+          ? Prisma.DbNull
+          : ({
+              sinpePhone: sinpeSettings.sinpePhone,
+              sinpeHolderName: sinpeSettings.sinpeHolderName,
+              sinpeBankName: sinpeSettings.sinpeBankName,
+              sinpeInstructions: sinpeSettings.sinpeInstructions,
+              sinpeDetailNotice: sinpeSettings.sinpeDetailNotice,
+            } as Prisma.InputJsonValue),
+        expiresAt,
+        confirmedAt: isCash ? now : null,
+        items: {
+          create: {
+            comboId: combo.id,
+            comboNameSnapshot: combo.name,
+            quantity: input.quantity,
+            unitPrice: combo.price,
+            passQuantitySnapshot: combo.passQuantity,
+            fichaQuantitySnapshot: combo.fichaQuantity,
+            totalPrice: totalAmount,
+            passesSnapshotJson: combo.passItems.map((pi) => ({
+              digitalPassId: pi.digitalPass.id,
+              name: pi.digitalPass.name,
+              kind: pi.digitalPass.kind,
+              fileKey: pi.digitalPass.fileKey,
+              quantity: pi.quantity * input.quantity,
+            })) as Prisma.InputJsonValue,
+          },
+        },
+      },
+    });
+
+    const numbers =
+      input.selectionMode === 'MANUAL'
+        ? await allocateManualNumbers({
+            tx,
+            campaignId: campaign.id,
+            totalFichas: campaign.totalFichas,
+            expectedQuantity: totalFichasNeeded,
+            selectedNumbers: input.selectedNumbers,
+            orderId: order.id,
+            status: isCash ? 'CONFIRMED' : 'RESERVED',
+            reservedUntil: isCash ? null : expiresAt,
+            confirmedAt: isCash ? now : null,
+          })
+        : await allocateRandomNumbers({
+            tx,
+            campaignId: campaign.id,
+            totalFichas: campaign.totalFichas,
+            quantity: totalFichasNeeded,
+            orderId: order.id,
+            status: isCash ? 'CONFIRMED' : 'RESERVED',
+            reservedUntil: isCash ? null : expiresAt,
+            confirmedAt: isCash ? now : null,
+          });
+
+    const payment = await tx.payment.create({
+      data: {
+        orderId: order.id,
+        method: isCash ? 'CASH' : 'SINPE_MOVIL',
+        amount: totalAmount,
+        status: isCash ? 'APPROVED' : 'PENDING',
+        reviewedById: isCash ? seller.id : null,
+        reviewedAt: isCash ? now : null,
+        reviewNotes: isCash
+          ? `Cobro en efectivo por vendedor (${seller.name})`
+          : `Generado por vendedor (${seller.name}) para cobro SINPE QR`,
+      },
+    });
+
+    if (isCash && netPlatformAmount !== 0) {
+      await appendSellerMovement(tx, {
+        sellerId: seller.id,
+        orderId: order.id,
+        type: 'CASH_SALE',
+        amount: netPlatformAmount,
+        notes: `Venta efectivo ${publicReference} (Total ${totalAmount} - Com. ${commissionAmount})`,
+        createdById: seller.id,
+      });
+    }
+
+    await recordAuditLog(
+      {
+        actorId: seller.id,
+        action: isCash ? 'SELLER_CASH_ORDER_CONFIRMED' : 'SELLER_SINPE_QR_ORDER_CREATED',
+        entityType: 'Order',
+        entityId: order.id,
+        metadata: {
+          publicReference,
+          campaignId: campaign.id,
+          paymentMethod: input.paymentMethod,
+          totalAmount,
+          commissionRateBps,
+          commissionAmount,
+          netPlatformAmount,
+          numbersCount: numbers.length,
+        },
+      },
+      tx,
+    );
+
+    return {
+      order,
+      payment,
+      customer,
+      campaign,
+      combo,
+      numbers,
+    };
+  });
+
+  const trackingUrl = buildTrackingUrl(txResult.order.publicReference, accessToken);
+
+  if (txResult.order.status === 'CONFIRMED' && txResult.customer.email) {
+    const fullOrder = await prisma.order.findUnique({
+      where: { id: txResult.order.id },
+      include: {
+        customer: true,
+        campaign: true,
+        items: true,
+        participations: {
+          where: { status: 'CONFIRMED' },
+          orderBy: { number: 'asc' },
+        },
+      },
+    });
+    if (fullOrder) {
+      await sendRichOrderEmail({
+        order: fullOrder,
+        type: 'PAYMENT_CONFIRMED',
+        eventDate: txResult.order.confirmedAt ?? new Date(),
+      }).catch(() => undefined);
+    }
+  }
+
+  return {
+    orderId: txResult.order.id,
+    publicReference: txResult.order.publicReference,
+    accessToken,
+    trackingUrl,
+    status: txResult.order.status,
+    paymentId: txResult.payment.id,
+    paymentMethod: input.paymentMethod,
+    totalAmount: txResult.order.totalAmount,
+    commissionRateBps: txResult.order.commissionRateBps,
+    commissionAmount: txResult.order.commissionAmount,
+    netPlatformAmount: txResult.order.netPlatformAmount,
+    expiresAt: txResult.order.expiresAt,
+    numbers: txResult.numbers,
+    campaignTitle: txResult.campaign.title,
+    comboName: txResult.combo.name,
+    customer: {
+      fullName: txResult.customer.fullName,
+      phone: txResult.customer.phone,
+    },
+    sinpeInstructions:
+      input.paymentMethod === 'SINPE_MOVIL'
+        ? {
+            receiverPhone: sinpeSettings.sinpePhone,
+            receiverHolder: sinpeSettings.sinpeHolderName,
+            receiverBank: sinpeSettings.sinpeBankName,
+            instructions: sinpeSettings.sinpeInstructions,
+            detailNotice: sinpeSettings.sinpeDetailNotice,
+          }
+        : null,
+  };
+}
+
+export async function uploadSellerOrderProof(params: {
+  publicReference: string;
+  actorId: string;
+  actorRole: string;
+  file: {
+    buffer: Buffer;
+    mimetype: string;
+    originalname: string;
+    size: number;
+  };
+}) {
+  const order = await prisma.order.findUnique({
+    where: { publicReference: params.publicReference },
+    include: {
+      payments: { orderBy: { createdAt: 'desc' }, take: 1 },
+    },
+  });
+
+  if (!order) {
+    throw new NotFoundError('Orden no encontrada');
+  }
+
+  if (params.actorRole === 'SELLER' && order.sellerId !== params.actorId) {
+    throw new ForbiddenError('Solo podés adjuntar comprobantes de tus propias ventas');
+  }
+
+  const payment = order.payments[0];
+  if (!payment || payment.method !== 'SINPE_MOVIL') {
+    throw new ConflictError('Esta orden no corresponde a un pago SINPE Móvil');
+  }
+
+  if (order.status !== 'PENDING_PAYMENT' && order.status !== 'UNDER_REVIEW') {
+    throw new ConflictError(`No se puede subir comprobante en estado ${order.status}`);
+  }
+
+  if (order.status === 'PENDING_PAYMENT' && order.expiresAt <= new Date()) {
+    throw new ConflictError('La ventana de pago expiró. Generá una nueva venta.');
+  }
+
+  const storageKey = r2KeyBuilders.paymentProof(payment.id, params.file.originalname);
+  await uploadObject({
+    key: storageKey,
+    body: params.file.buffer,
+    contentType: params.file.mimetype,
+  });
+
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.paymentProof.create({
+        data: {
+          paymentId: payment.id,
+          storageKey,
+          mimeType: params.file.mimetype,
+          fileSize: params.file.size,
+        },
+      });
+
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: { status: 'UNDER_REVIEW' },
+      });
+
+      const updatedOrder = await tx.order.update({
+        where: { id: order.id },
+        data: { status: 'UNDER_REVIEW' },
+      });
+
+      await recordAuditLog(
+        {
+          actorId: params.actorId,
+          action: 'SELLER_SINPE_PROOF_UPLOADED',
+          entityType: 'Order',
+          entityId: order.id,
+          metadata: {
+            publicReference: order.publicReference,
+            paymentId: payment.id,
+          },
+        },
+        tx,
+      );
+
+      return updatedOrder;
+    });
+
+    return {
+      orderId: updated.id,
+      publicReference: updated.publicReference,
+      status: updated.status,
+    };
+  } catch (error) {
+    await deleteObject(storageKey).catch(() => undefined);
+    throw error;
+  }
+}
+
+export async function listSellerOrders(sellerId: string) {
+  return prisma.order.findMany({
+    where: { sellerId, channel: 'SELLER' },
+    orderBy: { createdAt: 'desc' },
+    take: 100,
+    include: {
+      customer: { select: { fullName: true, phone: true, email: true } },
+      campaign: { select: { id: true, title: true, slug: true, status: true } },
+      items: { select: { comboNameSnapshot: true, quantity: true, fichaQuantitySnapshot: true } },
+      participations: {
+        where: { status: { in: ['RESERVED', 'CONFIRMED'] } },
+        orderBy: { number: 'asc' },
+        select: { number: true, status: true },
+      },
+      payments: {
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+        select: { id: true, method: true, status: true, amount: true },
+      },
+    },
+  });
+}
+
+export async function getSellerAccountSummary(sellerId: string) {
+  const seller = await prisma.adminUser.findUnique({
+    where: { id: sellerId },
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      email: true,
+      role: true,
+      isActive: true,
+      defaultCommissionBps: true,
+      cashFundAmount: true,
+    },
+  });
+
+  if (!seller) {
+    throw new NotFoundError('Vendedor no encontrado');
+  }
+
+  const [movements, confirmedOrdersAgg] = await Promise.all([
+    prisma.sellerAccountMovement.findMany({
+      where: { sellerId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 100,
+      include: {
+        order: { select: { publicReference: true, totalAmount: true } },
+        createdBy: { select: { name: true } },
+      },
+    }),
+    prisma.order.groupBy({
+      by: ['status'],
+      where: { sellerId, channel: 'SELLER', status: 'CONFIRMED' },
+      _sum: {
+        totalAmount: true,
+        commissionAmount: true,
+        netPlatformAmount: true,
+      },
+      _count: { id: true },
+    }),
+  ]);
+
+  const currentBalance = movements[0]?.balanceAfter ?? 0;
+  const confirmedSummary = confirmedOrdersAgg[0];
+
+  return {
+    seller,
+    currentBalance,
+    operationalBalance: currentBalance - seller.cashFundAmount,
+    confirmedSalesCount: confirmedSummary?._count.id ?? 0,
+    confirmedSalesTotal: confirmedSummary?._sum.totalAmount ?? 0,
+    confirmedCommissionTotal: confirmedSummary?._sum.commissionAmount ?? 0,
+    movements,
+  };
+}
+
+export async function createManualSellerMovement(params: {
+  sellerId: string;
+  actorId: string;
+  input: CreateSellerMovementInput;
+}) {
+  const seller = await prisma.adminUser.findUnique({
+    where: { id: params.sellerId },
+    select: { id: true, name: true, cashFundAmount: true },
+  });
+  if (!seller) {
+    throw new NotFoundError('Vendedor no encontrado');
+  }
+
+  let signedAmount: number;
+  switch (params.input.type) {
+    case 'OPENING_FUND':
+    case 'PAYOUT':
+      signedAmount = Math.abs(params.input.amount);
+      break;
+    case 'FUND_RETURN':
+    case 'COLLECTION':
+      signedAmount = -Math.abs(params.input.amount);
+      break;
+    case 'ADJUSTMENT':
+      signedAmount = params.input.amount;
+      break;
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const movement = await appendSellerMovement(tx, {
+      sellerId: params.sellerId,
+      type: params.input.type,
+      amount: signedAmount,
+      notes: params.input.notes ?? null,
+      createdById: params.actorId,
+    });
+
+    await recordAuditLog(
+      {
+        actorId: params.actorId,
+        action: `SELLER_MOVEMENT_${params.input.type}`,
+        entityType: 'SellerAccountMovement',
+        entityId: movement.id,
+        metadata: {
+          sellerId: params.sellerId,
+          sellerName: seller.name,
+          amount: signedAmount,
+          balanceAfter: movement.balanceAfter,
+          notes: params.input.notes ?? null,
+        },
+      },
+      tx,
+    );
+
+    return movement;
+  });
+}
+
+export async function listCommissionMatrix() {
+  const [sellers, campaigns, overrides] = await Promise.all([
+    prisma.adminUser.findMany({
+      where: { role: 'SELLER' },
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        email: true,
+        isActive: true,
+        defaultCommissionBps: true,
+        cashFundAmount: true,
+      },
+    }),
+    prisma.campaign.findMany({
+      where: { status: { in: ['DRAFT', 'ACTIVE', 'PAUSED', 'CLOSED'] } },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, title: true, slug: true, status: true },
+    }),
+    prisma.sellerCampaignCommission.findMany({
+      include: {
+        seller: { select: { id: true, name: true } },
+        campaign: { select: { id: true, title: true, status: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+    }),
+  ]);
+
+  return { sellers, campaigns, overrides };
+}
+
+export async function upsertCampaignCommission(params: {
+  sellerId: string;
+  campaignId: string;
+  commissionBps: number;
+  actorId: string;
+}) {
+  const [seller, campaign] = await Promise.all([
+    prisma.adminUser.findUnique({ where: { id: params.sellerId }, select: { id: true, name: true } }),
+    prisma.campaign.findUnique({ where: { id: params.campaignId }, select: { id: true, title: true } }),
+  ]);
+  if (!seller) throw new NotFoundError('Vendedor no encontrado');
+  if (!campaign) throw new NotFoundError('Campaña no encontrada');
+
+  const record = await prisma.sellerCampaignCommission.upsert({
+    where: {
+      sellerId_campaignId: {
+        sellerId: params.sellerId,
+        campaignId: params.campaignId,
+      },
+    },
+    update: { commissionBps: params.commissionBps },
+    create: {
+      sellerId: params.sellerId,
+      campaignId: params.campaignId,
+      commissionBps: params.commissionBps,
+    },
+  });
+
+  await recordAuditLog({
+    actorId: params.actorId,
+    action: 'SELLER_CAMPAIGN_COMMISSION_UPSERTED',
+    entityType: 'SellerCampaignCommission',
+    entityId: record.id,
+    metadata: {
+      sellerId: params.sellerId,
+      campaignId: params.campaignId,
+      commissionBps: params.commissionBps,
+    },
+  });
+
+  return record;
+}
+
+export async function deleteCampaignCommission(params: {
+  sellerId: string;
+  campaignId: string;
+  actorId: string;
+}) {
+  const existing = await prisma.sellerCampaignCommission.findUnique({
+    where: {
+      sellerId_campaignId: {
+        sellerId: params.sellerId,
+        campaignId: params.campaignId,
+      },
+    },
+  });
+  if (!existing) throw new NotFoundError('Regla de comisión no encontrada');
+
+  await prisma.sellerCampaignCommission.delete({ where: { id: existing.id } });
+
+  await recordAuditLog({
+    actorId: params.actorId,
+    action: 'SELLER_CAMPAIGN_COMMISSION_DELETED',
+    entityType: 'SellerCampaignCommission',
+    entityId: existing.id,
+    metadata: {
+      sellerId: params.sellerId,
+      campaignId: params.campaignId,
+    },
+  });
+}
+
+export async function getSellersReport(query: SellerReportQuery) {
+  const dateFilter: Prisma.DateTimeFilter = {};
+  if (query.from) {
+    const parsedFrom = new Date(`${query.from}T00:00:00.000-06:00`);
+    if (!Number.isNaN(parsedFrom.getTime())) dateFilter.gte = parsedFrom;
+  }
+  if (query.to) {
+    const parsedTo = new Date(`${query.to}T23:59:59.999-06:00`);
+    if (!Number.isNaN(parsedTo.getTime())) dateFilter.lte = parsedTo;
+  }
+
+  const hasDateFilter = Object.keys(dateFilter).length > 0;
+
+  const sellers = await prisma.adminUser.findMany({
+    where: {
+      ...(query.sellerId ? { id: query.sellerId } : { role: 'SELLER' }),
+    },
+    orderBy: { name: 'asc' },
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      email: true,
+      role: true,
+      isActive: true,
+      defaultCommissionBps: true,
+      cashFundAmount: true,
+      accountMovements: {
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 1,
+        select: { balanceAfter: true },
+      },
+    },
+  });
+
+  const sellerIds = sellers.map((s) => s.id);
+  if (sellerIds.length === 0) {
+    return { rows: [], totals: { grossSales: 0, cashSales: 0, sinpeSales: 0, commissionEarned: 0, netPlatform: 0, totalBalance: 0, totalCashFund: 0, totalFichas: 0, totalOrders: 0 } };
+  }
+
+  const orders = await prisma.order.findMany({
+    where: {
+      sellerId: { in: sellerIds },
+      channel: 'SELLER',
+      ...(query.campaignId ? { campaignId: query.campaignId } : {}),
+      ...(hasDateFilter ? { createdAt: dateFilter } : {}),
+    },
+    select: {
+      id: true,
+      sellerId: true,
+      status: true,
+      totalAmount: true,
+      commissionAmount: true,
+      netPlatformAmount: true,
+      payments: {
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+        select: { method: true },
+      },
+      _count: {
+        select: {
+          participations: { where: { status: 'CONFIRMED' } },
+        },
+      },
+    },
+  });
+
+  const movementAgg = await prisma.sellerAccountMovement.findMany({
+    where: {
+      sellerId: { in: sellerIds },
+      type: { in: ['COLLECTION', 'PAYOUT'] },
+      ...(hasDateFilter ? { createdAt: dateFilter } : {}),
+    },
+    select: {
+      sellerId: true,
+      type: true,
+      amount: true,
+    },
+  });
+
+  const rows = sellers.map((seller) => {
+    const sellerOrders = orders.filter((o) => o.sellerId === seller.id);
+    const confirmed = sellerOrders.filter((o) => o.status === 'CONFIRMED');
+    const pendingSinpe = sellerOrders.filter(
+      (o) => o.status === 'PENDING_PAYMENT' || o.status === 'UNDER_REVIEW',
+    );
+
+    let cashSales = 0;
+    let sinpeSales = 0;
+    let commissionEarned = 0;
+    let netPlatform = 0;
+    let fichasSold = 0;
+
+    for (const o of confirmed) {
+      const method = o.payments[0]?.method;
+      if (method === 'CASH') {
+        cashSales += o.totalAmount;
+      } else {
+        sinpeSales += o.totalAmount;
+      }
+      commissionEarned += o.commissionAmount;
+      netPlatform += o.netPlatformAmount;
+      fichasSold += o._count.participations;
+    }
+
+    const sellerMovs = movementAgg.filter((m) => m.sellerId === seller.id);
+    const collections = sellerMovs
+      .filter((m) => m.type === 'COLLECTION')
+      .reduce((acc, m) => acc + Math.abs(m.amount), 0);
+    const payouts = sellerMovs
+      .filter((m) => m.type === 'PAYOUT')
+      .reduce((acc, m) => acc + Math.abs(m.amount), 0);
+
+    const currentBalance = seller.accountMovements[0]?.balanceAfter ?? 0;
+
+    return {
+      sellerId: seller.id,
+      name: seller.name,
+      username: seller.username,
+      email: seller.email,
+      isActive: seller.isActive,
+      defaultCommissionBps: seller.defaultCommissionBps,
+      cashFundAmount: seller.cashFundAmount,
+      currentBalance,
+      confirmedOrdersCount: confirmed.length,
+      pendingSinpeCount: pendingSinpe.length,
+      fichasSold,
+      cashSales,
+      sinpeSales,
+      grossSales: cashSales + sinpeSales,
+      commissionEarned,
+      netPlatform,
+      collections,
+      payouts,
+    };
+  });
+
+  const totals = rows.reduce(
+    (acc, r) => ({
+      grossSales: acc.grossSales + r.grossSales,
+      cashSales: acc.cashSales + r.cashSales,
+      sinpeSales: acc.sinpeSales + r.sinpeSales,
+      commissionEarned: acc.commissionEarned + r.commissionEarned,
+      netPlatform: acc.netPlatform + r.netPlatform,
+      totalBalance: acc.totalBalance + r.currentBalance,
+      totalCashFund: acc.totalCashFund + r.cashFundAmount,
+      totalFichas: acc.totalFichas + r.fichasSold,
+      totalOrders: acc.totalOrders + r.confirmedOrdersCount,
+    }),
+    {
+      grossSales: 0,
+      cashSales: 0,
+      sinpeSales: 0,
+      commissionEarned: 0,
+      netPlatform: 0,
+      totalBalance: 0,
+      totalCashFund: 0,
+      totalFichas: 0,
+      totalOrders: 0,
+    },
+  );
+
+  return { rows, totals };
+}

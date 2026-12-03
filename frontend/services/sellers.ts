@@ -1,0 +1,271 @@
+import { apiRequest } from '@/lib/api';
+
+export interface PosCampaign {
+  id: string;
+  slug: string;
+  title: string;
+  totalFichas: number;
+  digits: number;
+  enableInverseNumbers: boolean;
+  endAt: string;
+  drawAt: string | null;
+  remainingFichas: number;
+  combos: Array<{
+    id: string;
+    name: string;
+    description: string | null;
+    price: number;
+    passQuantity: number;
+    fichaQuantity: number;
+    badgeLabel: string | null;
+  }>;
+}
+
+export interface SellerOrderCreated {
+  orderId: string;
+  publicReference: string;
+  accessToken: string;
+  trackingUrl: string;
+  status: string;
+  paymentId: string;
+  paymentMethod: 'CASH' | 'SINPE_MOVIL';
+  totalAmount: number;
+  commissionRateBps: number;
+  commissionAmount: number;
+  netPlatformAmount: number;
+  expiresAt: string;
+  numbers: string[];
+  campaignTitle: string;
+  comboName: string;
+  customer: { fullName: string; phone: string };
+  sinpeInstructions: {
+    receiverPhone: string;
+    receiverHolder: string;
+    receiverBank: string | null;
+    instructions: string;
+    detailNotice: string | null;
+  } | null;
+}
+
+export interface SellerOrderRecord {
+  id: string;
+  publicReference: string;
+  status: string;
+  totalAmount: number;
+  commissionRateBps: number;
+  commissionAmount: number;
+  netPlatformAmount: number;
+  createdAt: string;
+  confirmedAt: string | null;
+  customer: { fullName: string; phone: string; email: string | null };
+  campaign: { id: string; title: string; slug: string; status: string };
+  items: Array<{ comboNameSnapshot: string; quantity: number; fichaQuantitySnapshot: number }>;
+  participations: Array<{ number: string; status: string }>;
+  payments: Array<{ id: string; method: string; status: string; amount: number }>;
+}
+
+export type SellerMovementType =
+  | 'OPENING_FUND'
+  | 'FUND_RETURN'
+  | 'CASH_SALE'
+  | 'SINPE_COMMISSION'
+  | 'COLLECTION'
+  | 'PAYOUT'
+  | 'ORDER_REVERSAL'
+  | 'ADJUSTMENT';
+
+export interface SellerAccountMovementRecord {
+  id: string;
+  sellerId: string;
+  orderId: string | null;
+  type: SellerMovementType;
+  amount: number;
+  balanceAfter: number;
+  notes: string | null;
+  createdAt: string;
+  order?: { publicReference: string; totalAmount: number } | null;
+  createdBy?: { name: string } | null;
+}
+
+export interface SellerAccountSummary {
+  seller: {
+    id: string;
+    name: string;
+    username: string | null;
+    email: string;
+    role: string;
+    isActive: boolean;
+    defaultCommissionBps: number;
+    cashFundAmount: number;
+  };
+  currentBalance: number;
+  operationalBalance: number;
+  confirmedSalesCount: number;
+  confirmedSalesTotal: number;
+  confirmedCommissionTotal: number;
+  movements: SellerAccountMovementRecord[];
+}
+
+export interface SellerReportRow {
+  sellerId: string;
+  name: string;
+  username: string | null;
+  email: string;
+  isActive: boolean;
+  defaultCommissionBps: number;
+  cashFundAmount: number;
+  currentBalance: number;
+  confirmedOrdersCount: number;
+  pendingSinpeCount: number;
+  fichasSold: number;
+  cashSales: number;
+  sinpeSales: number;
+  grossSales: number;
+  commissionEarned: number;
+  netPlatform: number;
+  collections: number;
+  payouts: number;
+}
+
+export interface SellerReportResponse {
+  rows: SellerReportRow[];
+  totals: {
+    grossSales: number;
+    cashSales: number;
+    sinpeSales: number;
+    commissionEarned: number;
+    netPlatform: number;
+    totalBalance: number;
+    totalCashFund: number;
+    totalFichas: number;
+    totalOrders: number;
+  };
+}
+
+export async function listPosCampaignsRequest(): Promise<PosCampaign[]> {
+  const res = await apiRequest<{ campaigns: PosCampaign[] }>('/admin/seller/campaigns');
+  return res.campaigns;
+}
+
+export async function createSellerOrderRequest(payload: {
+  campaignId: string;
+  comboId: string;
+  quantity: number;
+  selectionMode: 'RANDOM' | 'MANUAL';
+  selectedNumbers?: string[];
+  includeInverse: boolean;
+  paymentMethod: 'CASH' | 'SINPE_MOVIL';
+  idempotencyKey?: string;
+  customer: {
+    fullName: string;
+    phone: string;
+    email?: string | null;
+  };
+}): Promise<SellerOrderCreated> {
+  return apiRequest<SellerOrderCreated>('/admin/seller/orders', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function uploadSellerProofRequest(payload: {
+  publicReference: string;
+  file: File;
+}): Promise<{ orderId: string; publicReference: string; status: string }> {
+  const formData = new FormData();
+  formData.append('file', payload.file);
+  return apiRequest<{ orderId: string; publicReference: string; status: string }>(
+    `/admin/seller/orders/${encodeURIComponent(payload.publicReference)}/proof`,
+    {
+      method: 'POST',
+      body: formData,
+    },
+  );
+}
+
+export async function listSellerOrdersRequest(): Promise<SellerOrderRecord[]> {
+  const res = await apiRequest<{ orders: SellerOrderRecord[] }>('/admin/seller/orders');
+  return res.orders;
+}
+
+export async function getSellerAccountRequest(): Promise<SellerAccountSummary> {
+  return apiRequest<SellerAccountSummary>('/admin/seller/account');
+}
+
+export async function listCommissionMatrixRequest() {
+  return apiRequest<{
+    sellers: Array<{
+      id: string;
+      name: string;
+      username: string | null;
+      email: string;
+      isActive: boolean;
+      defaultCommissionBps: number;
+      cashFundAmount: number;
+    }>;
+    campaigns: Array<{ id: string; title: string; slug: string; status: string }>;
+    overrides: Array<{
+      id: string;
+      sellerId: string;
+      campaignId: string;
+      commissionBps: number;
+      seller: { id: string; name: string };
+      campaign: { id: string; title: string; status: string };
+    }>;
+  }>('/admin/sellers/commissions');
+}
+
+export async function upsertCampaignCommissionRequest(payload: {
+  sellerId: string;
+  campaignId: string;
+  commissionBps: number;
+}) {
+  return apiRequest('/admin/sellers/commissions', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteCampaignCommissionRequest(sellerId: string, campaignId: string) {
+  return apiRequest(
+    `/admin/sellers/commissions/${encodeURIComponent(sellerId)}/${encodeURIComponent(campaignId)}`,
+    { method: 'DELETE' },
+  );
+}
+
+export async function getSellersReportRequest(filters?: {
+  campaignId?: string;
+  sellerId?: string;
+  from?: string;
+  to?: string;
+}): Promise<SellerReportResponse> {
+  const params = new URLSearchParams();
+  if (filters?.campaignId) params.set('campaignId', filters.campaignId);
+  if (filters?.sellerId) params.set('sellerId', filters.sellerId);
+  if (filters?.from) params.set('from', filters.from);
+  if (filters?.to) params.set('to', filters.to);
+  const qs = params.toString();
+  return apiRequest<SellerReportResponse>(`/admin/sellers/reports${qs ? `?${qs}` : ''}`);
+}
+
+export async function getAdminSellerAccountRequest(
+  sellerId: string,
+): Promise<SellerAccountSummary> {
+  return apiRequest<SellerAccountSummary>(
+    `/admin/sellers/${encodeURIComponent(sellerId)}/account`,
+  );
+}
+
+export async function createSellerMovementRequest(
+  sellerId: string,
+  payload: {
+    type: 'OPENING_FUND' | 'FUND_RETURN' | 'COLLECTION' | 'PAYOUT' | 'ADJUSTMENT';
+    amount: number;
+    notes?: string;
+  },
+) {
+  return apiRequest(`/admin/sellers/${encodeURIComponent(sellerId)}/movements`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

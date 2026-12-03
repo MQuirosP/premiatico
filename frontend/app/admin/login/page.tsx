@@ -28,8 +28,12 @@ export default function AdminLoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: loginAdminRequest,
-    onSuccess: () => {
-      router.replace('/admin');
+    onSuccess: (res) => {
+      if (res.admin.role === 'SELLER') {
+        router.replace('/admin/vender');
+      } else {
+        router.replace('/admin');
+      }
     },
   });
 
@@ -49,10 +53,10 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-md rounded-2xl border bg-white p-8 shadow-sm">
         <div className="flex items-center gap-2 text-blue-600 font-bold text-xl mb-2">
           <Sparkles className="h-6 w-6 text-amber-500" />
-          <span>Premiático Admin</span>
+          <span>Premiático</span>
         </div>
         <p className="text-sm text-slate-500 mb-6">
-          Ingresá con tus credenciales administrativas para gestionar campañas y pagos.
+          Ingresá con tu usuario o correo para acceder a tu panel.
         </p>
 
         {errorMessage ? (
