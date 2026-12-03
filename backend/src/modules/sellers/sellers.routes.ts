@@ -10,6 +10,8 @@ import {
   createSellerOrderSchema,
   deleteCampaignCommissionParamsSchema,
   publicReferenceParamSchema,
+  reverseSellerMovementParamsSchema,
+  reverseSellerMovementSchema,
   sellerIdParamSchema,
   sellerReportQuerySchema,
   upsertCampaignCommissionSchema,
@@ -23,6 +25,7 @@ import {
   listActivePosCampaigns,
   listCommissionMatrix,
   listSellerOrders,
+  reverseManualSellerMovement,
   uploadSellerOrderProof,
   upsertCampaignCommission,
 } from './sellers.service.js';
@@ -202,6 +205,24 @@ adminSellersRouter.post(
         sellerId: req.params.id,
         actorId: req.admin!.id,
         input: req.body,
+      });
+      res.status(201).json({ success: true, data: { movement } });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+adminSellersRouter.post(
+  '/:id/movements/:movementId/reverse',
+  validate({ params: reverseSellerMovementParamsSchema, body: reverseSellerMovementSchema }),
+  async (req: Request<{ id: string; movementId: string }>, res: Response, next: NextFunction) => {
+    try {
+      const movement = await reverseManualSellerMovement({
+        sellerId: req.params.id,
+        movementId: req.params.movementId,
+        actorId: req.admin!.id,
+        reason: (req.body as { reason?: string }).reason,
       });
       res.status(201).json({ success: true, data: { movement } });
     } catch (error) {

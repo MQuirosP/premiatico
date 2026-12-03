@@ -7,9 +7,11 @@ import {
   BarChart3,
   CheckCircle2,
   Percent,
+  RotateCcw,
   Trash2,
   UserCheck,
   Wallet,
+  X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
@@ -23,7 +25,9 @@ import {
   getAdminSellerAccountRequest,
   getSellersReportRequest,
   listCommissionMatrixRequest,
+  reverseSellerMovementRequest,
   upsertCampaignCommissionRequest,
+  type SellerAccountMovementRecord,
   type SellerMovementType,
 } from '@/services/sellers';
 
@@ -57,6 +61,22 @@ function formatSignedCRC(amount: number): string {
   return formatCRC(0);
 }
 
+function isReversibleManualMovement(
+  m: SellerAccountMovementRecord,
+  allMovements: SellerAccountMovementRecord[],
+): boolean {
+  const manualTypes = new Set<SellerMovementType>([
+    'COLLECTION',
+    'PAYOUT',
+    'OPENING_FUND',
+    'FUND_RETURN',
+    'ADJUSTMENT',
+  ]);
+  if (!manualTypes.has(m.type)) return false;
+  if (m.notes?.includes('[REF:')) return false;
+  return !allMovements.some((other) => other.notes?.includes(`[REF:${m.id}]`));
+}
+
 export default function AdminVendedoresPage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabKey>('reports');
@@ -80,6 +100,10 @@ export default function AdminVendedoresPage() {
   >('COLLECTION');
   const [movementAmount, setMovementAmount] = useState('');
   const [movementNotes, setMovementNotes] = useState('');
+  const [movementToReverse, setMovementToReverse] = useState<SellerAccountMovementRecord | null>(
+    null,
+  );
+  const [reverseReason, setReverseReason] = useState('');
 
   // Commission state
   const [overrideSellerId, setOverrideSellerId] = useState('');
@@ -151,6 +175,29 @@ export default function AdminVendedoresPage() {
       setFeedback({
         type: 'err',
         text: err instanceof ApiError ? err.message : 'No se pudo registrar el movimiento',
+      });
+    },
+  });
+
+  const reverseMutation = useMutation({
+    mutationFn: () =>
+      reverseSellerMovementRequest(
+        selectedSellerId,
+        movementToReverse!.id,
+        reverseReason.trim() || undefined,
+      ),
+    onSuccess: () => {
+      setFeedback({ type: 'ok', text: 'Movimiento reversado correctamente.' });
+      setMovementToReverse(null);
+      setReverseReason('');
+      void queryClient.invalidateQueries({ queryKey: ['admin-seller-account', selectedSellerId] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-sellers-report'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-sellers-commissions'] });
+    },
+    onError: (err) => {
+      setFeedback({
+        type: 'err',
+        text: err instanceof ApiError ? err.message : 'No se pudo reversar el movimiento',
       });
     },
   });
@@ -705,11 +752,26 @@ export default function AdminVendedoresPage() {
                           </span>
                         </div>
                         <p className="text-xs text-slate-500">{m.notes ?? '—'}</p>
-                        <div className="flex justify-between text-xs text-slate-400">
+                        <div className="flex justify-between items-center text-xs text-slate-400">
                           <span>{new Date(m.createdAt).toLocaleString('es-CR')}</span>
-                          <span className="tabular-nums font-semibold">
-                            Saldo: {formatCRC(m.balanceAfter)}
-                          </span>
+                          <div className="flex items-center gap-3">
+                            <span className="tabular-nums font-semibold">
+                              Saldo: {formatCRC(m.balanceAfter)}
+                            </span>
+                            {isReversibleManualMovement(m, selectedAccount.movements) ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReverseReason('');
+                                  setMovementToReverse(m);
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                Reversar
+                              </button>
+                            ) : null}
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -723,38 +785,64 @@ export default function AdminVendedoresPage() {
                           <th className="px-4 py-3">Detalle</th>
                           <th className="px-4 py-3 text-right">Monto</th>
                           <th className="px-4 py-3 text-right">Saldo</th>
+                          <th className="px-4 py-3 text-right">Acción</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y">
-                        {selectedAccount.movements.map((m) => (
-                          <tr key={m.id} className="hover:bg-slate-50/50">
-                            <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
-                              {new Date(m.createdAt).toLocaleString('es-CR')}
-                            </td>
-                            <td className="px-4 py-3 whitespace-nowrap">
-                              <span
-                                className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                                  MOVEMENT_BADGES[m.type] ?? 'bg-slate-100 text-slate-700'
+                        {selectedAccount.movements.map((m) => {
+                          const canReverse = isReversibleManualMovement(
+                            m,
+                            selectedAccount.movements,
+                          );
+                          return (
+                            <tr key={m.id} className="hover:bg-slate-50/50">
+                              <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
+                                {new Date(m.createdAt).toLocaleString('es-CR')}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <span
+                                  className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                    MOVEMENT_BADGES[m.type] ?? 'bg-slate-100 text-slate-700'
+                                  }`}
+                                >
+                                  {MOVEMENT_LABELS[m.type] ?? m.type}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-xs text-slate-600">
+                                {m.notes ?? '—'}
+                              </td>
+                              <td
+                                className={`px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap ${
+                                  m.amount < 0
+                                    ? 'text-emerald-700 dark:text-emerald-400'
+                                    : 'text-slate-900'
                                 }`}
                               >
-                                {MOVEMENT_LABELS[m.type] ?? m.type}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-xs text-slate-600">{m.notes ?? '—'}</td>
-                            <td
-                              className={`px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap ${
-                                m.amount < 0
-                                  ? 'text-emerald-700 dark:text-emerald-400'
-                                  : 'text-slate-900'
-                              }`}
-                            >
-                              {formatSignedCRC(m.amount)}
-                            </td>
-                            <td className="px-4 py-3 text-right font-bold text-blue-700 dark:text-blue-300 tabular-nums whitespace-nowrap">
-                              {formatCRC(m.balanceAfter)}
-                            </td>
-                          </tr>
-                        ))}
+                                {formatSignedCRC(m.amount)}
+                              </td>
+                              <td className="px-4 py-3 text-right font-bold text-blue-700 dark:text-blue-300 tabular-nums whitespace-nowrap">
+                                {formatCRC(m.balanceAfter)}
+                              </td>
+                              <td className="px-4 py-3 text-right whitespace-nowrap">
+                                {canReverse ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setReverseReason('');
+                                      setMovementToReverse(m);
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 dark:border-red-800/60 dark:bg-red-950/40 px-2.5 py-1 text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-100"
+                                  >
+                                    <RotateCcw className="h-3 w-3" />
+                                    Reversar
+                                  </button>
+                                ) : (
+                                  <span className="text-xs text-slate-400">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -904,6 +992,71 @@ export default function AdminVendedoresPage() {
               </div>
             </>
           )}
+        </div>
+      ) : null}
+      {movementToReverse ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="w-full max-w-md rounded-2xl border bg-white p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h2 className="text-base font-bold text-slate-900">Reversar movimiento</h2>
+              <button
+                type="button"
+                onClick={() => setMovementToReverse(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="rounded-xl bg-slate-50 border p-3 text-xs space-y-1">
+              <p className="font-bold text-slate-800">
+                {MOVEMENT_LABELS[movementToReverse.type] ?? movementToReverse.type}
+              </p>
+              <p className="text-slate-600">
+                Monto original:{' '}
+                <strong className="font-mono">{formatSignedCRC(movementToReverse.amount)}</strong>
+              </p>
+              <p className="text-slate-500">
+                Se creará un movimiento compensatorio por{' '}
+                <strong className="font-mono">
+                  {formatSignedCRC(-movementToReverse.amount)}
+                </strong>
+                .
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Motivo del reverso (opcional)
+              </label>
+              <input
+                type="text"
+                value={reverseReason}
+                onChange={(e) => setReverseReason(e.target.value)}
+                placeholder="Ej. Monto digitado por error"
+                className="w-full rounded-xl border px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setMovementToReverse(null)}
+                className="rounded-xl border px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={reverseMutation.isPending}
+                onClick={() => reverseMutation.mutate()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {reverseMutation.isPending ? 'Reversando...' : 'Confirmar reverso'}
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
     </div>

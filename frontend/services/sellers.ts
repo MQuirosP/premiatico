@@ -292,3 +292,17 @@ export async function createSellerMovementRequest(
     body: JSON.stringify(payload),
   });
 }
+
+export async function reverseSellerMovementRequest(
+  sellerId: string,
+  movementId: string,
+  reason?: string,
+) {
+  return apiRequest(
+    `/admin/sellers/${encodeURIComponent(sellerId)}/movements/${encodeURIComponent(movementId)}/reverse`,
+    {
+      method: 'POST',
+      body: JSON.stringify(reason ? { reason } : {}),
+    },
+  );
+}

@@ -20,6 +20,8 @@ Plataforma digital para gestionar campañas promocionales con premios en Costa R
   - Pases digitales: carga directa de archivos (JPG, PNG, WEBP, PDF), vista previa firmada, prueba de estampado vectorial y eliminación/desactivación segura.
   - Pedidos y pagos SINPE: filtros por estado, visor modal de comprobante, aprobación/rechazo con confirmación o liberación atómica de chances y envío automático de correos **Compra recibida** / **Pago confirmado** con pases y chances estampados vía `sharp` + SVG vectorial.
   - Auditoría: historial de acciones con paginación por cursor.
+  - Vendedores, Caja y Finanzas: terminal POS (`/admin/vender`) con cobro en efectivo o QR SINPE Móvil, esquema de comisiones por vendedor/campaña, cuenta corriente (cobros, giros, fondo de caja y reversos), reportes por vendedor y panel Costo / Ganancia / Sorteo (`/admin/finanzas`).
+  - Selección manual de fichas: interruptor por campaña (`allowManualSelection`) con selector tipo Time + búsqueda por últimos 2 dígitos tanto en web pública como en POS.
 
 ## Reglas de desarrollo
 

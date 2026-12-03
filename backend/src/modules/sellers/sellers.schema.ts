@@ -48,6 +48,15 @@ export const createSellerMovementSchema = z.object({
   notes: z.string().trim().max(300).optional(),
 });
 
+export const reverseSellerMovementParamsSchema = z.object({
+  id: z.string().trim().min(1),
+  movementId: z.string().trim().min(1),
+});
+
+export const reverseSellerMovementSchema = z.object({
+  reason: z.string().trim().max(250).optional(),
+});
+
 export const sellerReportQuerySchema = z.object({
   campaignId: z.string().trim().optional(),
   sellerId: z.string().trim().optional(),

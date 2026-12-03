@@ -730,6 +730,100 @@ export async function createManualSellerMovement(params: {
   });
 }
 
+const REVERSIBLE_MANUAL_MOVEMENT_TYPES = new Set<SellerMovementType>([
+  'COLLECTION',
+  'PAYOUT',
+  'OPENING_FUND',
+  'FUND_RETURN',
+  'ADJUSTMENT',
+]);
+
+export async function reverseManualSellerMovement(params: {
+  sellerId: string;
+  movementId: string;
+  actorId: string;
+  reason?: string;
+}) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "AdminUser" WHERE id = ${params.sellerId} FOR UPDATE`;
+
+    const movement = await tx.sellerAccountMovement.findFirst({
+      where: { id: params.movementId, sellerId: params.sellerId },
+    });
+    if (!movement) {
+      throw new NotFoundError('Movimiento no encontrado');
+    }
+
+    if (!REVERSIBLE_MANUAL_MOVEMENT_TYPES.has(movement.type)) {
+      throw new ConflictError(
+        'Solo se pueden reversar movimientos manuales; las ventas se reversan anulando la orden.',
+      );
+    }
+
+    if (movement.notes?.includes('[REF:')) {
+      throw new ConflictError('No se puede reversar un movimiento que ya es un reverso');
+    }
+
+    const alreadyReversed = await tx.sellerAccountMovement.findFirst({
+      where: {
+        sellerId: params.sellerId,
+        notes: { contains: `[REF:${movement.id}]` },
+      },
+      select: { id: true },
+    });
+    if (alreadyReversed) {
+      throw new ConflictError('Este movimiento ya fue reversado anteriormente');
+    }
+
+    const compensatingAmount = -movement.amount;
+    const reasonText = params.reason?.trim() ? `: ${params.reason.trim()}` : '';
+    const reversal = await appendSellerMovement(tx, {
+      sellerId: params.sellerId,
+      type: 'ADJUSTMENT',
+      amount: compensatingAmount,
+      notes: `Reverso (${movement.type})${reasonText} [REF:${movement.id}]`,
+      createdById: params.actorId,
+    });
+
+    if (movement.type === 'OPENING_FUND') {
+      const seller = await tx.adminUser.findUnique({
+        where: { id: params.sellerId },
+        select: { cashFundAmount: true },
+      });
+      const nextFund = Math.max(0, (seller?.cashFundAmount ?? 0) - Math.abs(movement.amount));
+      await tx.adminUser.update({
+        where: { id: params.sellerId },
+        data: { cashFundAmount: nextFund },
+      });
+    } else if (movement.type === 'FUND_RETURN') {
+      await tx.adminUser.update({
+        where: { id: params.sellerId },
+        data: { cashFundAmount: { increment: Math.abs(movement.amount) } },
+      });
+    }
+
+    await recordAuditLog(
+      {
+        actorId: params.actorId,
+        action: 'SELLER_MOVEMENT_REVERSED',
+        entityType: 'SellerAccountMovement',
+        entityId: movement.id,
+        metadata: {
+          sellerId: params.sellerId,
+          originalType: movement.type,
+          originalAmount: movement.amount,
+          reversalMovementId: reversal.id,
+          balanceAfter: reversal.balanceAfter,
+          reason: params.reason ?? null,
+        },
+      },
+      tx,
+    );
+
+    return reversal;
+  });
+}
+
 export async function listCommissionMatrix() {
   const [sellers, campaigns, overrides] = await Promise.all([
     prisma.adminUser.findMany({

@@ -55,3 +55,6 @@
 - [x] Pruebas automatizadas de auth, campañas, concurrencia, pagos, pases y estampado vectorial (`15/15` pasando en `vitest`).
 - [x] Documentación de concurrencia (`docs/CONCURRENCY.md`) y respaldo manual R2 / despliegue (`docs/DEPLOYMENT_AND_BACKUPS.md`).
 - [x] Despliegue en producción: Neon PostgreSQL (`prisma migrate deploy`), Cloudflare R2, Resend, Render (backend) y Cloudflare Workers Assets (frontend).
+- [x] Operación independiente de vendedores (`SELLER`), POS efectivo/SINPE QR, esquema de comisiones, cuenta corriente/caja con reversos manuales y reportes por vendedor.
+- [x] Panel financiero Costo / Ganancia / Sorteo (`CampaignExpense`), edición de clientes con auditoría y paginación por cursor (20 en 20) en tablas de alto volumen.
+- [x] Selección manual e híbrida de números (2–5 dígitos) con interruptor por campaña, Input Search y selector tipo Time.

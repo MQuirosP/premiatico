@@ -2,6 +2,36 @@
 
 Todos los cambios notables de **Premiático** se documentan en este archivo.
 
+## [1.3.0] - 2026-12-03
+
+### Agregado
+
+- **Operación independiente de Vendedores, Comisiones y Caja (`SELLER`)**:
+  - Nuevos valores `AdminRole.SELLER`, `OrderChannel.SELLER` y `PaymentMethod.CASH`, conservando la integración B2B `PARTNER` como eventualidad.
+  - Nuevos modelos `SellerCampaignCommission` y `SellerAccountMovement` (`OPENING_FUND`, `FUND_RETURN`, `CASH_SALE`, `SINPE_COMMISSION`, `COLLECTION`, `PAYOUT`, `ORDER_REVERSAL`, `ADJUSTMENT`), con migración `20261202190000_add_sellers_commissions_ledger_finance`.
+  - Terminal POS (`/admin/vender`) para ventas en efectivo o **SINPE Móvil con QR** apuntando a `/pedido?ref=...&token=...`, botones individuales de **Copiar** (teléfono destino, monto exacto, referencia `PRM-XXXXXXXX`), carga/foto de comprobante en terminal y envío de datos al WhatsApp del cliente (`order.customer.phone`).
+  - Vistas propias del vendedor (`/admin/mis-ventas` y `/admin/mi-caja`) y panel administrativo (`/admin/vendedores`) para reportes por vendedor, esquema de comisiones por campaña/vendedor, fondo de caja, cobros, giros/pagos y **reverso seguro de movimientos manuales** (`POST /api/v1/admin/sellers/:id/movements/:movementId/reverse`).
+- **Panel Financiero Costo / Ganancia / Sorteo (`/admin/finanzas`)**:
+  - Modelo `CampaignExpense` (`PRIZE`, `MARKETING`, `OPERATIONAL`, `OTHER`) y módulo `/api/v1/admin/finance` para calcular ingresos brutos (Web, Vendedores, Partner), comisiones, ingresos netos, costos y ganancia neta por campaña.
+- **Selección Manual e Híbrida de Números (`2` a `5` dígitos)**:
+  - Campo `Campaign.allowManualSelection` (migración `20261203125000_add_campaign_allow_manual_selection`) con interruptor por campaña en el asistente y formulario de creación.
+  - Endpoints `POST /api/v1/campaigns/:id/numbers/check` y `GET /api/v1/campaigns/:id/numbers/search?suffix=XX` para validación en vivo y búsqueda por **últimos 2 dígitos** sin exponer tablero completo.
+  - Componente reutilizable `<NumberPicker />` (**Input Search + Selector tipo Time**) integrado en el modal público (`PackageFichasModal`) y en el POS del vendedor (`/admin/vender`), con modo híbrido (*completar restantes al azar*).
+- **Edición de Clientes y Paginación por Cursor (20 en 20)**:
+  - Endpoint `PATCH /api/v1/admin/customers/:id` con `AuditLog` (`CUSTOMER_UPDATED`), aviso de duplicados, buscador y modal de edición en `/admin/clientes`.
+  - Helpers `parseCursorPagination` / `sliceCursorPage` y `<CursorPagination />` aplicados (20 registros por página) en Pedidos, Clientes, Órdenes de Campaña, Mis Ventas y Movimientos de Caja, con filtros en servidor.
+
+### Cambiado
+
+- **Login unificado (`/admin/login`):** Se eliminó la etiqueta "Admin" del inicio de sesión y se configuró menú dinámico y aislamiento RBAC por rol (`SUPER_ADMIN`, `OPERATOR`, `SELLER`).
+- **Portal público (`/pedido`):** Tarjeta `PendingSinpeOrderCard` al abrir un pedido pendiente por QR con botones de copiar, carga directa de comprobante y botón rápido de WhatsApp hacia el SINPE receptor.
+
+### Corregido
+
+- Ajuste responsive de la tabla en `/admin/pedidos` para laptops de 15.6" y agregado filtro por canal/vendedor.
+- Contraste en modo oscuro en tarjetas de Finanzas, Vendedores y Mi Caja, y formato de montos negativos (`-₡...`).
+- Unificación de cálculo de inversos en modo manual dentro de `sellers.service.ts`.
+
 ## [1.2.0] - 2026-11-19
 
 ### Agregado
