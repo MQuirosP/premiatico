@@ -97,11 +97,15 @@ export default function AdminFinanzasPage() {
               -{formatCRC(data.totals.totalCosts)}
             </p>
           </div>
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-sm">
-            <p className="text-xs font-bold uppercase text-emerald-700">Ganancia neta</p>
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 dark:border-emerald-800/60 dark:bg-emerald-950/40 p-4 shadow-sm">
+            <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">
+              Ganancia neta
+            </p>
             <p
               className={`mt-1 text-xl font-extrabold ${
-                data.totals.netProfit >= 0 ? 'text-emerald-700' : 'text-red-700'
+                data.totals.netProfit >= 0
+                  ? 'text-emerald-700 dark:text-emerald-300'
+                  : 'text-red-700 dark:text-red-400'
               }`}
             >
               {formatCRC(data.totals.netProfit)}
@@ -144,17 +148,23 @@ export default function AdminFinanzasPage() {
                         {formatCRC(c.netRevenue)}
                       </span>
                     </div>
-                    <div className="rounded-xl bg-red-50/70 px-3 py-2">
-                      <span className="block text-red-500 font-bold uppercase">Costos</span>
-                      <span className="text-sm font-extrabold text-red-700">
+                    <div className="rounded-xl bg-red-50/70 dark:bg-red-950/40 dark:border dark:border-red-800/50 px-3 py-2">
+                      <span className="block text-red-500 dark:text-red-400 font-bold uppercase">
+                        Costos
+                      </span>
+                      <span className="text-sm font-extrabold text-red-700 dark:text-red-300">
                         {formatCRC(c.totalCosts)}
                       </span>
                     </div>
-                    <div className="rounded-xl bg-emerald-50/70 px-3 py-2">
-                      <span className="block text-emerald-700 font-bold uppercase">Ganancia</span>
+                    <div className="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 dark:border dark:border-emerald-800/50 px-3 py-2">
+                      <span className="block text-emerald-700 dark:text-emerald-400 font-bold uppercase">
+                        Ganancia
+                      </span>
                       <span
                         className={`text-sm font-extrabold ${
-                          c.netProfit >= 0 ? 'text-emerald-700' : 'text-red-700'
+                          c.netProfit >= 0
+                            ? 'text-emerald-700 dark:text-emerald-300'
+                            : 'text-red-700 dark:text-red-400'
                         }`}
                       >
                         {formatCRC(c.netProfit)}

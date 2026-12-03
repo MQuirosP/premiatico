@@ -334,15 +334,19 @@ export default function AdminVendedoresPage() {
                   {formatCRC(report.totals.sinpeSales)}
                 </p>
               </div>
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-sm">
-                <p className="text-xs font-bold uppercase text-emerald-700">Comisiones</p>
-                <p className="mt-1 text-xl font-extrabold text-emerald-700">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 dark:border-emerald-800/60 dark:bg-emerald-950/40 p-4 shadow-sm">
+                <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">
+                  Comisiones
+                </p>
+                <p className="mt-1 text-xl font-extrabold text-emerald-700 dark:text-emerald-300">
                   {formatCRC(report.totals.commissionEarned)}
                 </p>
               </div>
-              <div className="rounded-2xl border border-blue-200 bg-blue-50/40 p-4 shadow-sm">
-                <p className="text-xs font-bold uppercase text-blue-700">Saldo neto global</p>
-                <p className="mt-1 text-xl font-extrabold text-blue-800">
+              <div className="rounded-2xl border border-blue-200 bg-blue-50/40 dark:border-blue-800/60 dark:bg-blue-950/40 p-4 shadow-sm">
+                <p className="text-xs font-bold uppercase text-blue-700 dark:text-blue-400">
+                  Saldo neto global
+                </p>
+                <p className="mt-1 text-xl font-extrabold text-blue-800 dark:text-blue-300">
                   {formatCRC(report.totals.totalBalance)}
                 </p>
                 <p className="text-xs text-slate-500">

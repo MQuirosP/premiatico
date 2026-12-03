@@ -63,16 +63,20 @@ export default function MiCajaPage() {
           <p className="text-xs text-slate-500">{data.confirmedSalesCount} órdenes</p>
         </div>
 
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-sm">
-          <p className="text-xs font-bold uppercase text-emerald-700">Comisiones ganadas</p>
-          <p className="mt-1 text-2xl font-extrabold text-emerald-700">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 dark:border-emerald-800/60 dark:bg-emerald-950/40 p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">
+            Comisiones ganadas
+          </p>
+          <p className="mt-1 text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">
             {formatCRC(data.confirmedCommissionTotal)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 shadow-sm">
-          <p className="text-xs font-bold uppercase text-blue-700">{balanceLabel}</p>
-          <p className="mt-1 text-2xl font-extrabold text-blue-800">
+        <div className="rounded-2xl border border-blue-200 bg-blue-50/50 dark:border-blue-800/60 dark:bg-blue-950/40 p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase text-blue-700 dark:text-blue-400">
+            {balanceLabel}
+          </p>
+          <p className="mt-1 text-2xl font-extrabold text-blue-800 dark:text-blue-300">
             {formatCRC(Math.abs(data.currentBalance))}
           </p>
         </div>
