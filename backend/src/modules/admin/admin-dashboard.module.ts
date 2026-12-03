@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import {
@@ -7,12 +8,34 @@ import {
   ParticipationStatus,
   PaymentStatus,
 } from '../../core/domain-constants.js';
+import { NotFoundError } from '../../core/errors.js';
 import { prisma } from '../../core/prisma.js';
 import { requireAdminAuth } from '../../middlewares/authAdmin.js';
+import { validate } from '../../middlewares/validate.js';
+import { recordAuditLog } from '../audit/audit.service.js';
 import { cancelOrderTransactional } from '../orders/order-cancel.service.js';
 
 const cancelAdminOrderSchema = z.object({
   reason: z.string().trim().max(250).optional(),
+});
+
+const customerIdParamSchema = z.object({
+  id: z.string().trim().min(1),
+});
+
+const updateCustomerSchema = z.object({
+  fullName: z.string().trim().min(2, 'Ingresá el nombre completo').max(120),
+  phone: z
+    .string()
+    .trim()
+    .min(6, 'Ingresá un teléfono válido')
+    .max(30)
+    .transform((v) => v.replace(/[\s-]/g, '')),
+  email: z
+    .union([z.string().trim().email('Correo electrónico inválido').max(160), z.literal('')])
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v.toLowerCase() : null)),
 });
 
 export const adminDashboardRouter = Router();
@@ -161,6 +184,76 @@ adminDashboardRouter.get(
     next(error);
   }
 });
+
+adminDashboardRouter.patch(
+  '/customers/:id',
+  requireAdminAuth,
+  validate({ params: customerIdParamSchema, body: updateCustomerSchema }),
+  async (req: Request<{ id: string }>, res: Response, next: NextFunction) => {
+    try {
+      const customerId = req.params.id;
+      const body = req.body as z.infer<typeof updateCustomerSchema>;
+
+      const existing = await prisma.customer.findUnique({
+        where: { id: customerId },
+      });
+      if (!existing) {
+        throw new NotFoundError('Cliente no encontrado');
+      }
+
+      const duplicateMatch = await prisma.customer.findFirst({
+        where: {
+          id: { not: customerId },
+          OR: [
+            { phone: body.phone },
+            ...(body.email ? [{ email: body.email }] : []),
+          ],
+        },
+        select: { id: true, fullName: true },
+      });
+
+      const updated = await prisma.customer.update({
+        where: { id: customerId },
+        data: {
+          fullName: body.fullName,
+          phone: body.phone,
+          email: body.email,
+        },
+      });
+
+      await recordAuditLog({
+        actorId: req.admin!.id,
+        action: 'CUSTOMER_UPDATED',
+        entityType: 'Customer',
+        entityId: updated.id,
+        metadata: {
+          previous: {
+            fullName: existing.fullName,
+            phone: existing.phone,
+            email: existing.email,
+          },
+          next: {
+            fullName: updated.fullName,
+            phone: updated.phone,
+            email: updated.email,
+          },
+        } as Prisma.InputJsonValue,
+      });
+
+      res.status(200).json({
+        success: true,
+        data: {
+          customer: updated,
+          duplicateWarning: duplicateMatch
+            ? `Existe otro cliente (${duplicateMatch.fullName}) con ese mismo teléfono o correo.`
+            : null,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 adminDashboardRouter.get(
   '/audit',
