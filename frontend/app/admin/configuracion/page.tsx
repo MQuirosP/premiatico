@@ -5,17 +5,27 @@ import {
   AlertCircle,
   CheckCircle2,
   Copy,
+  Facebook,
+  Instagram,
+  Lock,
+  MessageCircle,
   Monitor,
   Moon,
+  Palette,
   Save,
+  Share2,
+  ShieldCheck,
   Smartphone,
+  Sparkles,
   Sun,
+  Tag,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useTheme } from '@/components/theme-provider';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import { AdminUsersPanel } from '@/components/admin/admin-users-panel';
 import { CategoryCatalogPanel } from '@/components/admin/category-catalog-panel';
 import { ChangePasswordCard } from '@/components/admin/change-password-card';
+import { useTheme } from '@/components/theme-provider';
 import { FormSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import type { ThemePreference } from '@/lib/theme';
@@ -24,6 +34,22 @@ import {
   getAdminPaymentSettingsRequest,
   updateAdminPaymentSettingsRequest,
 } from '@/services/settings';
+
+type SettingsTabId = 'apariencia' | 'pagos' | 'redes' | 'catalogo' | 'seguridad';
+
+const SETTINGS_TABS: Array<{
+  id: SettingsTabId;
+  label: string;
+  icon: typeof Palette;
+}> = [
+  { id: 'apariencia', label: 'Apariencia', icon: Palette },
+  { id: 'pagos', label: 'Pagos SINPE', icon: Smartphone },
+  { id: 'redes', label: 'Redes y Soporte', icon: Share2 },
+  { id: 'catalogo', label: 'Catálogo', icon: Tag },
+  { id: 'seguridad', label: 'Seguridad y Equipo', icon: ShieldCheck },
+];
+
+const VALID_TABS = new Set<SettingsTabId>(SETTINGS_TABS.map((t) => t.id));
 
 function formatSinpePhone(phone: string): string {
   const digits = phone.replace(/\D/g, '');
@@ -59,9 +85,15 @@ const THEME_OPTIONS: Array<{
   },
 ];
 
-export default function AdminConfiguracionPage() {
+function ConfiguracionContent() {
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { theme, resolvedTheme, setTheme } = useTheme();
+
+  const rawTab = searchParams.get('tab') as SettingsTabId | null;
+  const activeTab: SettingsTabId = rawTab && VALID_TABS.has(rawTab) ? rawTab : 'apariencia';
+
   const [sinpePhone, setSinpePhone] = useState('');
   const [sinpeHolderName, setSinpeHolderName] = useState('');
   const [sinpeBankName, setSinpeBankName] = useState('');
@@ -95,11 +127,18 @@ export default function AdminConfiguracionPage() {
   }, [data]);
 
   const saveMutation = useMutation({
-    mutationFn: updateAdminPaymentSettingsRequest,
-    onSuccess: (updated) => {
-      setSavedMsg('Configuración de SINPE Móvil guardada correctamente.');
+    mutationFn: async (vars: {
+      successText: string;
+      payload: Parameters<typeof updateAdminPaymentSettingsRequest>[0];
+    }) => {
+      const updated = await updateAdminPaymentSettingsRequest(vars.payload);
+      return { updated, successText: vars.successText };
+    },
+    onSuccess: ({ updated, successText }) => {
+      setSavedMsg(successText);
       setErrorMsg(null);
       queryClient.setQueryData(['admin-payment-settings'], updated);
+      void queryClient.invalidateQueries({ queryKey: ['public-support-info'] });
     },
     onError: (err) => {
       setSavedMsg(null);
@@ -107,67 +146,69 @@ export default function AdminConfiguracionPage() {
     },
   });
 
+  function selectTab(tab: SettingsTabId) {
+    setSavedMsg(null);
+    setErrorMsg(null);
+    router.replace(`/admin/configuracion?tab=${tab}`, { scroll: false });
+  }
+
+  function buildFullSettingsPayload() {
+    return {
+      sinpePhone,
+      sinpeHolderName,
+      sinpeBankName: sinpeBankName.trim() || null,
+      sinpeInstructions,
+      sinpeDetailNotice: sinpeDetailNotice.trim() || null,
+      facebookUrl: facebookUrl.trim() || null,
+      instagramUrl: instagramUrl.trim() || null,
+    };
+  }
+
   if (isLoading) {
     return <FormSkeleton />;
   }
+
+  const readOnlyNotice = !isSuperAdmin ? (
+    <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
+      <Lock className="h-4 w-4 shrink-0 text-amber-600" />
+      Solo un usuario con rol Super Admin puede modificar estos ajustes. Estás en modo lectura.
+    </div>
+  ) : null;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-extrabold text-slate-900">Configuración</h1>
         <p className="text-sm text-slate-500">
-          Administrá la apariencia del sitio y la cuenta receptora de SINPE Móvil.
+          Administrá la apariencia, pagos SINPE, redes sociales, catálogo de campañas, seguridad y equipo.
         </p>
       </div>
 
-      {/* Apariencia y tema */}
-      <section className="rounded-2xl border bg-white p-6 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Apariencia del sitio</h2>
-            <p className="text-xs text-slate-500">
-              Elegí el tema visual para todo Premiático (Panel administrativo y portal público) en este navegador.
-            </p>
-          </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-            Activo: {resolvedTheme === 'dark' ? 'Oscuro' : 'Claro'}
-          </span>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-3">
-          {THEME_OPTIONS.map((opt) => {
-            const Icon = opt.icon;
-            const selected = theme === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setTheme(opt.value)}
-                aria-pressed={selected}
-                className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                  selected
-                    ? 'border-blue-500 bg-blue-50/70 ring-2 ring-blue-500/20 dark:border-blue-500 dark:bg-blue-950/50'
-                    : 'border-slate-200 hover:border-blue-300 hover:bg-slate-50 dark:border-slate-700 dark:hover:border-blue-700 dark:hover:bg-slate-800/60'
-                }`}
-              >
-                <span
-                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                    selected
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-slate-900">{opt.label}</p>
-                  <p className="mt-0.5 text-xs text-slate-500">{opt.description}</p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      {/* Category tabs */}
+      <nav
+        aria-label="Categorías de configuración"
+        className="flex gap-2 overflow-x-auto rounded-2xl border bg-white p-2 shadow-sm"
+      >
+        {SETTINGS_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => selectTab(tab.id)}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                isActive
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {savedMsg ? (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
@@ -182,206 +223,395 @@ export default function AdminConfiguracionPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] items-start">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setSavedMsg(null);
-            saveMutation.mutate({
-              sinpePhone,
-              sinpeHolderName,
-              sinpeBankName: sinpeBankName.trim() || null,
-              sinpeInstructions,
-              sinpeDetailNotice: sinpeDetailNotice.trim() || null,
-              facebookUrl: facebookUrl.trim() || null,
-              instagramUrl: instagramUrl.trim() || null,
-            });
-          }}
-          className="rounded-2xl border bg-white p-6 shadow-sm space-y-4"
-        >
-          <div className="flex items-center gap-2.5 border-b pb-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <Smartphone className="h-5 w-5" />
-            </div>
+      {/* TAB 1: Apariencia */}
+      {activeTab === 'apariencia' ? (
+        <section className="rounded-2xl border bg-white p-6 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Datos del receptor SINPE Móvil</h2>
+              <h2 className="text-base font-bold text-slate-900">Apariencia del sitio</h2>
               <p className="text-xs text-slate-500">
-                Se aplicarán automáticamente a todos los nuevos pedidos.
+                Elegí el tema visual para todo Premiático (Panel administrativo y portal público) en este navegador.
               </p>
             </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Teléfono SINPE receptor (8 dígitos) *
-              </label>
-              <input
-                required
-                value={sinpePhone}
-                onChange={(e) => setSinpePhone(e.target.value)}
-                placeholder="72896439"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Banco / Entidad (opcional)
-              </label>
-              <input
-                value={sinpeBankName}
-                onChange={(e) => setSinpeBankName(e.target.value)}
-                placeholder="Ej. BAC Credomatic / BCR"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Nombre del titular *
-            </label>
-            <input
-              required
-              value={sinpeHolderName}
-              onChange={(e) => setSinpeHolderName(e.target.value)}
-              placeholder="Ej. Premiático Costa Rica"
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Instrucciones generales para el comprador *
-            </label>
-            <textarea
-              required
-              rows={3}
-              value={sinpeInstructions}
-              onChange={(e) => setSinpeInstructions(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Nota importante de detalle (alerta destacada)
-            </label>
-            <input
-              value={sinpeDetailNotice}
-              onChange={(e) => setSinpeDetailNotice(e.target.value)}
-              placeholder="Colocá tu referencia de pedido en el detalle de la transferencia."
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 border-t pt-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Perfil de Facebook (opcional)
-              </label>
-              <input
-                type="url"
-                value={facebookUrl}
-                onChange={(e) => setFacebookUrl(e.target.value)}
-                placeholder="https://facebook.com/premiatico"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Perfil de Instagram (opcional)
-              </label>
-              <input
-                type="url"
-                value={instagramUrl}
-                onChange={(e) => setInstagramUrl(e.target.value)}
-                placeholder="https://instagram.com/premiatico"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between pt-2">
-            <span className="text-xs text-slate-400">
-              {data?.updatedAt
-                ? `Última actualización: ${new Date(data.updatedAt).toLocaleString('es-CR')}`
-                : 'Usando valores por defecto'}
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+              Activo: {resolvedTheme === 'dark' ? 'Oscuro' : 'Claro'}
             </span>
-            <button
-              type="submit"
-              disabled={saveMutation.isPending}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 transition"
-            >
-              <Save className="h-4 w-4" />
-              {saveMutation.isPending ? 'Guardando...' : 'Guardar configuración'}
-            </button>
-          </div>
-        </form>
-
-        {/* Live Checkout Preview */}
-        <section className="rounded-2xl border bg-white p-6 shadow-sm space-y-4">
-          <div className="space-y-0.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
-              Vista previa en checkout
-            </p>
-            <h2 className="text-base font-bold text-slate-900">Así lo verá el comprador</h2>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Titular de la cuenta
-                </p>
-                <p className="text-sm font-bold text-slate-900">
-                  {sinpeHolderName || 'Nombre del titular'}
-                </p>
-                {sinpeBankName ? (
-                  <p className="text-xs text-slate-500">{sinpeBankName}</p>
-                ) : null}
-              </div>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  SINPE Móvil receptor
-                </p>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-base font-extrabold text-slate-900">
-                    {formatSinpePhone(sinpePhone)}
+          <div className="grid gap-3 sm:grid-cols-3">
+            {THEME_OPTIONS.map((opt) => {
+              const Icon = opt.icon;
+              const selected = theme === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setTheme(opt.value)}
+                  aria-pressed={selected}
+                  className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    selected
+                      ? 'border-blue-500 bg-blue-50/70 ring-2 ring-blue-500/20 dark:border-blue-500 dark:bg-blue-950/50'
+                      : 'border-slate-200 hover:border-blue-300 hover:bg-slate-50 dark:border-slate-700 dark:hover:border-blue-700 dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <span
+                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                      selected
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded border bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                    <Copy className="h-3 w-3" />
-                    Copiar
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <p className="text-xs text-slate-600 border-t border-slate-200 pt-2.5">
-              {sinpeInstructions || 'Instrucciones de pago...'}
-            </p>
-          </div>
-
-          <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
-            <p>
-              <strong>Importante:</strong>{' '}
-              {sinpeDetailNotice || 'Colocá tu referencia de pedido en el detalle de la transferencia.'}{' '}
-              Usá el código <strong className="font-mono">PRM-A1B2C3D4</strong>.
-            </p>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-slate-900">{opt.label}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{opt.description}</p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
-      </div>
+      ) : null}
 
-      <CategoryCatalogPanel />
+      {/* TAB 2: Pagos SINPE */}
+      {activeTab === 'pagos' ? (
+        <div className="space-y-4">
+          {readOnlyNotice}
+          <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] items-start">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!isSuperAdmin) return;
+                setSavedMsg(null);
+                saveMutation.mutate({
+                  successText: 'Configuración de SINPE Móvil guardada correctamente.',
+                  payload: buildFullSettingsPayload(),
+                });
+              }}
+              className="rounded-2xl border bg-white p-6 shadow-sm space-y-4"
+            >
+              <div className="flex items-center gap-2.5 border-b pb-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                  <Smartphone className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">Datos del receptor SINPE Móvil</h2>
+                  <p className="text-xs text-slate-500">
+                    Se aplicarán automáticamente a todos los nuevos pedidos y al número de soporte WhatsApp.
+                  </p>
+                </div>
+              </div>
 
-      <ChangePasswordCard />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Teléfono SINPE receptor (8 dígitos) *
+                  </label>
+                  <input
+                    required
+                    disabled={!isSuperAdmin}
+                    value={sinpePhone}
+                    onChange={(e) => setSinpePhone(e.target.value)}
+                    placeholder="72896439"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                  />
+                </div>
 
-      {isSuperAdmin && meData?.admin.id ? (
-        <AdminUsersPanel currentAdminId={meData.admin.id} />
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Banco / Entidad (opcional)
+                  </label>
+                  <input
+                    disabled={!isSuperAdmin}
+                    value={sinpeBankName}
+                    onChange={(e) => setSinpeBankName(e.target.value)}
+                    placeholder="Ej. BAC Credomatic / BCR"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Nombre del titular *
+                </label>
+                <input
+                  required
+                  disabled={!isSuperAdmin}
+                  value={sinpeHolderName}
+                  onChange={(e) => setSinpeHolderName(e.target.value)}
+                  placeholder="Ej. Premiático Costa Rica"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Instrucciones generales para el comprador *
+                </label>
+                <textarea
+                  required
+                  disabled={!isSuperAdmin}
+                  rows={3}
+                  value={sinpeInstructions}
+                  onChange={(e) => setSinpeInstructions(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Nota importante de detalle (alerta destacada)
+                </label>
+                <input
+                  disabled={!isSuperAdmin}
+                  value={sinpeDetailNotice}
+                  onChange={(e) => setSinpeDetailNotice(e.target.value)}
+                  placeholder="Colocá tu referencia de pedido en el detalle de la transferencia."
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-xs text-slate-400">
+                  {data?.updatedAt
+                    ? `Última actualización: ${new Date(data.updatedAt).toLocaleString('es-CR')}`
+                    : 'Usando valores por defecto'}
+                </span>
+                {isSuperAdmin ? (
+                  <button
+                    type="submit"
+                    disabled={saveMutation.isPending}
+                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 transition"
+                  >
+                    <Save className="h-4 w-4" />
+                    {saveMutation.isPending ? 'Guardando...' : 'Guardar pagos SINPE'}
+                  </button>
+                ) : null}
+              </div>
+            </form>
+
+            {/* Live Checkout Preview */}
+            <section className="rounded-2xl border bg-white p-6 shadow-sm space-y-4">
+              <div className="space-y-0.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
+                  Vista previa en checkout
+                </p>
+                <h2 className="text-base font-bold text-slate-900">Así lo verá el comprador</h2>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Titular de la cuenta
+                    </p>
+                    <p className="text-sm font-bold text-slate-900">
+                      {sinpeHolderName || 'Nombre del titular'}
+                    </p>
+                    {sinpeBankName ? (
+                      <p className="text-xs text-slate-500">{sinpeBankName}</p>
+                    ) : null}
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      SINPE Móvil receptor
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-base font-extrabold text-slate-900">
+                        {formatSinpePhone(sinpePhone)}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded border bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                        <Copy className="h-3 w-3" />
+                        Copiar
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-xs text-slate-600 border-t border-slate-200 pt-2.5">
+                  {sinpeInstructions || 'Instrucciones de pago...'}
+                </p>
+              </div>
+
+              <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+                <p>
+                  <strong>Importante:</strong>{' '}
+                  {sinpeDetailNotice || 'Colocá tu referencia de pedido en el detalle de la transferencia.'}{' '}
+                  Usá el código <strong className="font-mono">PRM-A1B2C3D4</strong>.
+                </p>
+              </div>
+            </section>
+          </div>
+        </div>
+      ) : null}
+
+      {/* TAB 3: Redes y Soporte */}
+      {activeTab === 'redes' ? (
+        <div className="space-y-4">
+          {readOnlyNotice}
+          <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] items-start">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!isSuperAdmin) return;
+                setSavedMsg(null);
+                saveMutation.mutate({
+                  successText: 'Redes sociales y canales públicos guardados correctamente.',
+                  payload: buildFullSettingsPayload(),
+                });
+              }}
+              className="rounded-2xl border bg-white p-6 shadow-sm space-y-4"
+            >
+              <div className="flex items-center gap-2.5 border-b pb-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <Share2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">Redes sociales y soporte</h2>
+                  <p className="text-xs text-slate-500">
+                    Se muestran en el overlay de espera (&ldquo;En breve la nueva campaña&rdquo;) y en el pie de página.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Perfil de Facebook (opcional)
+                </label>
+                <input
+                  type="url"
+                  disabled={!isSuperAdmin}
+                  value={facebookUrl}
+                  onChange={(e) => setFacebookUrl(e.target.value)}
+                  placeholder="https://facebook.com/premiatico"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Perfil de Instagram (opcional)
+                </label>
+                <input
+                  type="url"
+                  disabled={!isSuperAdmin}
+                  value={instagramUrl}
+                  onChange={(e) => setInstagramUrl(e.target.value)}
+                  placeholder="https://instagram.com/premiatico"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                />
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 flex items-center justify-between gap-2">
+                <div>
+                  <span className="font-semibold text-slate-800">WhatsApp de soporte:</span>{' '}
+                  <span className="font-mono font-bold">{formatSinpePhone(sinpePhone)}</span>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Usa automáticamente el teléfono SINPE configurado en la pestaña Pagos SINPE.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => selectTab('pagos')}
+                  className="shrink-0 text-xs font-semibold text-blue-600 hover:underline"
+                >
+                  Cambiar
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-xs text-slate-400">
+                  {data?.updatedAt
+                    ? `Última actualización: ${new Date(data.updatedAt).toLocaleString('es-CR')}`
+                    : 'Usando valores por defecto'}
+                </span>
+                {isSuperAdmin ? (
+                  <button
+                    type="submit"
+                    disabled={saveMutation.isPending}
+                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 transition"
+                  >
+                    <Save className="h-4 w-4" />
+                    {saveMutation.isPending ? 'Guardando...' : 'Guardar redes'}
+                  </button>
+                ) : null}
+              </div>
+            </form>
+
+            {/* Live Social Overlay Preview */}
+            <section className="rounded-2xl border bg-white p-6 shadow-sm space-y-4">
+              <div className="space-y-0.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
+                  Vista previa en portal público
+                </p>
+                <h2 className="text-base font-bold text-slate-900">Overlay de espera</h2>
+              </div>
+
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-950/90 p-5 text-center">
+                <div className="mx-auto max-w-xs overflow-hidden rounded-2xl border border-white/15 bg-white shadow-xl">
+                  <div className="h-1.5 w-full bg-gradient-to-r from-blue-600 via-indigo-500 to-amber-400" />
+                  <div className="p-4 space-y-3">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-blue-700">
+                      <Sparkles className="h-3 w-3 text-amber-500" />
+                      Premiático Costa Rica
+                    </span>
+                    <div>
+                      <p className="text-base font-extrabold text-slate-900">
+                        En breve la nueva campaña
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Atentos a nuestras redes sociales para el próximo lanzamiento.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-1.5">
+                      {facebookUrl.trim() ? (
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700">
+                          <Facebook className="h-3.5 w-3.5 text-blue-600" />
+                          Facebook
+                        </span>
+                      ) : null}
+                      {instagramUrl.trim() ? (
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700">
+                          <Instagram className="h-3.5 w-3.5 text-pink-600" />
+                          Instagram
+                        </span>
+                      ) : null}
+                      <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                        <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                        WhatsApp
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      ) : null}
+
+      {/* TAB 4: Catálogo */}
+      {activeTab === 'catalogo' ? <CategoryCatalogPanel /> : null}
+
+      {/* TAB 5: Seguridad y Equipo */}
+      {activeTab === 'seguridad' ? (
+        <div className="space-y-6">
+          <ChangePasswordCard />
+          {isSuperAdmin && meData?.admin.id ? (
+            <AdminUsersPanel currentAdminId={meData.admin.id} />
+          ) : null}
+        </div>
       ) : null}
     </div>
+  );
+}
+
+export default function AdminConfiguracionPage() {
+  return (
+    <Suspense fallback={<FormSkeleton />}>
+      <ConfiguracionContent />
+    </Suspense>
   );
 }
