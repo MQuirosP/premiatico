@@ -10,6 +10,7 @@ import { CampaignProgressBar } from '@/components/campaign-progress';
 import { CampaignPublicGallery } from '@/components/campaign-public-gallery';
 import { ComboSelector } from '@/components/combo-selector';
 import { PackageFichasModal } from '@/components/package-fichas-modal';
+import { CampaignWaitOverlay } from '@/components/public/campaign-wait-overlay';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { CampaignDetailSkeleton } from '@/components/ui/skeleton';
@@ -339,6 +340,10 @@ function CampaignDetailContent() {
         onClose={() => setModalOpen(false)}
       />
       <SiteFooter />
+
+      {campaign.status !== 'ACTIVE' || campaign.progress.availableFichas <= 0 ? (
+        <CampaignWaitOverlay showHomeLink />
+      ) : null}
     </div>
   );
 }

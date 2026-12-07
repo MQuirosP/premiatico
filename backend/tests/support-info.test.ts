@@ -41,6 +41,8 @@ describe('getPublicSupportInfo', () => {
       sinpeBankName: 'BAC Credomatic',
       sinpeInstructions: 'Transferir monto exacto.',
       sinpeDetailNotice: 'Incluir referencia.',
+      facebookUrl: 'https://facebook.com/premiatico',
+      instagramUrl: 'https://instagram.com/premiatico',
       updatedById: 'admin-123',
       updatedAt: new Date('2026-12-07T00:00:00Z'),
     });
@@ -55,6 +57,8 @@ describe('getPublicSupportInfo', () => {
       sinpeBankName: 'BAC Credomatic',
       sinpeInstructions: 'Transferir monto exacto.',
       sinpeDetailNotice: 'Incluir referencia.',
+      facebookUrl: 'https://facebook.com/premiatico',
+      instagramUrl: 'https://instagram.com/premiatico',
       supportWhatsapp: '72666369',
     });
     expect(second).toEqual(first);

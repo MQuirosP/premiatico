@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Calendar, Ticket, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { CampaignProgressBar } from '@/components/campaign-progress';
+import { CampaignWaitOverlay } from '@/components/public/campaign-wait-overlay';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { CardGridSkeleton } from '@/components/ui/skeleton';
@@ -160,6 +161,10 @@ export default function HomePage() {
       </main>
 
       <SiteFooter />
+
+      {!isLoading && !isError && (!campaigns || campaigns.length === 0) ? (
+        <CampaignWaitOverlay />
+      ) : null}
     </div>
   );
 }

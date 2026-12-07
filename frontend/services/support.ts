@@ -6,6 +6,8 @@ export interface PublicSupportInfo {
   sinpeBankName: string | null;
   sinpeInstructions: string;
   sinpeDetailNotice: string | null;
+  facebookUrl: string | null;
+  instagramUrl: string | null;
   supportWhatsapp: string;
 }
 

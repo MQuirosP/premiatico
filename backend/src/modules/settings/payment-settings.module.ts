@@ -13,14 +13,32 @@ export interface SinpeReceiverConfig {
   sinpeDetailNotice: string | null;
 }
 
-export const DEFAULT_PAYMENT_SETTINGS: SinpeReceiverConfig = {
+export interface PlatformSettingsConfig extends SinpeReceiverConfig {
+  facebookUrl: string | null;
+  instagramUrl: string | null;
+}
+
+export const DEFAULT_PAYMENT_SETTINGS: PlatformSettingsConfig = {
   sinpePhone: '88887777',
   sinpeHolderName: 'Premiático Costa Rica',
   sinpeBankName: null,
   sinpeInstructions:
     'Realizá la transferencia SINPE Móvil por el monto exacto indicando tu referencia de pedido y adjuntá el comprobante antes del vencimiento.',
   sinpeDetailNotice: 'Colocá tu referencia de pedido en el detalle de la transferencia.',
+  facebookUrl: null,
+  instagramUrl: null,
 };
+
+const optionalSocialUrlSchema = z
+  .string()
+  .trim()
+  .max(300)
+  .optional()
+  .nullable()
+  .transform((val) => (val && val.length > 0 ? val : null))
+  .refine((val) => !val || /^https?:\/\/.+/i.test(val), {
+    message: 'Ingresá una URL válida que inicie con http:// o https://',
+  });
 
 export const updatePaymentSettingsSchema = z.object({
   sinpePhone: z
@@ -55,10 +73,12 @@ export const updatePaymentSettingsSchema = z.object({
     .optional()
     .nullable()
     .transform((val) => (val && val.length > 0 ? val : null)),
+  facebookUrl: optionalSocialUrlSchema,
+  instagramUrl: optionalSocialUrlSchema,
 });
 
 export async function getPaymentSettings(): Promise<
-  SinpeReceiverConfig & { updatedAt: Date | null }
+  PlatformSettingsConfig & { updatedAt: Date | null }
 > {
   const row = await prisma.paymentSettings.findUnique({
     where: { id: 'default' },
@@ -77,11 +97,13 @@ export async function getPaymentSettings(): Promise<
     sinpeBankName: row.sinpeBankName,
     sinpeInstructions: row.sinpeInstructions,
     sinpeDetailNotice: row.sinpeDetailNotice,
+    facebookUrl: row.facebookUrl ?? null,
+    instagramUrl: row.instagramUrl ?? null,
     updatedAt: row.updatedAt,
   };
 }
 
-export interface PublicSupportInfo extends SinpeReceiverConfig {
+export interface PublicSupportInfo extends PlatformSettingsConfig {
   supportWhatsapp: string;
 }
 
@@ -105,6 +127,8 @@ export async function getPublicSupportInfo(): Promise<PublicSupportInfo> {
     sinpeBankName: settings.sinpeBankName,
     sinpeInstructions: settings.sinpeInstructions,
     sinpeDetailNotice: settings.sinpeDetailNotice,
+    facebookUrl: settings.facebookUrl,
+    instagramUrl: settings.instagramUrl,
     supportWhatsapp: settings.sinpePhone,
   };
 
@@ -132,6 +156,8 @@ export async function updatePaymentSettings(
       sinpeBankName: input.sinpeBankName ?? null,
       sinpeInstructions: input.sinpeInstructions,
       sinpeDetailNotice: input.sinpeDetailNotice ?? null,
+      facebookUrl: input.facebookUrl ?? null,
+      instagramUrl: input.instagramUrl ?? null,
       updatedById: actorId,
     },
     create: {
@@ -141,6 +167,8 @@ export async function updatePaymentSettings(
       sinpeBankName: input.sinpeBankName ?? null,
       sinpeInstructions: input.sinpeInstructions,
       sinpeDetailNotice: input.sinpeDetailNotice ?? null,
+      facebookUrl: input.facebookUrl ?? null,
+      instagramUrl: input.instagramUrl ?? null,
       updatedById: actorId,
     },
   });
@@ -174,6 +202,8 @@ export async function updatePaymentSettings(
     sinpeBankName: saved.sinpeBankName,
     sinpeInstructions: saved.sinpeInstructions,
     sinpeDetailNotice: saved.sinpeDetailNotice,
+    facebookUrl: saved.facebookUrl ?? null,
+    instagramUrl: saved.instagramUrl ?? null,
     updatedAt: saved.updatedAt,
   };
 }

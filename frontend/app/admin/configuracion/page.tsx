@@ -67,6 +67,8 @@ export default function AdminConfiguracionPage() {
   const [sinpeBankName, setSinpeBankName] = useState('');
   const [sinpeInstructions, setSinpeInstructions] = useState('');
   const [sinpeDetailNotice, setSinpeDetailNotice] = useState('');
+  const [facebookUrl, setFacebookUrl] = useState('');
+  const [instagramUrl, setInstagramUrl] = useState('');
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -88,6 +90,8 @@ export default function AdminConfiguracionPage() {
     setSinpeBankName(data.sinpeBankName ?? '');
     setSinpeInstructions(data.sinpeInstructions);
     setSinpeDetailNotice(data.sinpeDetailNotice ?? '');
+    setFacebookUrl(data.facebookUrl ?? '');
+    setInstagramUrl(data.instagramUrl ?? '');
   }, [data]);
 
   const saveMutation = useMutation({
@@ -189,6 +193,8 @@ export default function AdminConfiguracionPage() {
               sinpeBankName: sinpeBankName.trim() || null,
               sinpeInstructions,
               sinpeDetailNotice: sinpeDetailNotice.trim() || null,
+              facebookUrl: facebookUrl.trim() || null,
+              instagramUrl: instagramUrl.trim() || null,
             });
           }}
           className="rounded-2xl border bg-white p-6 shadow-sm space-y-4"
@@ -268,6 +274,34 @@ export default function AdminConfiguracionPage() {
               placeholder="Colocá tu referencia de pedido en el detalle de la transferencia."
               className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 border-t pt-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Perfil de Facebook (opcional)
+              </label>
+              <input
+                type="url"
+                value={facebookUrl}
+                onChange={(e) => setFacebookUrl(e.target.value)}
+                placeholder="https://facebook.com/premiatico"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Perfil de Instagram (opcional)
+              </label>
+              <input
+                type="url"
+                value={instagramUrl}
+                onChange={(e) => setInstagramUrl(e.target.value)}
+                placeholder="https://instagram.com/premiatico"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
           </div>
 
           <div className="flex items-center justify-between pt-2">

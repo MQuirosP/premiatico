@@ -517,6 +517,8 @@ model PaymentSettings {
   sinpeBankName     String?
   sinpeInstructions String
   sinpeDetailNotice String?
+  facebookUrl       String?
+  instagramUrl      String?
   updatedById       String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
