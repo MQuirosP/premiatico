@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Facebook,
   Instagram,
+  Lock,
   MessageCircle,
   Sparkles,
   Ticket,
@@ -135,6 +136,15 @@ export function CampaignWaitOverlay({ showHomeLink = false }: CampaignWaitOverla
             </div>
           </div>
         </div>
+
+        <Link
+          href="/admin"
+          aria-label="Administración"
+          title="Acceso administrativo"
+          className="absolute bottom-3.5 right-4 p-1.5 text-slate-400/60 transition hover:text-slate-600 dark:text-slate-500/70 dark:hover:text-slate-300"
+        >
+          <Lock className="h-3.5 w-3.5" />
+        </Link>
       </div>
     </div>
   );
