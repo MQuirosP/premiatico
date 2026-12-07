@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ClipboardList,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Megaphone,
   Menu,
@@ -23,7 +24,6 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AdminShellSkeleton } from '@/components/ui/skeleton';
 import { apiRequest } from '@/lib/api';
 import { getAdminMeRequest, logoutAdminRequest } from '@/services/auth';
 
@@ -124,7 +124,19 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   if (isLoading || !data) {
-    return <AdminShellSkeleton />;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600/10 text-blue-600">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+            <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+            <span>Verificando sesión...</span>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const navItems = isSeller ? sellerNavItems : staffNavItems;
