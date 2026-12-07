@@ -1,12 +1,18 @@
 import { Prisma } from '@prisma/client';
-import { ConflictError, NotFoundError } from '../../core/errors.js';
+import { ConflictError, NotFoundError, ValidationError } from '../../core/errors.js';
 import { sliceCursorPage, type CursorPage } from '../../core/pagination.js';
 import { prisma } from '../../core/prisma.js';
 import { recordAuditLog } from '../audit/audit.service.js';
 import { sendRichOrderEmail } from '../notifications/ficha-card.service.js';
 import { sendOrderNotification } from '../notifications/notifications.service.js';
 import { appendSellerMovement } from '../sellers/sellers.service.js';
-import { getSignedDownloadUrl } from '../storage/storage.service.js';
+import {
+  deleteObject,
+  getSignedDownloadUrl,
+  r2KeyBuilders,
+  uploadObject,
+} from '../storage/storage.service.js';
+import { validateProofFile } from './payments.module.js';
 
 export interface ListAdminPaymentsOptions {
   status?: string;
@@ -152,12 +158,29 @@ export async function approvePayment(params: {
       throw new NotFoundError('Pago no encontrado');
     }
 
-    if (payment.status !== 'UNDER_REVIEW') {
+    const isPendingDirectApproval = payment.status === 'PENDING';
+    if (payment.status !== 'UNDER_REVIEW' && !isPendingDirectApproval) {
       throw new ConflictError(`No se puede aprobar un pago en estado ${payment.status}`);
     }
 
-    if (payment.order.status !== 'UNDER_REVIEW') {
+    const trimmedNotes = params.reviewNotes?.trim();
+    if (isPendingDirectApproval && (!trimmedNotes || trimmedNotes.length < 4)) {
+      throw new ValidationError(
+        'Para aprobar un pago pendiente sin archivo debés indicar el número de comprobante o una nota (mínimo 4 caracteres)',
+      );
+    }
+
+    const validOrderStatuses = isPendingDirectApproval
+      ? ['UNDER_REVIEW', 'PENDING_PAYMENT']
+      : ['UNDER_REVIEW'];
+    if (!validOrderStatuses.includes(payment.order.status)) {
       throw new ConflictError(`El pedido se encuentra en estado ${payment.order.status}`);
+    }
+
+    if (isPendingDirectApproval && payment.order.participations.length === 0) {
+      throw new ConflictError(
+        'Las fichas de este pedido ya no están reservadas; no se puede aprobar directamente',
+      );
     }
 
     const now = new Date();
@@ -168,7 +191,7 @@ export async function approvePayment(params: {
         status: 'APPROVED',
         reviewedById: params.adminId,
         reviewedAt: now,
-        reviewNotes: params.reviewNotes ?? null,
+        reviewNotes: trimmedNotes ?? null,
       },
     });
 
@@ -218,6 +241,9 @@ export async function approvePayment(params: {
           orderId: payment.order.id,
           publicReference: payment.order.publicReference,
           amount: payment.amount,
+          ...(isPendingDirectApproval
+            ? { approvedWithoutProof: true, reviewNotes: trimmedNotes }
+            : {}),
         },
       },
       tx,
@@ -237,6 +263,142 @@ export async function approvePayment(params: {
   });
 
   return result.payment;
+}
+
+export async function attachAdminPaymentProof(params: {
+  paymentId: string;
+  adminId: string;
+  file?: Express.Multer.File;
+}) {
+  const file = validateProofFile(params.file);
+
+  const existing = await prisma.payment.findUnique({
+    where: { id: params.paymentId },
+    include: {
+      order: {
+        include: {
+          customer: true,
+          campaign: { select: { title: true } },
+          items: true,
+          participations: {
+            where: { status: { in: ['RESERVED', 'CONFIRMED'] } },
+            orderBy: { number: 'asc' },
+            select: { number: true },
+          },
+        },
+      },
+    },
+  });
+
+  if (!existing) {
+    throw new NotFoundError('Pago no encontrado');
+  }
+
+  if (existing.status !== 'PENDING' && existing.status !== 'UNDER_REVIEW') {
+    throw new ConflictError(`No se puede adjuntar comprobante a un pago en estado ${existing.status}`);
+  }
+
+  if (existing.order.status !== 'PENDING_PAYMENT' && existing.order.status !== 'UNDER_REVIEW') {
+    throw new ConflictError(`El pedido se encuentra en estado ${existing.order.status}`);
+  }
+
+  const storageKey = r2KeyBuilders.paymentProof(existing.id, file.originalname);
+  await uploadObject({
+    key: storageKey,
+    body: file.buffer,
+    contentType: file.mimetype,
+  });
+
+  const result = await prisma
+    .$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Payment" WHERE id = ${params.paymentId} FOR UPDATE`;
+
+      const fresh = await tx.payment.findUnique({
+        where: { id: params.paymentId },
+        include: { order: true },
+      });
+
+      if (!fresh) {
+        throw new NotFoundError('Pago no encontrado');
+      }
+
+      if (fresh.status !== 'PENDING' && fresh.status !== 'UNDER_REVIEW') {
+        throw new ConflictError(`No se puede adjuntar comprobante a un pago en estado ${fresh.status}`);
+      }
+
+      if (fresh.order.status !== 'PENDING_PAYMENT' && fresh.order.status !== 'UNDER_REVIEW') {
+        throw new ConflictError(`El pedido se encuentra en estado ${fresh.order.status}`);
+      }
+
+      const proof = await tx.paymentProof.create({
+        data: {
+          paymentId: fresh.id,
+          storageKey,
+          mimeType: file.mimetype,
+          fileSize: file.size,
+        },
+      });
+
+      const wasPending = fresh.status === 'PENDING';
+
+      if (wasPending) {
+        await tx.payment.update({
+          where: { id: fresh.id },
+          data: { status: 'UNDER_REVIEW' },
+        });
+      }
+
+      if (fresh.order.status === 'PENDING_PAYMENT') {
+        await tx.order.update({
+          where: { id: fresh.order.id },
+          data: { status: 'UNDER_REVIEW' },
+        });
+      }
+
+      await tx.participation.updateMany({
+        where: {
+          orderId: fresh.order.id,
+          status: 'RESERVED',
+        },
+        data: { reservedUntil: null },
+      });
+
+      await recordAuditLog(
+        {
+          actorId: params.adminId,
+          action: 'ADMIN_PAYMENT_PROOF_ATTACHED',
+          entityType: 'Payment',
+          entityId: fresh.id,
+          metadata: {
+            orderId: fresh.order.id,
+            publicReference: fresh.order.publicReference,
+            proofId: proof.id,
+            previousStatus: fresh.status,
+          },
+        },
+        tx,
+      );
+
+      return { proof, wasPending };
+    })
+    .catch(async (err) => {
+      await deleteObject(storageKey).catch(() => undefined);
+      throw err;
+    });
+
+  if (result.wasPending) {
+    await sendRichOrderEmail({
+      order: existing.order,
+      type: 'PROOF_RECEIVED',
+      eventDate: new Date(),
+    }).catch(() => undefined);
+  }
+
+  return {
+    proofId: result.proof.id,
+    paymentStatus: 'UNDER_REVIEW',
+    orderStatus: 'UNDER_REVIEW',
+  };
 }
 
 export async function rejectPayment(params: {

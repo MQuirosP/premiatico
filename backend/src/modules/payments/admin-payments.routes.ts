@@ -8,7 +8,13 @@ import {
   paymentIdParamSchema,
   rejectPaymentSchema,
 } from './admin-payments.schema.js';
-import { approvePayment, listAdminPayments, rejectPayment } from './admin-payments.service.js';
+import {
+  approvePayment,
+  attachAdminPaymentProof,
+  listAdminPayments,
+  rejectPayment,
+} from './admin-payments.service.js';
+import { createProofUploadMiddleware } from './payments.module.js';
 
 export const adminPaymentsRouter = Router();
 adminPaymentsRouter.use(requireAdminAuth);
@@ -47,6 +53,24 @@ adminPaymentsRouter.post(
         reviewNotes,
       });
       res.status(200).json({ success: true, data: { payment } });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+adminPaymentsRouter.post(
+  '/:id/proof',
+  createProofUploadMiddleware(),
+  validate({ params: paymentIdParamSchema }),
+  async (req: Request<{ id: string }>, res: Response, next: NextFunction) => {
+    try {
+      const data = await attachAdminPaymentProof({
+        paymentId: req.params.id,
+        adminId: req.admin!.id,
+        file: req.file,
+      });
+      res.status(201).json({ success: true, data });
     } catch (error) {
       next(error);
     }

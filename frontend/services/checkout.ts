@@ -207,6 +207,24 @@ export async function uploadProofRequest(payload: {
   });
 }
 
+export async function uploadProofByCustomerRequest(payload: {
+  publicReference: string;
+  identifier: string;
+  file: File;
+}): Promise<{ message: string; orderStatus: string; proofId: string }> {
+  const formData = new FormData();
+  formData.append('identifier', payload.identifier);
+  formData.append('proof', payload.file);
+
+  return apiRequest(
+    `/payments/orders/${encodeURIComponent(payload.publicReference)}/proof-by-customer`,
+    {
+      method: 'POST',
+      body: formData,
+    },
+  );
+}
+
 export async function getPublicOrderRequest(
   publicReference: string,
   token: string,

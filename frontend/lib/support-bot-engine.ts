@@ -104,6 +104,67 @@ export function buildWhatsappUrl(phoneDigits: string, message: string): string {
   return `https://wa.me/${full}?text=${encodeURIComponent(message)}`;
 }
 
+export function openWhatsappLink(webUrl: string): void {
+  if (typeof window === 'undefined') return;
+
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (isMobile) {
+    window.open(webUrl, '_blank', 'noopener,noreferrer');
+    return;
+  }
+
+  let desktopUrl: string | null = null;
+  try {
+    const parsed = new URL(webUrl);
+    const phone = parsed.pathname.replace(/\D/g, '');
+    const text = parsed.searchParams.get('text') ?? '';
+    if (phone) {
+      desktopUrl = `whatsapp://send?phone=${phone}&text=${encodeURIComponent(text)}`;
+    }
+  } catch {
+    desktopUrl = null;
+  }
+
+  if (!desktopUrl) {
+    window.open(webUrl, '_blank', 'noopener,noreferrer');
+    return;
+  }
+
+  let handled = false;
+  let fallbackTimer: number | undefined;
+
+  const cleanup = () => {
+    window.removeEventListener('blur', onAppOpened);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    if (fallbackTimer !== undefined) {
+      window.clearTimeout(fallbackTimer);
+    }
+  };
+
+  const onAppOpened = () => {
+    handled = true;
+    cleanup();
+  };
+
+  const onVisibilityChange = () => {
+    if (document.hidden) {
+      onAppOpened();
+    }
+  };
+
+  window.addEventListener('blur', onAppOpened);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
+  fallbackTimer = window.setTimeout(() => {
+    cleanup();
+    if (!handled) {
+      window.open(webUrl, '_blank', 'noopener,noreferrer');
+    }
+  }, 1200);
+
+  window.location.href = desktopUrl;
+}
+
 const ORDERS_PAGE_SIZE = 4;
 const ordersLookupCache = new Map<string, PublicOrderDetail[]>();
 

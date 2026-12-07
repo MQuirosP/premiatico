@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  openWhatsappLink,
   resolveMoreOrders,
   resolveQuickOption,
   resolveUserInput,
@@ -402,6 +403,10 @@ export function SupportBotWidget() {
                                     href={action.href}
                                     target="_blank"
                                     rel="noopener noreferrer"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      openWhatsappLink(action.href!);
+                                    }}
                                     className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/60 bg-emerald-600/20 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-600/30"
                                   >
                                     <ExternalLink className="h-3 w-3" />

@@ -1,8 +1,8 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Eye, Loader2, Search, X, XCircle } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Check, Eye, Loader2, Search, Upload, X, XCircle } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ProofReviewModal } from '@/components/admin/proof-review-modal';
 import { FichasModal, type FichasModalEntry } from '@/components/fichas-modal';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
@@ -98,6 +98,26 @@ export default function AdminPedidosPage() {
     entries: FichasModalEntry[];
   } | null>(null);
   const [rejectReason, setRejectReason] = useState('Comprobante rechazado en revisión manual');
+  const [paymentToReject, setPaymentToReject] = useState<{
+    id: string;
+    publicReference: string;
+    customerName: string;
+    amount: number;
+  } | null>(null);
+  const [rejectModalReason, setRejectModalReason] = useState(
+    'Comprobante rechazado en revisión manual',
+  );
+  const [rejectModalError, setRejectModalError] = useState<string | null>(null);
+  const proofFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadProofTargetId, setUploadProofTargetId] = useState<string | null>(null);
+  const [pendingToApprove, setPendingToApprove] = useState<{
+    id: string;
+    publicReference: string;
+    customerName: string;
+    amount: number;
+  } | null>(null);
+  const [pendingApproveNote, setPendingApproveNote] = useState('');
+  const [pendingApproveError, setPendingApproveError] = useState<string | null>(null);
 
   const { data, isLoading, isFetching } = useQuery({
     queryKey: [
@@ -187,6 +207,46 @@ export default function AdminPedidosPage() {
     },
   });
 
+  const approveWithNoteMutation = useMutation({
+    mutationFn: ({ paymentId, reviewNotes }: { paymentId: string; reviewNotes: string }) =>
+      apiRequest(`/admin/payments/${paymentId}/approve`, {
+        method: 'POST',
+        body: JSON.stringify({ reviewNotes }),
+      }),
+    onSuccess: () => {
+      setErrorMsg(null);
+      setPendingToApprove(null);
+      setPendingApproveNote('');
+      setPendingApproveError(null);
+      void queryClient.invalidateQueries({ queryKey: ['admin-payments'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+    },
+    onError: (err) => {
+      setPendingApproveError(err instanceof ApiError ? err.message : 'Error al aprobar pago');
+    },
+  });
+
+  const attachProofMutation = useMutation({
+    mutationFn: ({ paymentId, file }: { paymentId: string; file: File }) => {
+      const formData = new FormData();
+      formData.append('proof', file);
+      return apiRequest(`/admin/payments/${paymentId}/proof`, {
+        method: 'POST',
+        body: formData,
+      });
+    },
+    onSuccess: () => {
+      setErrorMsg(null);
+      setUploadProofTargetId(null);
+      void queryClient.invalidateQueries({ queryKey: ['admin-payments'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+    },
+    onError: (err) => {
+      setUploadProofTargetId(null);
+      setErrorMsg(err instanceof ApiError ? err.message : 'Error al adjuntar comprobante');
+    },
+  });
+
   const rejectMutation = useMutation({
     mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) =>
       apiRequest(`/admin/payments/${paymentId}/reject`, {
@@ -196,21 +256,29 @@ export default function AdminPedidosPage() {
     onSuccess: () => {
       setErrorMsg(null);
       setSelectedProof(null);
+      setPaymentToReject(null);
+      setRejectModalError(null);
       void queryClient.invalidateQueries({ queryKey: ['admin-payments'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
     },
     onError: (err) => {
-      setErrorMsg(err instanceof ApiError ? err.message : 'Error al rechazar pago');
+      const msg = err instanceof ApiError ? err.message : 'Error al rechazar pago';
+      setErrorMsg(msg);
+      setRejectModalError(msg);
     },
   });
 
   const renderReviewActions = (p: AdminPaymentRow, canCancelOrder: boolean, alignRight = false) => {
-    const isApprovingRow = approveMutation.isPending && approveMutation.variables === p.id;
+    const isApprovingRow =
+      (approveMutation.isPending && approveMutation.variables === p.id) ||
+      (approveWithNoteMutation.isPending && approveWithNoteMutation.variables?.paymentId === p.id);
+    const isAttachingProof =
+      attachProofMutation.isPending && attachProofMutation.variables?.paymentId === p.id;
     const isRejectingRow =
       rejectMutation.isPending && rejectMutation.variables?.paymentId === p.id;
     const isCancellingRow =
       cancelOrderMutation.isPending && cancelOrderMutation.variables?.orderId === p.order.id;
-    const rowBusy = isApprovingRow || isRejectingRow || isCancellingRow;
+    const rowBusy = isApprovingRow || isAttachingProof || isRejectingRow || isCancellingRow;
 
     const openCancelModal = () => {
       setCancelError(null);
@@ -226,6 +294,47 @@ export default function AdminPedidosPage() {
 
     return (
       <div className={`inline-flex flex-wrap items-center gap-1.5 ${alignRight ? 'justify-end' : ''}`}>
+        {p.status === 'PENDING' && p.order.status === 'PENDING_PAYMENT' ? (
+          <>
+            <button
+              type="button"
+              title="Adjuntar comprobante enviado por el cliente"
+              disabled={rowBusy}
+              onClick={() => {
+                setUploadProofTargetId(p.id);
+                proofFileInputRef.current?.click();
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60 active:scale-95 transition"
+            >
+              {isAttachingProof ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Upload className="h-3.5 w-3.5" />
+              )}
+              {isAttachingProof ? 'Subiendo...' : 'Adjuntar'}
+            </button>
+            <button
+              type="button"
+              title="Aprobar indicando número o nota de comprobante"
+              disabled={rowBusy}
+              onClick={() => {
+                setPendingApproveError(null);
+                setPendingApproveNote('');
+                setPendingToApprove({
+                  id: p.id,
+                  publicReference: p.order.publicReference,
+                  customerName: p.order.customer.fullName,
+                  amount: p.amount,
+                });
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-60 active:scale-95 transition"
+            >
+              <Check className="h-3.5 w-3.5" />
+              Aprobar con nota
+            </button>
+          </>
+        ) : null}
+
         {p.status === 'UNDER_REVIEW' ? (
           <>
             <button
@@ -246,12 +355,16 @@ export default function AdminPedidosPage() {
               type="button"
               title="Rechazar pago"
               disabled={rowBusy}
-              onClick={() =>
-                rejectMutation.mutate({
-                  paymentId: p.id,
-                  reason: rejectReason,
-                })
-              }
+              onClick={() => {
+                setRejectModalError(null);
+                setRejectModalReason(rejectReason);
+                setPaymentToReject({
+                  id: p.id,
+                  publicReference: p.order.publicReference,
+                  customerName: p.order.customer.fullName,
+                  amount: p.amount,
+                });
+              }}
               className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60 active:scale-95 transition"
             >
               {isRejectingRow ? (
@@ -661,6 +774,133 @@ export default function AdminPedidosPage() {
         title={selectedFichas?.title ?? ''}
         subtitle={selectedFichas?.subtitle}
         entries={selectedFichas?.entries ?? []}
+      />
+
+      {paymentToReject ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
+            <h3 className="text-lg font-bold text-slate-900">
+              Rechazar pago {paymentToReject.publicReference}
+            </h3>
+            <p className="text-sm text-slate-600">
+              Cliente: <span className="font-semibold text-slate-900">{paymentToReject.customerName}</span> · Monto:{' '}
+              <span className="font-semibold text-slate-900">{formatCRC(paymentToReject.amount)}</span>.
+            </p>
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              Esta acción marcará el pedido como rechazado, liberará las fichas reservadas y notificará al cliente por correo. No se puede deshacer.
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Motivo del rechazo *
+              </label>
+              <input
+                type="text"
+                value={rejectModalReason}
+                onChange={(e) => setRejectModalReason(e.target.value)}
+                placeholder="Ej: Comprobante ilegible o monto incorrecto"
+                maxLength={300}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-red-500 focus:outline-none"
+              />
+            </div>
+            {rejectModalError ? (
+              <div className="rounded-lg bg-red-50 p-2.5 text-xs text-red-700">
+                {rejectModalError}
+              </div>
+            ) : null}
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={rejectMutation.isPending}
+                onClick={() => setPaymentToReject(null)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Volver
+              </button>
+              <button
+                type="button"
+                disabled={rejectMutation.isPending || rejectModalReason.trim().length < 5}
+                onClick={() =>
+                  rejectMutation.mutate({
+                    paymentId: paymentToReject.id,
+                    reason: rejectModalReason.trim(),
+                  })
+                }
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {rejectMutation.isPending ? 'Rechazando...' : 'Confirmar rechazo'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {pendingToApprove ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
+            <h3 className="text-lg font-bold text-slate-900">
+              Aprobar pago {pendingToApprove.publicReference}
+            </h3>
+            <p className="text-sm text-slate-600">
+              Cliente: <span className="font-semibold text-slate-900">{pendingToApprove.customerName}</span> · Monto:{' '}
+              <span className="font-semibold text-slate-900">{formatCRC(pendingToApprove.amount)}</span>.
+            </p>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Número de comprobante SINPE o nota de verificación *
+              </label>
+              <input
+                type="text"
+                value={pendingApproveNote}
+                onChange={(e) => setPendingApproveNote(e.target.value)}
+                placeholder="Ej: SINPE #948271 verificado en BAC"
+                maxLength={500}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+            {pendingApproveError ? (
+              <div className="rounded-lg bg-red-50 p-2.5 text-xs text-red-700">
+                {pendingApproveError}
+              </div>
+            ) : null}
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={approveWithNoteMutation.isPending}
+                onClick={() => setPendingToApprove(null)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Volver
+              </button>
+              <button
+                type="button"
+                disabled={approveWithNoteMutation.isPending || pendingApproveNote.trim().length < 4}
+                onClick={() =>
+                  approveWithNoteMutation.mutate({
+                    paymentId: pendingToApprove.id,
+                    reviewNotes: pendingApproveNote.trim(),
+                  })
+                }
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {approveWithNoteMutation.isPending ? 'Aprobando...' : 'Confirmar aprobación'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <input
+        ref={proofFileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,application/pdf"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file && uploadProofTargetId) {
+            attachProofMutation.mutate({ paymentId: uploadProofTargetId, file });
+          }
+        }}
       />
 
       {orderToCancel ? (

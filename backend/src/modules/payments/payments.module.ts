@@ -56,6 +56,170 @@ const proofBodySchema = z.object({
   accessToken: z.string().min(16),
 });
 
+const proofByCustomerBodySchema = z.object({
+  identifier: z
+    .string()
+    .trim()
+    .min(5, 'Ingresá tu correo electrónico o número de teléfono')
+    .max(120),
+});
+
+export function validateProofFile(file?: Express.Multer.File): Express.Multer.File {
+  if (!file) {
+    throw new ValidationError('Debés adjuntar el comprobante SINPE (JPG, PNG, WEBP o PDF)');
+  }
+
+  if (!ALLOWED_MIME_TYPES.has(file.mimetype) || !hasValidMagicBytes(file.buffer, file.mimetype)) {
+    throw new ValidationError('Formato de comprobante no permitido o archivo inválido');
+  }
+
+  return file;
+}
+
+export function createProofUploadMiddleware() {
+  return upload.single('proof');
+}
+
+function normalizePhoneDigits(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('506')) {
+    return digits.slice(3);
+  }
+  return digits;
+}
+
+function matchesCustomerIdentifier(
+  customer: { email: string | null; phone: string },
+  rawIdentifier: string,
+): boolean {
+  const trimmed = rawIdentifier.trim();
+  if (trimmed.includes('@')) {
+    return Boolean(customer.email && customer.email.toLowerCase() === trimmed.toLowerCase());
+  }
+  const inputDigits = normalizePhoneDigits(trimmed);
+  const customerDigits = normalizePhoneDigits(customer.phone);
+  return inputDigits.length === 8 && inputDigits === customerDigits;
+}
+
+async function attachProofToPendingOrder(params: {
+  publicReference: string;
+  file: Express.Multer.File;
+  verifyAccess: (order: {
+    accessTokenHash: string;
+    customer: { email: string | null; phone: string };
+  }) => boolean;
+}) {
+  const order = await prisma.order.findUnique({
+    where: { publicReference: params.publicReference },
+    include: {
+      customer: true,
+      campaign: { select: { title: true } },
+      items: true,
+      participations: {
+        where: { status: { in: ['RESERVED', 'CONFIRMED'] } },
+        orderBy: { number: 'asc' },
+        select: { number: true },
+      },
+      payments: { orderBy: { createdAt: 'desc' }, take: 1 },
+    },
+  });
+
+  if (!order || !params.verifyAccess(order)) {
+    throw new NotFoundError('Pedido no encontrado');
+  }
+
+  if (order.status !== 'PENDING_PAYMENT') {
+    throw new ConflictError('Este pedido ya no admite adjuntar comprobantes');
+  }
+
+  if (order.expiresAt <= new Date()) {
+    throw new ConflictError('El tiempo para adjuntar el comprobante expiró');
+  }
+
+  const payment = order.payments[0];
+  if (!payment || payment.status !== 'PENDING') {
+    throw new ConflictError('El pago no está en estado pendiente');
+  }
+
+  const storageKey = r2KeyBuilders.paymentProof(payment.id, params.file.originalname);
+  await uploadObject({
+    key: storageKey,
+    body: params.file.buffer,
+    contentType: params.file.mimetype,
+  });
+
+  const updated = await prisma
+    .$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${order.id} FOR UPDATE`;
+
+      const freshOrder = await tx.order.findUnique({
+        where: { id: order.id },
+        include: {
+          payments: { orderBy: { createdAt: 'desc' }, take: 1 },
+        },
+      });
+      const freshPayment = freshOrder?.payments[0];
+      if (
+        !freshOrder ||
+        freshOrder.status !== 'PENDING_PAYMENT' ||
+        freshOrder.expiresAt <= new Date() ||
+        !freshPayment ||
+        freshPayment.id !== payment.id ||
+        freshPayment.status !== 'PENDING'
+      ) {
+        throw new ConflictError('Este pedido ya no admite adjuntar comprobantes');
+      }
+
+      const proof = await tx.paymentProof.create({
+        data: {
+          paymentId: freshPayment.id,
+          storageKey,
+          mimeType: params.file.mimetype,
+          fileSize: params.file.size,
+        },
+      });
+
+      await tx.payment.update({
+        where: { id: freshPayment.id },
+        data: { status: 'UNDER_REVIEW' },
+      });
+
+      await tx.order.update({
+        where: { id: freshOrder.id },
+        data: { status: 'UNDER_REVIEW' },
+      });
+
+      // Protect fichas from automatic expiration while under manual review
+      await tx.participation.updateMany({
+        where: {
+          orderId: order.id,
+          status: 'RESERVED',
+        },
+        data: {
+          reservedUntil: null,
+        },
+      });
+
+      return proof;
+    })
+    .catch(async (err) => {
+      await deleteObject(storageKey).catch(() => undefined);
+      throw err;
+    });
+
+  await sendRichOrderEmail({
+    order,
+    type: 'PROOF_RECEIVED',
+    eventDate: new Date(),
+  }).catch(() => undefined);
+
+  return {
+    message: 'Comprobante recibido. Estamos verificando tu pago.',
+    orderStatus: 'UNDER_REVIEW',
+    proofId: updated.id,
+  };
+}
+
 export const publicPaymentsRouter = Router();
 
 publicPaymentsRouter.post(
@@ -64,130 +228,39 @@ publicPaymentsRouter.post(
   validate({ params: proofParamsSchema, body: proofBodySchema }),
   async (req: Request<{ publicReference: string }>, res: Response, next: NextFunction) => {
     try {
-      const file = req.file;
-      if (!file) {
-        throw new ValidationError('Debés adjuntar el comprobante SINPE (JPG, PNG, WEBP o PDF)');
-      }
-
-      if (!ALLOWED_MIME_TYPES.has(file.mimetype) || !hasValidMagicBytes(file.buffer, file.mimetype)) {
-        throw new ValidationError('Formato de comprobante no permitido o archivo inválido');
-      }
-
+      const file = validateProofFile(req.file);
       const { accessToken } = req.body as z.infer<typeof proofBodySchema>;
       const accessTokenHash = hashToken(accessToken);
 
-      const order = await prisma.order.findUnique({
-        where: { publicReference: req.params.publicReference },
-        include: {
-          customer: true,
-          campaign: { select: { title: true } },
-          items: true,
-          participations: {
-            where: { status: { in: ['RESERVED', 'CONFIRMED'] } },
-            orderBy: { number: 'asc' },
-            select: { number: true },
-          },
-          payments: { orderBy: { createdAt: 'desc' }, take: 1 },
-        },
+      const data = await attachProofToPendingOrder({
+        publicReference: req.params.publicReference,
+        file,
+        verifyAccess: (order) => order.accessTokenHash === accessTokenHash,
       });
 
-      if (!order || order.accessTokenHash !== accessTokenHash) {
-        throw new NotFoundError('Pedido no encontrado');
-      }
+      res.status(201).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
-      if (order.status !== 'PENDING_PAYMENT') {
-        throw new ConflictError('Este pedido ya no admite adjuntar comprobantes');
-      }
+publicPaymentsRouter.post(
+  '/orders/:publicReference/proof-by-customer',
+  upload.single('proof'),
+  validate({ params: proofParamsSchema, body: proofByCustomerBodySchema }),
+  async (req: Request<{ publicReference: string }>, res: Response, next: NextFunction) => {
+    try {
+      const file = validateProofFile(req.file);
+      const { identifier } = req.body as z.infer<typeof proofByCustomerBodySchema>;
 
-      if (order.expiresAt <= new Date()) {
-        throw new ConflictError('El tiempo para adjuntar el comprobante expiró');
-      }
-
-      const payment = order.payments[0];
-      if (!payment || payment.status !== 'PENDING') {
-        throw new ConflictError('El pago no está en estado pendiente');
-      }
-
-      const storageKey = r2KeyBuilders.paymentProof(payment.id, file.originalname);
-      await uploadObject({
-        key: storageKey,
-        body: file.buffer,
-        contentType: file.mimetype,
+      const data = await attachProofToPendingOrder({
+        publicReference: req.params.publicReference,
+        file,
+        verifyAccess: (order) => matchesCustomerIdentifier(order.customer, identifier),
       });
 
-      const updated = await prisma
-        .$transaction(async (tx) => {
-          await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${order.id} FOR UPDATE`;
-
-          const freshOrder = await tx.order.findUnique({
-            where: { id: order.id },
-            include: {
-              payments: { orderBy: { createdAt: 'desc' }, take: 1 },
-            },
-          });
-          const freshPayment = freshOrder?.payments[0];
-          if (
-            !freshOrder ||
-            freshOrder.status !== 'PENDING_PAYMENT' ||
-            freshOrder.expiresAt <= new Date() ||
-            !freshPayment ||
-            freshPayment.id !== payment.id ||
-            freshPayment.status !== 'PENDING'
-          ) {
-            throw new ConflictError('Este pedido ya no admite adjuntar comprobantes');
-          }
-
-          const proof = await tx.paymentProof.create({
-            data: {
-              paymentId: freshPayment.id,
-              storageKey,
-              mimeType: file.mimetype,
-              fileSize: file.size,
-            },
-          });
-
-          await tx.payment.update({
-            where: { id: freshPayment.id },
-            data: { status: 'UNDER_REVIEW' },
-          });
-
-          await tx.order.update({
-            where: { id: freshOrder.id },
-            data: { status: 'UNDER_REVIEW' },
-          });
-
-          // Protect fichas from automatic expiration while under manual review
-          await tx.participation.updateMany({
-            where: {
-              orderId: order.id,
-              status: 'RESERVED',
-            },
-            data: {
-              reservedUntil: null,
-            },
-          });
-
-          return proof;
-        })
-        .catch(async (err) => {
-          await deleteObject(storageKey).catch(() => undefined);
-          throw err;
-        });
-
-      await sendRichOrderEmail({
-        order,
-        type: 'PROOF_RECEIVED',
-        eventDate: new Date(),
-      }).catch(() => undefined);
-
-      res.status(201).json({
-        success: true,
-        data: {
-          message: 'Comprobante recibido. Estamos verificando tu pago.',
-          orderStatus: 'UNDER_REVIEW',
-          proofId: updated.id,
-        },
-      });
+      res.status(201).json({ success: true, data });
     } catch (error) {
       next(error);
     }
