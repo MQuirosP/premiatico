@@ -14,6 +14,10 @@ import {
   type CampaignExpenseCategory,
 } from '@/services/finance';
 
+function formatDeductionCRC(amount: number): string {
+  return amount > 0 ? `-${formatCRC(amount)}` : formatCRC(amount);
+}
+
 const CATEGORY_LABELS: Record<CampaignExpenseCategory, string> = {
   PRIZE: 'Premio',
   MARKETING: 'Publicidad / Marketing',
@@ -78,7 +82,7 @@ export default function AdminFinanzasPage() {
           <div className="rounded-2xl border bg-white p-4 shadow-sm">
             <p className="text-xs font-bold uppercase text-slate-400">Comisiones vendedores</p>
             <p className="mt-1 text-xl font-extrabold text-amber-700">
-              -{formatCRC(data.totals.sellerCommissions)}
+              {formatDeductionCRC(data.totals.sellerCommissions)}
             </p>
           </div>
           <div className="rounded-2xl border bg-white p-4 shadow-sm">
@@ -90,7 +94,7 @@ export default function AdminFinanzasPage() {
           <div className="rounded-2xl border bg-white p-4 shadow-sm">
             <p className="text-xs font-bold uppercase text-slate-400">Costos totales</p>
             <p className="mt-1 text-xl font-extrabold text-red-600">
-              -{formatCRC(data.totals.totalCosts)}
+              {formatDeductionCRC(data.totals.totalCosts)}
             </p>
           </div>
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 dark:border-emerald-800/60 dark:bg-emerald-950/40 p-4 shadow-sm">
