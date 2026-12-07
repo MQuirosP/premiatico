@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, Loader2, Plus, Sparkles, Ticket, Trash2, Wand2 } from 'lucide-react';
 import { useState } from 'react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { PassAiGeneratorPanel } from '@/components/admin/pass-ai-generator-panel';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { API_BASE_URL, ApiError, getAdminSessionToken } from '@/lib/api';
@@ -159,38 +160,37 @@ export default function AdminPassesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Pases y Fichas</h1>
-          <p className="text-sm text-slate-500">
-            Fondos y stickers digitales asignables a los combos de cada campaña.
-          </p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => {
-              setShowAiGenerator((v) => !v);
-              setShowForm(false);
-            }}
-            className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700 whitespace-nowrap"
-          >
-            <Wand2 className="h-4 w-4 shrink-0" />
-            Generar con IA
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setShowForm((v) => !v);
-              setShowAiGenerator(false);
-            }}
-            className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
-          >
-            <Plus className="h-4 w-4 shrink-0" />
-            Nueva plantilla
-          </button>
-        </div>
-      </div>
+      <AdminPageHeader
+        icon={Ticket}
+        title="Pases y Fichas"
+        subtitle="Pases y fondos digitales asignables a los combos de cada campaña."
+        actions={
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => {
+                setShowAiGenerator((v) => !v);
+                setShowForm(false);
+              }}
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700 whitespace-nowrap"
+            >
+              <Wand2 className="h-4 w-4 shrink-0" />
+              Generar con IA
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowForm((v) => !v);
+                setShowAiGenerator(false);
+              }}
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
+            >
+              <Plus className="h-4 w-4 shrink-0" />
+              Nueva plantilla
+            </button>
+          </div>
+        }
+      />
 
       {showAiGenerator ? (
         <PassAiGeneratorPanel

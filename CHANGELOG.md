@@ -2,6 +2,34 @@
 
 Todos los cambios notables de **Premiático** se documentan en este archivo.
 
+## [1.4.0] - 2026-12-07
+
+### Agregado
+
+- **Asistente Premiático (`SupportBotWidget`)**:
+  - Bot de consultas rápidas 100 % determinístico (costo \$0) montado fuera del footer en páginas públicas (oculto en `/checkout`, `/admin` y `/vendedor`).
+  - Detección automática de correo electrónico o teléfono CR de 8 dígitos para consultar fichas y estado de pedidos reales vía `POST /api/v1/orders/lookup`, con paginación de 4 en 4 y enlace directo `/pedido?q=...` que precarga la búsqueda.
+  - Nuevo endpoint público `GET /api/v1/support/info` (caché en memoria de 60 s) con datos SINPE, redes sociales y WhatsApp de soporte.
+  - Enlace híbrido a WhatsApp (`whatsapp://send` en escritorio con fallback automático a `https://wa.me/...` si la app no está instalada) y botón de copia rápida del número.
+- **Resiliencia y Gestión de Comprobantes SINPE**:
+  - Subida directa verificada por cliente desde `/pedido` sin `accessToken` (`POST /api/v1/payments/orders/:publicReference/proof-by-customer`) validando correo/teléfono coincidente mientras la reserva esté vigente.
+  - En `/admin/pedidos` (pestaña **Pendientes**): botón **Adjuntar** (`POST /api/v1/admin/payments/:id/proof`) para subir comprobantes enviados por WhatsApp y botón **Aprobar con nota** para confirmar pagos `PENDING` exigiendo referencia bancaria/nota obligatoria (`reviewNotes`).
+  - Modal de confirmación para **Rechazar** pagos en `/admin/pedidos`, evitando rechazos accidentales en un clic.
+- **Redes Sociales y Overlay de Espera (`CampaignWaitOverlay`)**:
+  - Campos opcionales `facebookUrl` e `instagramUrl` en `PaymentSettings` (migración `20261207211000_add_social_links_to_payment_settings`).
+  - Overlay con fondo difuminado (*"En breve la nueva campaña"*) en `/` cuando no hay campañas activas y en `/campana` cuando no hay fichas disponibles o la campaña cerró, con enlaces a Facebook, Instagram, WhatsApp, `/pedido` y acceso discreto `<Lock />` hacia `/admin`.
+  - Íconos de Facebook e Instagram en `SiteFooter` cuando están configurados.
+
+### Cambiado
+
+- **Rediseño por categorías en `/admin/configuracion`**: Reorganizado en 5 pestañas (`Apariencia`, `Pagos SINPE`, `Redes y Soporte`, `Catálogo` y `Seguridad y Equipo`), con vista previa dual (**Checkout Web** | **QR / Vendedor**) y modo lectura automático para roles distintos a `SUPER_ADMIN`.
+- **Alineación de datos SINPE en flujo de Vendedor**: `SellerSinpeQrCard` y `PendingSinpeOrderCard` ahora muestran banco (`receiverBank`), instrucciones y nota de detalle (`detailNotice`).
+- **Estandarización de encabezados en `/admin`**: Nuevo componente compartido `AdminPageHeader` con ícono consistente en todas las pantallas del panel (corrigiendo además *"stickers digitales"* → *"pases digitales"* en `/admin/pases`).
+
+### Corregido
+
+- **Verificación de sesión en `AdminLayout`**: Se reemplazó `<AdminShellSkeleton />` por un verificador neutro (*"Verificando sesión..."*) para no mostrar la silueta del panel antes de redirigir a `/admin/login`.
+
 ## [1.3.0] - 2026-12-03
 
 ### Agregado

@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
@@ -250,18 +251,12 @@ export default function AdminVendedoresPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-            <UserCheck className="h-6 w-6 text-blue-600" />
-            Vendedores, Comisiones y Caja
-          </h1>
-          <p className="text-sm text-slate-500">
-            Control de ventas por vendedor, esquemas de comisión, fondo de caja, cobros y giros.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
+      <AdminPageHeader
+        icon={UserCheck}
+        title="Vendedores, Comisiones y Caja"
+        subtitle="Control de ventas por vendedor, esquemas de comisión, fondo de caja, cobros y giros."
+        actions={
+          <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('reports')}
@@ -299,7 +294,8 @@ export default function AdminVendedoresPage() {
             Esquema de Comisiones
           </button>
         </div>
-      </div>
+        }
+      />
 
       {feedback ? (
         <div

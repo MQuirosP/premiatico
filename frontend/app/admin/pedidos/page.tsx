@@ -1,8 +1,9 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Eye, Loader2, Search, Upload, X, XCircle } from 'lucide-react';
+import { Check, Eye, Loader2, Receipt, Search, Upload, X, XCircle } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { ProofReviewModal } from '@/components/admin/proof-review-modal';
 import { FichasModal, type FichasModalEntry } from '@/components/fichas-modal';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
@@ -398,12 +399,11 @@ export default function AdminPedidosPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Pedidos y revisión SINPE</h1>
-        <p className="text-sm text-slate-500">
-          Verificá comprobantes bancarios antes de confirmar las fichas del cliente.
-        </p>
-      </div>
+      <AdminPageHeader
+        icon={Receipt}
+        title="Pedidos y revisión SINPE"
+        subtitle="Verificá comprobantes bancarios antes de confirmar las fichas del cliente."
+      />
 
       {errorMsg ? (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

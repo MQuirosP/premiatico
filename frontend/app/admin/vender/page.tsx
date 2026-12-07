@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { NumberPicker } from '@/components/number-picker';
 import { SellerSinpeQrCard } from '@/components/seller/seller-sinpe-qr-card';
 import { ApiError } from '@/lib/api';
@@ -235,18 +236,11 @@ export default function SellerPosPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-            <ShoppingBag className="h-6 w-6 text-blue-600" />
-            Punto de Venta
-          </h1>
-          <p className="text-sm text-slate-500">
-            Emití pases en efectivo o generá un QR SINPE Móvil para que el cliente pague desde su
-            banco.
-          </p>
-        </div>
-      </div>
+      <AdminPageHeader
+        icon={ShoppingBag}
+        title="Punto de Venta"
+        subtitle="Emití pases en efectivo o generá un QR SINPE Móvil para que el cliente pague desde su banco."
+      />
 
       {isLoading ? (
         <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500">

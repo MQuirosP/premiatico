@@ -1,8 +1,9 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { apiRequest } from '@/lib/api';
 
@@ -36,12 +37,11 @@ export default function AdminAuditoriaPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Auditoría</h1>
-        <p className="text-sm text-slate-500">
-          Registro de acciones críticas ejecutadas en el panel administrativo.
-        </p>
-      </div>
+      <AdminPageHeader
+        icon={ShieldAlert}
+        title="Auditoría"
+        subtitle="Registro de acciones críticas ejecutadas en el panel administrativo."
+      />
 
       <div className="rounded-xl border bg-white shadow-sm overflow-hidden">
         {isLoading ? (

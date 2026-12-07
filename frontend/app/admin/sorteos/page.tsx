@@ -5,6 +5,7 @@ import { ArrowRight, Settings, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { PrizeEvaluationCard } from '@/components/admin/prize-evaluation-card';
 import { SingleWinnerEvaluationCard } from '@/components/admin/single-winner-evaluation-card';
 import { WinnerDeliveryPanel } from '@/components/admin/winner-delivery-panel';
@@ -78,19 +79,28 @@ function AdminDrawsCenterInner() {
 
   if (!campaigns || campaigns.length === 0) {
     return (
-      <div className="rounded-2xl border bg-white p-6 text-center space-y-2">
-        <Trophy className="mx-auto h-8 w-8 text-amber-500" />
-        <h1 className="text-lg font-bold text-slate-900">Centro de Sorteos</h1>
-        <p className="text-sm text-slate-500">
-          Todavía no hay campañas creadas. Creá una campaña primero para gestionar sus sorteos.
-        </p>
-        <Link
-          href="/admin/campanas"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-        >
-          Ir a Campañas
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
+      <div className="space-y-6">
+        <AdminPageHeader
+          icon={Trophy}
+          iconClassName="text-amber-500"
+          title="Centro de Sorteos"
+          subtitle="Auditá participantes elegibles, ejecutá sorteos en vivo y gestioná ganadores."
+        />
+
+        <div className="rounded-2xl border bg-white p-6 text-center space-y-2">
+          <Trophy className="mx-auto h-8 w-8 text-amber-500" />
+          <h2 className="text-lg font-bold text-slate-900">No hay campañas creadas todavía</h2>
+          <p className="text-sm text-slate-500">
+            Creá una campaña primero para gestionar sus sorteos.
+          </p>
+          <Link
+            href="/admin/campanas"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+          >
+            Ir a Campañas
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
     );
   }

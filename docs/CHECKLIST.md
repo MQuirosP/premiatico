@@ -58,3 +58,6 @@
 - [x] Operación independiente de vendedores (`SELLER`), POS efectivo/SINPE QR, esquema de comisiones, cuenta corriente/caja con reversos manuales y reportes por vendedor.
 - [x] Panel financiero Costo / Ganancia / Sorteo (`CampaignExpense`), edición de clientes con auditoría y paginación por cursor (20 en 20) en tablas de alto volumen.
 - [x] Selección manual e híbrida de números (2–5 dígitos) con interruptor por campaña, Input Search y selector tipo Time.
+- [x] Asistente Premiático determinístico (`SupportBotWidget`) + endpoint público `/api/v1/support/info` + enlace híbrido WhatsApp.
+- [x] Recuperación de comprobantes SINPE en `/pedido` y gestión de pagos pendientes (adjuntar archivo o aprobar con nota + modal de rechazo) en `/admin/pedidos`.
+- [x] Perfiles de Facebook/Instagram en Configuración, `CampaignWaitOverlay` y rediseño por 5 categorías en `/admin/configuracion` + encabezados estandarizados (`AdminPageHeader`).

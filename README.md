@@ -14,11 +14,14 @@ Plataforma digital para gestionar campañas promocionales con premios en Costa R
 
 - **Portal público**:
   - Catálogo de campañas activas con imagen de portada, barra de progreso (sin exponer disponibilidad interna) y cuenta regresiva en vivo hacia la fecha de sorteo (`drawAt`) o cierre.
-  - Selección de combos de pases digitales, reserva temporal con regeneración de números, checkout SINPE Móvil con carga de comprobante y consulta agrupada de pedidos/chances por correo o teléfono (`/pedido`).
+  - Overlay de espera (*"En breve la nueva campaña"*) con acceso a Facebook, Instagram, WhatsApp, consulta de fichas y acceso discreto a `/admin`.
+  - Selección de combos de pases digitales, reserva temporal con regeneración de números, checkout SINPE Móvil con carga de comprobante y consulta agrupada de pedidos/fichas por correo o teléfono (`/pedido`, incluyendo subida directa de comprobantes pendientes).
+  - **Asistente Premiático**: widget flotante 100 % determinístico para consultas rápidas de fichas, pedidos, campañas activas, instrucciones SINPE y enlace híbrido a WhatsApp.
 - **Panel administrativo (`/admin`)**:
   - Campañas: creación con portada y fecha/referencia de sorteo, autorización legal, combos con pases digitales vinculados, gestión de múltiples premios/sorteos individuales (`CampaignPrize`) con evaluación por número, sorteo aleatorio, bloqueo previo a `drawAt`, reversión y notificación a ganadores (correo, WhatsApp y Web Share).
   - Pases digitales: carga directa de archivos (JPG, PNG, WEBP, PDF), vista previa firmada, prueba de estampado vectorial y eliminación/desactivación segura.
-  - Pedidos y pagos SINPE: filtros por estado, visor modal de comprobante, aprobación/rechazo con confirmación o liberación atómica de chances y envío automático de correos **Compra recibida** / **Pago confirmado** con pases y chances estampados vía `sharp` + SVG vectorial.
+  - Pedidos y pagos SINPE: filtros por estado, visor modal de comprobante, modal de confirmación para rechazos, adjunto de comprobante o aprobación directa con nota en órdenes pendientes, y envío automático de correos **Compra recibida** / **Pago confirmado** con pases y fichas estampados vía `sharp` + SVG vectorial.
+  - Configuración por categorías (`/admin/configuracion`): Apariencia, Pagos SINPE (con vista previa Checkout Web y QR Vendedor), Redes y Soporte (Facebook e Instagram), Catálogo y Seguridad/Equipo.
   - Auditoría: historial de acciones con paginación por cursor.
   - Vendedores, Caja y Finanzas: terminal POS (`/admin/vender`) con cobro en efectivo o QR SINPE Móvil, esquema de comisiones por vendedor/campaña, cuenta corriente (cobros, giros, fondo de caja y reversos), reportes por vendedor y panel Costo / Ganancia / Sorteo (`/admin/finanzas`).
   - Selección manual de fichas: interruptor por campaña (`allowManualSelection`) con selector tipo Time + búsqueda por últimos 2 dígitos tanto en web pública como en POS.

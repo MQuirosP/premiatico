@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { ClipboardList } from 'lucide-react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { formatCRC } from '@/lib/utils';
@@ -33,15 +34,11 @@ export default function MisVentasPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-          <ClipboardList className="h-6 w-6 text-blue-600" />
-          Mis Ventas
-        </h1>
-        <p className="text-sm text-slate-500">
-          Historial de pases emitidos en efectivo y por QR SINPE Móvil.
-        </p>
-      </div>
+      <AdminPageHeader
+        icon={ClipboardList}
+        title="Mis Ventas"
+        subtitle="Historial de pases emitidos en efectivo y por QR SINPE Móvil."
+      />
 
       {isLoading ? (
         <TableSkeleton rows={5} />

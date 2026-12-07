@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
@@ -60,16 +61,11 @@ export default function AdminFinanzasPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-          <TrendingUp className="h-6 w-6 text-blue-600" />
-          Panel Financiero: Costo / Ganancia / Sorteo
-        </h1>
-        <p className="text-sm text-slate-500">
-          Rentabilidad por campaña considerando ventas web, ventas por vendedores, comisiones y
-          costos del sorteo.
-        </p>
-      </div>
+      <AdminPageHeader
+        icon={TrendingUp}
+        title="Panel Financiero: Costo / Ganancia / Sorteo"
+        subtitle="Rentabilidad por campaña considerando ventas web, ventas por vendedores, comisiones y costos del sorteo."
+      />
 
       {data ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

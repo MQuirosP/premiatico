@@ -13,6 +13,7 @@ import {
   Moon,
   Palette,
   Save,
+  Settings,
   Share2,
   ShieldCheck,
   Smartphone,
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { AdminUsersPanel } from '@/components/admin/admin-users-panel';
 import { CategoryCatalogPanel } from '@/components/admin/category-catalog-panel';
 import { ChangePasswordCard } from '@/components/admin/change-password-card';
@@ -178,12 +180,11 @@ function ConfiguracionContent() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-slate-900">Configuración</h1>
-        <p className="text-sm text-slate-500">
-          Administrá la apariencia, pagos SINPE, redes sociales, catálogo de campañas, seguridad y equipo.
-        </p>
-      </div>
+      <AdminPageHeader
+        icon={Settings}
+        title="Configuración"
+        subtitle="Administrá la apariencia, pagos SINPE, redes sociales, catálogo de campañas, seguridad y equipo."
+      />
 
       {/* Category tabs */}
       <nav

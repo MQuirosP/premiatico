@@ -1,8 +1,9 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CheckCircle2, Eye, Loader2, Pencil, Search, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, Loader2, Pencil, Search, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { FichasModal, type FichasModalEntry } from '@/components/fichas-modal';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
@@ -117,23 +118,23 @@ export default function AdminClientesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Clientes</h1>
-          <p className="text-sm text-slate-500">Listado de compradores registrados en Premiático.</p>
-        </div>
-
-        <div className="relative w-full sm:w-72">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar nombre, correo o teléfono..."
-            className="w-full rounded-xl border bg-white pl-9 pr-3 py-2 text-sm"
-          />
-        </div>
-      </div>
+      <AdminPageHeader
+        icon={Users}
+        title="Clientes"
+        subtitle="Listado de compradores registrados en Premiático."
+        actions={
+          <div className="relative w-full sm:w-72">
+            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Buscar nombre, correo o teléfono..."
+              className="w-full rounded-xl border bg-white pl-9 pr-3 py-2 text-sm"
+            />
+          </div>
+        }
+      />
 
       {feedback ? (
         <div

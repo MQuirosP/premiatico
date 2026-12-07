@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Wallet } from 'lucide-react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { formatCRC } from '@/lib/utils';
@@ -55,16 +56,11 @@ export default function MiCajaPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-          <Wallet className="h-6 w-6 text-blue-600" />
-          Mi Caja y Comisiones
-        </h1>
-        <p className="text-sm text-slate-500">
-          Comisión base:{' '}
-          <strong>{(data.seller.defaultCommissionBps / 100).toFixed(2)}%</strong>
-        </p>
-      </div>
+      <AdminPageHeader
+        icon={Wallet}
+        title="Mi Caja y Comisiones"
+        subtitle={`Comisión base: ${(data.seller.defaultCommissionBps / 100).toFixed(2)}%`}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border bg-white p-4 shadow-sm">

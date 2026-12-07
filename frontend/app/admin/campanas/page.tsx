@@ -18,6 +18,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { CampaignCombosPanel } from '@/components/admin/campaign-combos-panel';
 import { CampaignWizard } from '@/components/admin/campaign-wizard';
 import { SpotlightTour, type SpotlightStep } from '@/components/admin/spotlight-tour';
@@ -323,34 +324,33 @@ export default function AdminCampaignsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Campañas</h1>
-          <p className="text-sm text-slate-500">
-            Administrá campañas promocionales, autorización legal y publicación.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            data-tour="tour-help-btn"
-            onClick={() => setTourOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition whitespace-nowrap"
-          >
-            <HelpCircle className="h-4 w-4 text-blue-600 shrink-0" />
-            Ver guía
-          </button>
-          <button
-            type="button"
-            data-tour="new-campaign-btn"
-            onClick={() => setShowForm((v) => !v)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 active:scale-95 transition whitespace-nowrap"
-          >
-            <Plus className="h-4 w-4 shrink-0" />
-            Nueva campaña
-          </button>
-        </div>
-      </div>
+      <AdminPageHeader
+        icon={Megaphone}
+        title="Campañas"
+        subtitle="Administrá campañas promocionales, autorización legal y publicación."
+        actions={
+          <>
+            <button
+              type="button"
+              data-tour="tour-help-btn"
+              onClick={() => setTourOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition whitespace-nowrap"
+            >
+              <HelpCircle className="h-4 w-4 text-blue-600 shrink-0" />
+              Ver guía
+            </button>
+            <button
+              type="button"
+              data-tour="new-campaign-btn"
+              onClick={() => setShowForm((v) => !v)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 active:scale-95 transition whitespace-nowrap"
+            >
+              <Plus className="h-4 w-4 shrink-0" />
+              Nueva campaña
+            </button>
+          </>
+        }
+      />
 
       {actionError ? (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

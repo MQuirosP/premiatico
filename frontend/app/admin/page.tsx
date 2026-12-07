@@ -6,6 +6,7 @@ import {
   Banknote,
   Clock,
   HelpCircle,
+  LayoutDashboard,
   Megaphone,
   Plus,
   Receipt,
@@ -15,6 +16,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import Link from 'next/link';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { DashboardSkeleton } from '@/components/ui/skeleton';
 import { apiRequest } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
@@ -156,12 +158,11 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Panel Administrativo</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Resumen operativo en tiempo real de campañas activas, pedidos del día, pagos SINPE y fichas en juego.
-        </p>
-      </div>
+      <AdminPageHeader
+        icon={LayoutDashboard}
+        title="Panel Administrativo"
+        subtitle="Resumen operativo en tiempo real de campañas activas, pedidos del día, pagos SINPE y fichas en juego."
+      />
 
       {showCampaignTourBanner ? (
         <div className="flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/80 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-blue-900/60 dark:bg-blue-950/30">
