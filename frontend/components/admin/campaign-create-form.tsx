@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { CampaignImagesCarouselEditor } from '@/components/admin/campaign-images-carousel';
 import { CampaignThemePicker } from '@/components/admin/campaign-theme-picker';
+import { PremiumDateTimePicker } from '@/components/ui/premium-date-time-picker';
 import type { CampaignThemeColor } from '@/lib/campaign-themes';
 import {
   CAMPAIGN_DRAW_MODE,
@@ -204,22 +205,20 @@ export function CampaignCreateForm({
             <label className="block text-xs font-semibold text-slate-600 mb-1">
               Cierre de ventas (opcional, usa fecha del sorteo si se omite)
             </label>
-            <input
-              type="datetime-local"
+            <PremiumDateTimePicker
+              label="Cierre de ventas"
               value={endAt}
-              onChange={(e) => setEndAt(e.target.value)}
-              className="w-full rounded-lg border px-3 py-2 text-sm"
+              onChange={setEndAt}
             />
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">
               Fecha y hora del sorteo
             </label>
-            <input
-              type="datetime-local"
+            <PremiumDateTimePicker
+              label="Fecha y hora del sorteo"
               value={drawAt}
-              onChange={(e) => setDrawAt(e.target.value)}
-              className="w-full rounded-lg border px-3 py-2 text-sm"
+              onChange={setDrawAt}
             />
           </div>
           <div className="sm:col-span-2">

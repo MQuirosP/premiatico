@@ -16,6 +16,7 @@ import { CampaignDetailCombosPanel } from '@/components/admin/campaign-detail-co
 import { CampaignImagesCarouselEditor } from '@/components/admin/campaign-images-carousel';
 import { CampaignPrizesBuilder } from '@/components/admin/campaign-prizes-builder';
 import { CampaignThemePicker } from '@/components/admin/campaign-theme-picker';
+import { PremiumDateTimePicker } from '@/components/ui/premium-date-time-picker';
 import { ApiError } from '@/lib/api';
 import type { CampaignThemeColor } from '@/lib/campaign-themes';
 import {
@@ -545,27 +546,23 @@ export function CampaignWizard({
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Cierre de ventas
               </label>
-              <div className="relative">
-                <input
-                  type="datetime-local"
-                  disabled={isReadOnly}
-                  value={endAt}
-                  onChange={(e) => setEndAt(e.target.value)}
-                  className="w-full rounded-lg border px-3 py-2 text-sm disabled:opacity-60"
-                />
-              </div>
+              <PremiumDateTimePicker
+                label="Cierre de ventas"
+                disabled={isReadOnly}
+                value={endAt}
+                onChange={setEndAt}
+              />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Fecha y hora del sorteo principal
               </label>
-              <input
-                type="datetime-local"
+              <PremiumDateTimePicker
+                label="Sorteo principal"
                 disabled={isReadOnly}
                 value={drawAt}
-                onChange={(e) => setDrawAt(e.target.value)}
-                className="w-full rounded-lg border px-3 py-2 text-sm disabled:opacity-60"
+                onChange={setDrawAt}
               />
             </div>
 

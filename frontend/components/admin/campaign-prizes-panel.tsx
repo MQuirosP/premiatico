@@ -18,6 +18,11 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import {
+  PremiumDatePicker,
+  PremiumDateTimePicker,
+  PremiumTimePicker,
+} from '@/components/ui/premium-date-time-picker';
 import { ApiError } from '@/lib/api';
 import {
   CAMPAIGN_DRAW_MODE,
@@ -522,11 +527,10 @@ export function CampaignPrizesPanel({
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Fecha / hora del sorteo
                   </label>
-                  <input
-                    type="datetime-local"
+                  <PremiumDateTimePicker
+                    label="Fecha / hora del sorteo"
                     value={drawAt}
-                    onChange={(e) => setDrawAt(e.target.value)}
-                    className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                    onChange={setDrawAt}
                   />
                 </div>
                 <div>
@@ -549,36 +553,33 @@ export function CampaignPrizesPanel({
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Fecha inicio
                   </label>
-                  <input
+                  <PremiumDatePicker
                     required
-                    type="date"
+                    label="Fecha inicio"
                     value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                    onChange={setStartDate}
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Fecha fin
                   </label>
-                  <input
+                  <PremiumDatePicker
                     required
-                    type="date"
+                    label="Fecha fin"
                     value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                    onChange={setEndDate}
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Hora del sorteo (CR)
                   </label>
-                  <input
+                  <PremiumTimePicker
                     required
-                    type="time"
+                    label="Hora del sorteo (CR)"
                     value={drawTime}
-                    onChange={(e) => setDrawTime(e.target.value)}
-                    className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                    onChange={setDrawTime}
                   />
                 </div>
               </>
@@ -684,22 +685,20 @@ export function CampaignPrizesPanel({
                     <label className="block text-xs font-semibold text-slate-600 mb-1">
                       Compras confirmadas desde (opcional)
                     </label>
-                    <input
-                      type="datetime-local"
+                    <PremiumDateTimePicker
+                      label="Compras confirmadas desde"
                       value={purchaseFrom}
-                      onChange={(e) => setPurchaseFrom(e.target.value)}
-                      className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                      onChange={setPurchaseFrom}
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">
                       Compras confirmadas hasta (opcional)
                     </label>
-                    <input
-                      type="datetime-local"
+                    <PremiumDateTimePicker
+                      label="Compras confirmadas hasta"
                       value={purchaseUntil}
-                      onChange={(e) => setPurchaseUntil(e.target.value)}
-                      className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                      onChange={setPurchaseUntil}
                     />
                   </div>
                   <div>

@@ -16,6 +16,7 @@ import {
 import { useEffect, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
+import { PremiumDatePicker } from '@/components/ui/premium-date-time-picker';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
@@ -361,22 +362,20 @@ export default function AdminVendedoresPage() {
               <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
                 Desde
               </label>
-              <input
-                type="date"
+              <PremiumDatePicker
+                label="Fecha inicial"
                 value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                className="w-full rounded-lg border px-3 py-2 text-sm"
+                onChange={setFromDate}
               />
             </div>
             <div>
               <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
                 Hasta
               </label>
-              <input
-                type="date"
+              <PremiumDatePicker
+                label="Fecha final"
                 value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                className="w-full rounded-lg border px-3 py-2 text-sm"
+                onChange={setToDate}
               />
             </div>
           </div>
