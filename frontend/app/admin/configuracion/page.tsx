@@ -103,6 +103,7 @@ function ConfiguracionContent() {
   const [instagramUrl, setInstagramUrl] = useState('');
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [previewMode, setPreviewMode] = useState<'web' | 'seller'>('web');
 
   const { data: meData } = useQuery({
     queryKey: ['admin-me'],
@@ -394,46 +395,141 @@ function ConfiguracionContent() {
 
             {/* Live Checkout Preview */}
             <section className="rounded-2xl border bg-white p-6 shadow-sm space-y-4">
-              <div className="space-y-0.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
-                  Vista previa en checkout
-                </p>
-                <h2 className="text-base font-bold text-slate-900">Así lo verá el comprador</h2>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="space-y-0.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
+                    Vista previa en vivo
+                  </p>
+                  <h2 className="text-base font-bold text-slate-900">Así lo verá el comprador</h2>
+                </div>
+                <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('web')}
+                    className={`rounded-lg px-2.5 py-1 transition ${
+                      previewMode === 'web'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-500 hover:text-slate-700'
+                    }`}
+                  >
+                    Checkout Web
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('seller')}
+                    className={`rounded-lg px-2.5 py-1 transition ${
+                      previewMode === 'seller'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-500 hover:text-slate-700'
+                    }`}
+                  >
+                    QR / Vendedor
+                  </button>
+                </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Titular de la cuenta
-                    </p>
-                    <p className="text-sm font-bold text-slate-900">
-                      {sinpeHolderName || 'Nombre del titular'}
-                    </p>
-                    {sinpeBankName ? (
-                      <p className="text-xs text-slate-500">{sinpeBankName}</p>
-                    ) : null}
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      SINPE Móvil receptor
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-base font-extrabold text-slate-900">
-                        {formatSinpePhone(sinpePhone)}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded border bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                        <Copy className="h-3 w-3" />
-                        Copiar
-                      </span>
+              {previewMode === 'web' ? (
+                <>
+                  <p className="text-xs text-slate-600">
+                    {sinpeInstructions || 'Instrucciones de pago...'}
+                  </p>
+
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Titular de la cuenta
+                        </p>
+                        <p className="text-sm font-bold text-slate-900">
+                          {sinpeHolderName || 'Nombre del titular'}
+                        </p>
+                        {sinpeBankName ? (
+                          <p className="text-xs text-slate-500">{sinpeBankName}</p>
+                        ) : null}
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          SINPE Móvil receptor
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-base font-extrabold text-slate-900">
+                            {formatSinpePhone(sinpePhone)}
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded border bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                            <Copy className="h-3 w-3" />
+                            Copiar
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-2.5 border-t border-slate-200 pt-3 sm:grid-cols-2">
+                      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2">
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase text-slate-400">
+                            Monto exacto
+                          </p>
+                          <p className="text-sm font-extrabold text-slate-900">₡4 000</p>
+                        </div>
+                        <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                          <Copy className="h-2.5 w-2.5" />
+                          Copiar
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2">
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase text-slate-400">
+                            Detalle / Referencia
+                          </p>
+                          <p className="font-mono text-xs font-extrabold text-blue-700">
+                            PRM-A1B2C3D4
+                          </p>
+                        </div>
+                        <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                          <Copy className="h-2.5 w-2.5" />
+                          Copiar
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-
-                <p className="text-xs text-slate-600 border-t border-slate-200 pt-2.5">
-                  {sinpeInstructions || 'Instrucciones de pago...'}
-                </p>
-              </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-slate-600">
+                    {sinpeInstructions || 'Instrucciones de pago...'}
+                  </p>
+                  <div className="grid gap-2.5 sm:grid-cols-3">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                      <p className="text-[10px] font-bold uppercase text-slate-400">
+                        Teléfono destino
+                      </p>
+                      <p className="font-mono text-sm font-extrabold text-slate-900">
+                        {formatSinpePhone(sinpePhone)}
+                      </p>
+                      <p className="text-[10px] text-slate-500 truncate">
+                        {sinpeHolderName || 'Titular'}
+                      </p>
+                      {sinpeBankName ? (
+                        <p className="text-[10px] text-slate-400 truncate">{sinpeBankName}</p>
+                      ) : null}
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                      <p className="text-[10px] font-bold uppercase text-slate-400">
+                        Monto exacto
+                      </p>
+                      <p className="text-sm font-extrabold text-slate-900">₡4 000</p>
+                    </div>
+                    <div className="rounded-xl border border-blue-200 bg-blue-50/50 px-3 py-2.5">
+                      <p className="text-[10px] font-bold uppercase text-blue-600">
+                        Documento del pase
+                      </p>
+                      <p className="font-mono text-xs font-extrabold text-blue-700">
+                        PRM-A1B2C3D4
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />

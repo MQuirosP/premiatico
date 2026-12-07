@@ -2,6 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query';
 import {
+  AlertCircle,
   Camera,
   Check,
   CheckCircle2,
@@ -138,6 +139,9 @@ export function SellerSinpeQrCard({ order, onReset }: SellerSinpeQrCardProps) {
                   {formatSinpePhone(sinpe.receiverPhone)}
                 </p>
                 <p className="text-[11px] text-slate-500 truncate">{sinpe.receiverHolder}</p>
+                {sinpe.receiverBank ? (
+                  <p className="text-[11px] text-slate-400 truncate">{sinpe.receiverBank}</p>
+                ) : null}
               </div>
               <button
                 type="button"
@@ -210,6 +214,16 @@ export function SellerSinpeQrCard({ order, onReset }: SellerSinpeQrCardProps) {
               </button>
             </div>
           </div>
+
+          {sinpe.detailNotice ? (
+            <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+              <p>
+                <strong>Importante:</strong> {sinpe.detailNotice} Usá el código{' '}
+                <strong className="font-mono">{order.publicReference}</strong>.
+              </p>
+            </div>
+          ) : null}
 
           <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2">
             <p className="text-xs font-bold text-slate-700">

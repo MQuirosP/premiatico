@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  AlertCircle,
   Check,
   CheckCircle2,
   Copy,
@@ -94,8 +95,8 @@ export function PendingSinpeOrderCard({ order, accessToken }: PendingSinpeOrderC
       </div>
 
       <p className="text-xs sm:text-sm text-slate-600">
-        Copiá cada dato para realizar la transferencia desde tu app bancaria y luego enviá o subí tu
-        comprobante.
+        {sinpe.instructions ||
+          'Copiá cada dato para realizar la transferencia desde tu app bancaria y luego enviá o subí tu comprobante.'}
       </p>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -106,6 +107,9 @@ export function PendingSinpeOrderCard({ order, accessToken }: PendingSinpeOrderC
               {formatSinpePhone(sinpe.receiverPhone)}
             </p>
             <p className="text-[11px] text-slate-500 truncate">{sinpe.receiverHolder}</p>
+            {sinpe.receiverBank ? (
+              <p className="text-[11px] text-slate-400 truncate">{sinpe.receiverBank}</p>
+            ) : null}
           </div>
           <button
             type="button"
@@ -178,6 +182,16 @@ export function PendingSinpeOrderCard({ order, accessToken }: PendingSinpeOrderC
           </button>
         </div>
       </div>
+
+      {sinpe.detailNotice ? (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+          <p>
+            <strong>Importante:</strong> {sinpe.detailNotice} Usá el código{' '}
+            <strong className="font-mono">{order.publicReference}</strong>.
+          </p>
+        </div>
+      ) : null}
 
       {uploadedOk ? (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
