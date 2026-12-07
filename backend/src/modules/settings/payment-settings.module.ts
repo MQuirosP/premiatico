@@ -81,6 +81,41 @@ export async function getPaymentSettings(): Promise<
   };
 }
 
+export interface PublicSupportInfo extends SinpeReceiverConfig {
+  supportWhatsapp: string;
+}
+
+const SUPPORT_CACHE_TTL_MS = 60_000;
+let supportCache: { data: PublicSupportInfo; expiresAt: number } | null = null;
+
+export function clearPublicSupportCache(): void {
+  supportCache = null;
+}
+
+export async function getPublicSupportInfo(): Promise<PublicSupportInfo> {
+  const now = Date.now();
+  if (supportCache && supportCache.expiresAt > now) {
+    return supportCache.data;
+  }
+
+  const settings = await getPaymentSettings();
+  const data: PublicSupportInfo = {
+    sinpePhone: settings.sinpePhone,
+    sinpeHolderName: settings.sinpeHolderName,
+    sinpeBankName: settings.sinpeBankName,
+    sinpeInstructions: settings.sinpeInstructions,
+    sinpeDetailNotice: settings.sinpeDetailNotice,
+    supportWhatsapp: settings.sinpePhone,
+  };
+
+  supportCache = {
+    data,
+    expiresAt: now + SUPPORT_CACHE_TTL_MS,
+  };
+
+  return data;
+}
+
 export async function updatePaymentSettings(
   input: z.infer<typeof updatePaymentSettingsSchema>,
   actorId: string,
@@ -131,6 +166,8 @@ export async function updatePaymentSettings(
     },
   });
 
+  clearPublicSupportCache();
+
   return {
     sinpePhone: saved.sinpePhone,
     sinpeHolderName: saved.sinpeHolderName,
@@ -140,6 +177,20 @@ export async function updatePaymentSettings(
     updatedAt: saved.updatedAt,
   };
 }
+
+export const publicSupportRouter = Router();
+
+publicSupportRouter.get(
+  '/info',
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const support = await getPublicSupportInfo();
+      res.status(200).json({ success: true, data: { support } });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 export const adminPaymentSettingsRouter = Router();
 adminPaymentSettingsRouter.use(requireAdminAuth);

@@ -18,7 +18,10 @@ import { publicPaymentsRouter } from '../modules/payments/payments.module.js';
 import { adminPrizesRouter } from '../modules/prizes/prizes.module.js';
 import { publicReservationsRouter } from '../modules/reservations/reservations.module.js';
 import { adminSellersRouter, sellerPortalRouter } from '../modules/sellers/sellers.routes.js';
-import { adminPaymentSettingsRouter } from '../modules/settings/payment-settings.module.js';
+import {
+  adminPaymentSettingsRouter,
+  publicSupportRouter,
+} from '../modules/settings/payment-settings.module.js';
 import { adminStorageRouter } from '../modules/storage/storage.routes.js';
 import { adminUsersRouter } from '../modules/admin-users/admin-users.module.js';
 import { adminWinnersRouter } from '../modules/winners/winners.module.js';
@@ -53,6 +56,11 @@ apiRouter.use(
   '/payments',
   rateLimit({ keyPrefix: 'payments', windowSeconds: 60, maxRequests: 15 }),
   publicPaymentsRouter,
+);
+apiRouter.use(
+  '/support',
+  rateLimit({ keyPrefix: 'support', windowSeconds: 60, maxRequests: 60 }),
+  publicSupportRouter,
 );
 
 // Partner B2B endpoints (server-to-server)

@@ -315,9 +315,19 @@ function OrderLookupContent() {
   const searchParams = useSearchParams();
   const initialRef = searchParams.get('ref') ?? '';
   const initialToken = searchParams.get('token') ?? '';
+  const initialQuery = searchParams.get('q')?.trim() ?? '';
 
-  const [identifierInput, setIdentifierInput] = useState('');
-  const [customerQuery, setCustomerQuery] = useState<string | null>(null);
+  const [identifierInput, setIdentifierInput] = useState(initialQuery);
+  const [customerQuery, setCustomerQuery] = useState<string | null>(
+    initialQuery ? initialQuery : null,
+  );
+
+  useEffect(() => {
+    if (initialQuery) {
+      setIdentifierInput(initialQuery);
+      setCustomerQuery(initialQuery);
+    }
+  }, [initialQuery]);
 
   const directQuery = useQuery({
     queryKey: ['public-order', initialRef, initialToken],
