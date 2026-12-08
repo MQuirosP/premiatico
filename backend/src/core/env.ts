@@ -32,6 +32,10 @@ const envSchema = z.object({
 
   // Google Gemini API (diseño temático de pases/fichas)
   GEMINI_API_KEY: z.string().optional(),
+
+  // PostgreSQL Pool tuning (Neon pooler)
+  DB_POOL_MAX: z.coerce.number().int().min(5).max(100).default(25),
+  DB_POOL_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30_000).default(10_000),
 });
 
 const parsed = envSchema.safeParse(process.env);

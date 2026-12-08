@@ -12,6 +12,7 @@ import {
 import { ConflictError, NotFoundError, ValidationError } from '../../core/errors.js';
 import { sliceCursorPage } from '../../core/pagination.js';
 import { prisma } from '../../core/prisma.js';
+import { deleteRedisCacheByPrefix, getOrSetRedisJson } from '../../core/redis.js';
 import { recordAuditLog } from '../audit/audit.service.js';
 import { resolveCampaignCategory } from '../categories/categories.module.js';
 import { getCampaignNumberDigits } from '../fichas/fichas.service.js';
@@ -152,51 +153,201 @@ export async function getCampaignProgress(campaignId: string, totalFichas: numbe
   };
 }
 
+const PUBLIC_CAMPAIGNS_CACHE_PREFIX = 'campaigns:public:';
+const PUBLIC_CAMPAIGNS_CACHE_TTL_SECONDS = 15;
+
+export async function invalidatePublicCampaignCache(): Promise<void> {
+  await deleteRedisCacheByPrefix(PUBLIC_CAMPAIGNS_CACHE_PREFIX);
+}
+
 export async function listPublicCampaigns() {
-  const now = new Date();
-  const campaigns = await prisma.campaign.findMany({
-    where: {
-      status: CampaignStatus.ACTIVE,
-      endAt: { gt: now },
-      OR: [{ drawAt: null }, { drawAt: { gt: now } }],
-    },
-    orderBy: { startAt: 'asc' },
-    include: {
-      prizes: {
-        orderBy: [{ position: 'asc' }, { drawAt: 'asc' }],
-        select: {
-          id: true,
-          campaignId: true,
-          prizeType: true,
-          name: true,
-          description: true,
-          estimatedValue: true,
-          minOrderAmount: true,
-          amountScope: true,
-          minTickets: true,
-          purchaseFrom: true,
-          purchaseUntil: true,
-          imageKey: true,
-          position: true,
-          drawAt: true,
-          drawReference: true,
-          winningNumber: true,
-          winnerEvaluatedAt: true,
+  return getOrSetRedisJson({
+    key: `${PUBLIC_CAMPAIGNS_CACHE_PREFIX}list`,
+    ttlSeconds: PUBLIC_CAMPAIGNS_CACHE_TTL_SECONDS,
+    loader: async () => {
+      const now = new Date();
+      const campaigns = await prisma.campaign.findMany({
+        where: {
+          status: CampaignStatus.ACTIVE,
+          endAt: { gt: now },
+          OR: [{ drawAt: null }, { drawAt: { gt: now } }],
         },
-      },
-      combos: {
-        where: { isActive: true },
-        orderBy: { sortOrder: 'asc' },
-      },
+        orderBy: { startAt: 'asc' },
+        include: {
+          prizes: {
+            orderBy: [{ position: 'asc' }, { drawAt: 'asc' }],
+            select: {
+              id: true,
+              campaignId: true,
+              prizeType: true,
+              name: true,
+              description: true,
+              estimatedValue: true,
+              minOrderAmount: true,
+              amountScope: true,
+              minTickets: true,
+              purchaseFrom: true,
+              purchaseUntil: true,
+              imageKey: true,
+              position: true,
+              drawAt: true,
+              drawReference: true,
+              winningNumber: true,
+              winnerEvaluatedAt: true,
+            },
+          },
+          combos: {
+            where: { isActive: true },
+            orderBy: { sortOrder: 'asc' },
+          },
+        },
+      });
+
+      return Promise.all(
+        campaigns.map(async (campaign) => {
+          const [progress, coverImageUrl] = await Promise.all([
+            getCampaignProgress(campaign.id, campaign.totalFichas),
+            resolveCoverImageUrl(campaign.coverImageKey),
+          ]);
+          const {
+            winningOrderId: _winningOrderId,
+            winnerNotes: _winnerNotes,
+            legalApprovalReference: _legalRef,
+            legalApprovalStatus: _legalStatus,
+            requiresLegalApproval: _reqLegal,
+            reviewSlaHours: _sla,
+            coverImageKey: _coverKey,
+            ...publicCampaign
+          } = campaign;
+          return {
+            ...publicCampaign,
+            coverImageUrl,
+            progress,
+          };
+        }),
+      );
     },
   });
+}
 
-  return Promise.all(
-    campaigns.map(async (campaign) => {
+export async function listRecentPublicWinners(limit = 5) {
+  return getOrSetRedisJson({
+    key: `${PUBLIC_CAMPAIGNS_CACHE_PREFIX}winners:${limit}`,
+    ttlSeconds: PUBLIC_CAMPAIGNS_CACHE_TTL_SECONDS,
+    loader: async () => {
+      const rows = await prisma.drawWinner.findMany({
+        where: {
+          orderId: { not: null },
+          deliveryStatus: { not: WinnerDeliveryStatus.REVERTED },
+        },
+        orderBy: { evaluatedAt: 'desc' },
+        take: limit,
+        select: {
+          id: true,
+          sourceType: true,
+          winningNumber: true,
+          evaluatedAt: true,
+          campaign: {
+            select: { title: true, slug: true, drawReference: true },
+          },
+          prize: {
+            select: {
+              name: true,
+              description: true,
+              estimatedValue: true,
+              drawReference: true,
+            },
+          },
+        },
+      });
+
+      return rows.map((row) => ({
+        id: row.id,
+        sourceType:
+          row.sourceType === WinnerSourceType.CAMPAIGN_MAIN
+            ? ('CAMPAIGN' as const)
+            : row.sourceType === WinnerSourceType.FLASH
+              ? ('FLASH' as const)
+              : ('PRIZE' as const),
+        campaignTitle: row.campaign.title,
+        campaignSlug: row.campaign.slug,
+        prizeName: row.prize?.name ?? row.campaign.title,
+        prizeDescription: row.prize?.description ?? null,
+        estimatedValue: row.prize?.estimatedValue ?? null,
+        drawReference: row.prize?.drawReference ?? row.campaign.drawReference ?? null,
+        winningNumber: row.winningNumber,
+        evaluatedAt: row.evaluatedAt,
+      }));
+    },
+  });
+}
+
+export async function getPublicCampaignBySlug(slug: string) {
+  return getOrSetRedisJson({
+    key: `${PUBLIC_CAMPAIGNS_CACHE_PREFIX}slug:${slug}`,
+    ttlSeconds: PUBLIC_CAMPAIGNS_CACHE_TTL_SECONDS,
+    loader: async () => {
+      const campaign = await prisma.campaign.findUnique({
+        where: { slug },
+        include: {
+          prizes: {
+            orderBy: [{ position: 'asc' }, { drawAt: 'asc' }],
+            select: {
+              id: true,
+              campaignId: true,
+              prizeType: true,
+              name: true,
+              description: true,
+              estimatedValue: true,
+              minOrderAmount: true,
+              amountScope: true,
+              minTickets: true,
+              purchaseFrom: true,
+              purchaseUntil: true,
+              imageKey: true,
+              position: true,
+              drawAt: true,
+              drawReference: true,
+              winningNumber: true,
+              winnerEvaluatedAt: true,
+            },
+          },
+          combos: {
+            where: { isActive: true },
+            orderBy: { sortOrder: 'asc' },
+            include: {
+              passItems: {
+                include: {
+                  digitalPass: {
+                    select: {
+                      id: true,
+                      name: true,
+                      description: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+          images: {
+            orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
+          },
+        },
+      });
+
+      if (!campaign || campaign.status !== CampaignStatus.ACTIVE) {
+        throw new NotFoundError('Campaña no encontrada o no disponible');
+      }
+
       const [progress, coverImageUrl] = await Promise.all([
         getCampaignProgress(campaign.id, campaign.totalFichas),
         resolveCoverImageUrl(campaign.coverImageKey),
       ]);
+      const galleryImages = await resolveGalleryImages(
+        campaign.images,
+        campaign.coverImageKey,
+        coverImageUrl,
+      );
       const {
         winningOrderId: _winningOrderId,
         winnerNotes: _winnerNotes,
@@ -210,136 +361,11 @@ export async function listPublicCampaigns() {
       return {
         ...publicCampaign,
         coverImageUrl,
+        galleryImages,
         progress,
       };
-    }),
-  );
-}
-
-export async function listRecentPublicWinners(limit = 5) {
-  const rows = await prisma.drawWinner.findMany({
-    where: {
-      orderId: { not: null },
-      deliveryStatus: { not: WinnerDeliveryStatus.REVERTED },
-    },
-    orderBy: { evaluatedAt: 'desc' },
-    take: limit,
-    select: {
-      id: true,
-      sourceType: true,
-      winningNumber: true,
-      evaluatedAt: true,
-      campaign: {
-        select: { title: true, slug: true, drawReference: true },
-      },
-      prize: {
-        select: {
-          name: true,
-          description: true,
-          estimatedValue: true,
-          drawReference: true,
-        },
-      },
     },
   });
-
-  return rows.map((row) => ({
-    id: row.id,
-    sourceType:
-      row.sourceType === WinnerSourceType.CAMPAIGN_MAIN
-        ? ('CAMPAIGN' as const)
-        : row.sourceType === WinnerSourceType.FLASH
-          ? ('FLASH' as const)
-          : ('PRIZE' as const),
-    campaignTitle: row.campaign.title,
-    campaignSlug: row.campaign.slug,
-    prizeName: row.prize?.name ?? row.campaign.title,
-    prizeDescription: row.prize?.description ?? null,
-    estimatedValue: row.prize?.estimatedValue ?? null,
-    drawReference: row.prize?.drawReference ?? row.campaign.drawReference ?? null,
-    winningNumber: row.winningNumber,
-    evaluatedAt: row.evaluatedAt,
-  }));
-}
-
-export async function getPublicCampaignBySlug(slug: string) {
-  const campaign = await prisma.campaign.findUnique({
-    where: { slug },
-    include: {
-      prizes: {
-        orderBy: [{ position: 'asc' }, { drawAt: 'asc' }],
-        select: {
-          id: true,
-          campaignId: true,
-          prizeType: true,
-          name: true,
-          description: true,
-          estimatedValue: true,
-          minOrderAmount: true,
-          amountScope: true,
-          minTickets: true,
-          purchaseFrom: true,
-          purchaseUntil: true,
-          imageKey: true,
-          position: true,
-          drawAt: true,
-          drawReference: true,
-          winningNumber: true,
-          winnerEvaluatedAt: true,
-        },
-      },
-      combos: {
-        where: { isActive: true },
-        orderBy: { sortOrder: 'asc' },
-        include: {
-          passItems: {
-            include: {
-              digitalPass: {
-                select: {
-                  id: true,
-                  name: true,
-                  description: true,
-                },
-              },
-            },
-          },
-        },
-      },
-      images: {
-        orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
-      },
-    },
-  });
-
-  if (!campaign || campaign.status !== CampaignStatus.ACTIVE) {
-    throw new NotFoundError('Campaña no encontrada o no disponible');
-  }
-
-  const [progress, coverImageUrl] = await Promise.all([
-    getCampaignProgress(campaign.id, campaign.totalFichas),
-    resolveCoverImageUrl(campaign.coverImageKey),
-  ]);
-  const galleryImages = await resolveGalleryImages(
-    campaign.images,
-    campaign.coverImageKey,
-    coverImageUrl,
-  );
-  const {
-    winningOrderId: _winningOrderId,
-    winnerNotes: _winnerNotes,
-    legalApprovalReference: _legalRef,
-    legalApprovalStatus: _legalStatus,
-    requiresLegalApproval: _reqLegal,
-    reviewSlaHours: _sla,
-    coverImageKey: _coverKey,
-    ...publicCampaign
-  } = campaign;
-  return {
-    ...publicCampaign,
-    coverImageUrl,
-    galleryImages,
-    progress,
-  };
 }
 
 export async function listAdminCampaigns() {

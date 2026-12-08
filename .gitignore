@@ -42,3 +42,6 @@ backend/prisma/*.db-journal
 .agents/
 skills-lock.json
 *.tsbuildinfo
+
+# Local load & concurrency test reports
+docs/LOAD_AND_CONCURRENCY_REPORT.md

@@ -11,6 +11,7 @@ import {
   evaluateCampaignWinner,
   getAdminCampaignById,
   getPublicCampaignBySlug,
+  invalidatePublicCampaignCache,
   listAdminCampaigns,
   listPublicCampaigns,
   listRecentPublicWinners,
@@ -27,6 +28,7 @@ export async function listPublicCampaignsController(
 ): Promise<void> {
   try {
     const campaigns = await listPublicCampaigns();
+    res.setHeader('Cache-Control', 'public, max-age=10, stale-while-revalidate=20');
     res.status(200).json({ success: true, data: { campaigns } });
   } catch (error) {
     next(error);
@@ -40,6 +42,7 @@ export async function listRecentPublicWinnersController(
 ): Promise<void> {
   try {
     const winners = await listRecentPublicWinners(5);
+    res.setHeader('Cache-Control', 'public, max-age=10, stale-while-revalidate=20');
     res.status(200).json({ success: true, data: { winners } });
   } catch (error) {
     next(error);
@@ -53,6 +56,7 @@ export async function getPublicCampaignBySlugController(
 ): Promise<void> {
   try {
     const campaign = await getPublicCampaignBySlug(req.params.slug);
+    res.setHeader('Cache-Control', 'public, max-age=10, stale-while-revalidate=20');
     res.status(200).json({ success: true, data: { campaign } });
   } catch (error) {
     next(error);
@@ -105,6 +109,7 @@ export async function updateCampaignController(
 ): Promise<void> {
   try {
     const campaign = await updateCampaign(req.params.id, req.body, req.admin!.id);
+    await invalidatePublicCampaignCache();
     res.status(200).json({ success: true, data: { campaign } });
   } catch (error) {
     next(error);
@@ -118,6 +123,7 @@ export async function publishCampaignController(
 ): Promise<void> {
   try {
     const campaign = await publishCampaign(req.params.id, req.admin!.id);
+    await invalidatePublicCampaignCache();
     res.status(200).json({ success: true, data: { campaign } });
   } catch (error) {
     next(error);
@@ -131,6 +137,7 @@ export async function pauseCampaignController(
 ): Promise<void> {
   try {
     const campaign = await pauseCampaign(req.params.id, req.admin!.id);
+    await invalidatePublicCampaignCache();
     res.status(200).json({ success: true, data: { campaign } });
   } catch (error) {
     next(error);
@@ -144,6 +151,7 @@ export async function closeCampaignController(
 ): Promise<void> {
   try {
     const campaign = await closeCampaign(req.params.id, req.admin!.id);
+    await invalidatePublicCampaignCache();
     res.status(200).json({ success: true, data: { campaign } });
   } catch (error) {
     next(error);
@@ -157,6 +165,7 @@ export async function deleteCampaignController(
 ): Promise<void> {
   try {
     const result = await deleteCampaign(req.params.id, req.admin!.id);
+    await invalidatePublicCampaignCache();
     res.status(200).json({ success: true, data: result });
   } catch (error) {
     next(error);
@@ -174,6 +183,7 @@ export async function evaluateCampaignWinnerController(
       req.body as EvaluateWinnerInput,
       req.admin!.id,
     );
+    await invalidatePublicCampaignCache();
     res.status(200).json({ success: true, data: { winnerResult: result } });
   } catch (error) {
     next(error);
@@ -187,6 +197,7 @@ export async function resetCampaignEvaluationController(
 ): Promise<void> {
   try {
     const result = await resetCampaignWinnerEvaluation(req.params.id, req.admin!.id);
+    await invalidatePublicCampaignCache();
     res.status(200).json({ success: true, data: result });
   } catch (error) {
     next(error);

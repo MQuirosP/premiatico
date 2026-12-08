@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const findUniqueMock = vi.fn();
+const { findUniqueMock, redisStore } = vi.hoisted(() => ({
+  findUniqueMock: vi.fn(),
+  redisStore: new Map<string, string>(),
+}));
 
 vi.mock('../src/core/prisma.js', () => ({
   prisma: {
@@ -10,6 +13,28 @@ vi.mock('../src/core/prisma.js', () => ({
   },
 }));
 
+vi.mock('../src/core/redis.js', () => ({
+  REDIS_PREFIXES: {
+    CACHE: 'premiatico:cache:',
+    RATE: 'premiatico:rate:',
+    JOBS: 'premiatico:jobs:',
+  },
+  getOrSetRedisJson: vi.fn(
+    async ({ key, loader }: { key: string; ttlSeconds: number; loader: () => Promise<unknown> }) => {
+      const existing = redisStore.get(key);
+      if (existing !== undefined) {
+        return JSON.parse(existing);
+      }
+      const value = await loader();
+      redisStore.set(key, JSON.stringify(value));
+      return value;
+    },
+  ),
+  deleteRedisCacheKeys: vi.fn(async (keys: string[]) => {
+    for (const k of keys) redisStore.delete(k);
+  }),
+}));
+
 const {
   clearPublicSupportCache,
   DEFAULT_PAYMENT_SETTINGS,
@@ -17,8 +42,9 @@ const {
 } = await import('../src/modules/settings/payment-settings.module.js');
 
 describe('getPublicSupportInfo', () => {
-  beforeEach(() => {
-    clearPublicSupportCache();
+  beforeEach(async () => {
+    redisStore.clear();
+    await clearPublicSupportCache();
     findUniqueMock.mockReset();
   });
 
@@ -33,7 +59,7 @@ describe('getPublicSupportInfo', () => {
     });
   });
 
-  it('returns configured SINPE details without exposing internal metadata and caches result', async () => {
+  it('returns configured SINPE details without exposing internal metadata and caches in Redis', async () => {
     findUniqueMock.mockResolvedValue({
       id: 'default',
       sinpePhone: '72666369',

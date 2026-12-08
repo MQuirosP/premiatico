@@ -82,6 +82,9 @@ vi.mock('../src/core/redis.js', () => ({
   },
   buildRedisKey: (prefix: string, key: string) => `${prefix}${key}`,
   getRedisClient: () => null,
+  getOrSetRedisJson: async ({ loader }: { loader: () => Promise<unknown> }) => loader(),
+  deleteRedisCacheKeys: async () => undefined,
+  deleteRedisCacheByPrefix: async () => undefined,
 }));
 
 import { createApp } from '../src/server/app.js';

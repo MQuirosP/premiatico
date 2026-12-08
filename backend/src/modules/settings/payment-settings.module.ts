@@ -1,6 +1,7 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../core/prisma.js';
+import { deleteRedisCacheKeys, getOrSetRedisJson } from '../../core/redis.js';
 import { requireAdminAuth, requireAdminRole } from '../../middlewares/authAdmin.js';
 import { validate } from '../../middlewares/validate.js';
 import { recordAuditLog } from '../audit/audit.service.js';
@@ -107,37 +108,31 @@ export interface PublicSupportInfo extends PlatformSettingsConfig {
   supportWhatsapp: string;
 }
 
-const SUPPORT_CACHE_TTL_MS = 60_000;
-let supportCache: { data: PublicSupportInfo; expiresAt: number } | null = null;
+const SUPPORT_CACHE_KEY = 'support:info';
+const SUPPORT_CACHE_TTL_SECONDS = 60;
 
-export function clearPublicSupportCache(): void {
-  supportCache = null;
+export async function clearPublicSupportCache(): Promise<void> {
+  await deleteRedisCacheKeys([SUPPORT_CACHE_KEY]);
 }
 
 export async function getPublicSupportInfo(): Promise<PublicSupportInfo> {
-  const now = Date.now();
-  if (supportCache && supportCache.expiresAt > now) {
-    return supportCache.data;
-  }
-
-  const settings = await getPaymentSettings();
-  const data: PublicSupportInfo = {
-    sinpePhone: settings.sinpePhone,
-    sinpeHolderName: settings.sinpeHolderName,
-    sinpeBankName: settings.sinpeBankName,
-    sinpeInstructions: settings.sinpeInstructions,
-    sinpeDetailNotice: settings.sinpeDetailNotice,
-    facebookUrl: settings.facebookUrl,
-    instagramUrl: settings.instagramUrl,
-    supportWhatsapp: settings.sinpePhone,
-  };
-
-  supportCache = {
-    data,
-    expiresAt: now + SUPPORT_CACHE_TTL_MS,
-  };
-
-  return data;
+  return getOrSetRedisJson({
+    key: SUPPORT_CACHE_KEY,
+    ttlSeconds: SUPPORT_CACHE_TTL_SECONDS,
+    loader: async () => {
+      const settings = await getPaymentSettings();
+      return {
+        sinpePhone: settings.sinpePhone,
+        sinpeHolderName: settings.sinpeHolderName,
+        sinpeBankName: settings.sinpeBankName,
+        sinpeInstructions: settings.sinpeInstructions,
+        sinpeDetailNotice: settings.sinpeDetailNotice,
+        facebookUrl: settings.facebookUrl,
+        instagramUrl: settings.instagramUrl,
+        supportWhatsapp: settings.sinpePhone,
+      };
+    },
+  });
 }
 
 export async function updatePaymentSettings(
@@ -194,7 +189,7 @@ export async function updatePaymentSettings(
     },
   });
 
-  clearPublicSupportCache();
+  await clearPublicSupportCache();
 
   return {
     sinpePhone: saved.sinpePhone,
@@ -215,6 +210,7 @@ publicSupportRouter.get(
   async (_req: Request, res: Response, next: NextFunction) => {
     try {
       const support = await getPublicSupportInfo();
+      res.setHeader('Cache-Control', 'public, max-age=10, stale-while-revalidate=20');
       res.status(200).json({ success: true, data: { support } });
     } catch (error) {
       next(error);

@@ -8,6 +8,7 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '../../core/env.js';
 import { AppError } from '../../core/errors.js';
+import { getOrSetRedisJson } from '../../core/redis.js';
 
 let s3Client: S3Client | null = null;
 
@@ -114,9 +115,10 @@ export async function getSignedDownloadUrl(params: {
   expiresInSeconds?: number;
   downloadFileName?: string;
 }): Promise<{ downloadUrl: string; expiresInSeconds: number }> {
-  const { client, bucket } = getS3Client();
   const expiresInSeconds = params.expiresInSeconds ?? 300;
-  const command = new GetObjectCommand({
+  const signUrl = async () => {
+    const { client, bucket } = getS3Client();
+    const command = new GetObjectCommand({
     Bucket: bucket,
     Key: params.key,
     ...(params.downloadFileName
@@ -125,6 +127,18 @@ export async function getSignedDownloadUrl(params: {
   });
   const downloadUrl = await getSignedUrl(client, command, { expiresIn: expiresInSeconds });
   return { downloadUrl, expiresInSeconds };
+  };
+
+  if (!params.downloadFileName && expiresInSeconds >= 120) {
+    const ttlSeconds = Math.min(Math.floor(expiresInSeconds * 0.5), 1800);
+    return getOrSetRedisJson({
+      key: `r2:signed:${params.key}:${expiresInSeconds}`,
+      ttlSeconds,
+      loader: signUrl,
+    });
+  }
+
+  return signUrl();
 }
 
 export async function getObjectMetadata(key: string): Promise<{
