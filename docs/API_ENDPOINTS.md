@@ -22,9 +22,9 @@
 
 | Método | Ruta | Auth / Rate Limit | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/campaigns` | Público | Lista campañas `ACTIVE` con portada, combos activos, premios y progreso. |
-| `GET` | `/api/v1/campaigns/winners` | Público | Lista ganadores recientes publicados para el portal público. |
-| `GET` | `/api/v1/campaigns/:slug` | Público | Obtiene el detalle público de una campaña por `slug`. |
+| `GET` | `/api/v1/campaigns` | Público | Lista campañas `ACTIVE` con portada, combos activos, premios y progreso (caché Redis `15 s` + `Cache-Control`). |
+| `GET` | `/api/v1/campaigns/winners` | Público | Lista ganadores recientes publicados para el portal público (caché Redis `15 s` + `Cache-Control`). |
+| `GET` | `/api/v1/campaigns/:slug` | Público | Obtiene el detalle público de una campaña por `slug` (caché Redis `15 s` + `Cache-Control`). |
 | `POST` | `/api/v1/campaigns/:id/numbers/check` | Público · `60 req/min` | Valida disponibilidad de un arreglo de números en modo manual. |
 | `GET` | `/api/v1/campaigns/:id/numbers/search` | Público · `60 req/min` | Busca números disponibles por últimos 2 dígitos (`?suffix=XX&limit=12`). |
 
@@ -64,7 +64,7 @@
 
 | Método | Ruta | Auth / Rate Limit | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/support/info` | Público · `60 req/min` | Devuelve datos públicos de SINPE, `supportWhatsapp`, `facebookUrl` e `instagramUrl` (caché 60 s). |
+| `GET` | `/api/v1/support/info` | Público · `60 req/min` | Devuelve datos públicos de SINPE, `supportWhatsapp`, `facebookUrl` e `instagramUrl` (caché Redis `60 s` + `Cache-Control`). |
 
 ---
 

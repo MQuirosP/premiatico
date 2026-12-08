@@ -7,6 +7,7 @@
 - **Start Command:** `npx prisma migrate deploy && npm run start`
 - **Health Check Path:** `/api/v1/health`
 - **Variables de entorno obligatorias:** Ver `.env.example` (`DATABASE_URL`, `REDIS_URL`, `SESSION_SECRET`, `CORS_ORIGIN`, `R2_*`, `RESEND_API_KEY`, `EMAIL_FROM`, `TURNSTILE_SECRET_KEY`).
+- **Variables opcionales de rendimiento (Pool PostgreSQL):** `DB_POOL_MAX` (default `25`, rango `5..100`) y `DB_POOL_TIMEOUT_MS` (default `10000`, rango `1000..30000`).
 
 ### Migración inicial en Neon PostgreSQL
 
@@ -33,7 +34,10 @@ WHERE "status" IN ('RESERVED', 'CONFIRMED');
 
 Todas las claves generadas por Premiático utilizan estrictamente:
 
-- `premiatico:cache:`
+- `premiatico:cache:` — Caché compartido 100 % en Redis (sin caché L1 en memoria, con coalescencia de promesas en vuelo):
+  - `campaigns:public:*` (TTL `15 s`, invalidado al mutar campañas).
+  - `support:info` (TTL `60 s`, invalidado al actualizar ajustes de pago/soporte).
+  - `r2:signed:*` (TTL `min(50 % de expiración, 1800 s)` para descargas firmadas sin `downloadFileName`).
 - `premiatico:rate:`
 - `premiatico:jobs:`
 

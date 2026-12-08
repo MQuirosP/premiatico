@@ -2,6 +2,24 @@
 
 Todos los cambios notables de **Premiático** se documentan en este archivo.
 
+## [1.4.1] - 2026-12-08
+
+### Agregado
+
+- **Capa de caché compartida 100 % en Redis (`premiatico:cache:*`)**:
+  - Helpers `getOrSetRedisJson`, `deleteRedisCacheKeys` y `deleteRedisCacheByPrefix` en `backend/src/core/redis.ts` con coalescencia de promesas en vuelo (`inFlightCacheLoads`) para prevenir *cache stampede* sin retener datos en memoria L1.
+  - Caché de `15 s` para `GET /api/v1/campaigns`, `GET /api/v1/campaigns/winners` y `GET /api/v1/campaigns/:slug` con invalidación automática ante mutaciones administrativas.
+  - Caché de URLs firmadas de Cloudflare R2 en `getSignedDownloadUrl()` (`r2:signed:*`, TTL `min(50 % de expiración, 1800 s)`).
+  - Cabeceras HTTP `Cache-Control: public, max-age=10, stale-while-revalidate=20` en rutas públicas de catálogo y soporte.
+- **Pool de PostgreSQL configurable**:
+  - Variables de entorno `DB_POOL_MAX` (default `25`, `5..100`) y `DB_POOL_TIMEOUT_MS` (default `10000`, `1000..30000`) conectadas a `PrismaPg`.
+- **Documentación**:
+  - Referencia completa de endpoints en `docs/API_ENDPOINTS.md` y actualización de parámetros de despliegue/Redis en `docs/DEPLOYMENT_AND_BACKUPS.md`.
+
+### Cambiado
+
+- **Migración de caché de soporte (`GET /api/v1/support/info`)**: Reemplazado el caché en memoria L1 (`supportCache`) por Redis (`support:info`, TTL `60 s`) con invalidación distribuida vía `clearPublicSupportCache()`.
+
 ## [1.4.0] - 2026-12-07
 
 ### Agregado
