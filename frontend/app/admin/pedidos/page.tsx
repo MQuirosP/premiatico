@@ -8,6 +8,7 @@ import { ProofReviewModal } from '@/components/admin/proof-review-modal';
 import { FichasModal, type FichasModalEntry } from '@/components/fichas-modal';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
+import { ViewChip } from '@/components/ui/view-chip';
 import { apiRequest, ApiError } from '@/lib/api';
 import { PAYMENT_STATUS_BADGES } from '@/lib/domain-constants';
 import { formatCRC } from '@/lib/utils';
@@ -328,7 +329,7 @@ export default function AdminPedidosPage() {
                   amount: p.amount,
                 });
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-60 active:scale-95 transition"
+              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:border-emerald-400 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
             >
               <Check className="h-3.5 w-3.5" />
               Aprobar con nota
@@ -343,7 +344,7 @@ export default function AdminPedidosPage() {
               title="Aprobar pago"
               disabled={rowBusy}
               onClick={() => approveMutation.mutate(p.id)}
-              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-60 active:scale-95 transition"
+              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:border-emerald-400 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
             >
               {isApprovingRow ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -366,7 +367,7 @@ export default function AdminPedidosPage() {
                   amount: p.amount,
                 });
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60 active:scale-95 transition"
+              className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 hover:border-red-400 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
             >
               {isRejectingRow ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -383,7 +384,7 @@ export default function AdminPedidosPage() {
             type="button"
             disabled={rowBusy}
             onClick={openCancelModal}
-            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60 active:scale-95 transition"
+            className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 hover:border-red-400 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
           >
             {isCancellingRow ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -608,11 +609,11 @@ export default function AdminPedidosPage() {
             <thead className="bg-slate-50 border-b text-xs uppercase text-slate-500">
               <tr>
                 <th className="px-3 py-3">Pedido y campaña</th>
+                <th className="px-3 py-3">Estado</th>
                 <th className="px-3 py-3">Cliente</th>
                 <th className="px-3 py-3">Combo / Fichas</th>
                 <th className="px-3 py-3">Monto</th>
                 <th className="px-3 py-3">Comprobante</th>
-                <th className="px-3 py-3">Estado</th>
                 <th className="px-3 py-3 text-right">Revisión</th>
               </tr>
             </thead>
@@ -657,6 +658,13 @@ export default function AdminPedidosPage() {
                         </span>
                       </div>
                     </td>
+                    <td className="px-3 py-3 whitespace-nowrap align-top">
+                      <span
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${badge.className}`}
+                      >
+                        {badge.label}
+                      </span>
+                    </td>
                     <td className="px-3 py-3 align-top max-w-[200px]">
                       <div className="font-medium text-slate-900 truncate">
                         {p.order.customer.fullName}
@@ -672,8 +680,8 @@ export default function AdminPedidosPage() {
                           {p.order.items?.map((item) => item.comboNameSnapshot).join(', ') || 'Combo'}
                         </span>
                         {p.order.participations && p.order.participations.length > 0 ? (
-                          <button
-                            type="button"
+                          <ViewChip
+                            label={`Ver (${p.order.participations.length})`}
                             onClick={() =>
                               setSelectedFichas({
                                 title: `${p.order.publicReference} · ${p.order.customer.fullName}`,
@@ -689,11 +697,7 @@ export default function AdminPedidosPage() {
                                 ],
                               })
                             }
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline whitespace-nowrap"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                            Ver ({p.order.participations.length})
-                          </button>
+                          />
                         ) : (
                           <span className="text-xs text-slate-400">Sin números</span>
                         )}
@@ -704,8 +708,8 @@ export default function AdminPedidosPage() {
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap align-top">
                       {proof?.signedUrl ? (
-                        <button
-                          type="button"
+                        <ViewChip
+                          label="Ver"
                           onClick={() =>
                             setSelectedProof({
                               payment: p,
@@ -713,21 +717,10 @@ export default function AdminPedidosPage() {
                               mimeType: proof.mimeType,
                             })
                           }
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          Ver
-                        </button>
+                        />
                       ) : (
                         <span className="text-xs text-slate-400">—</span>
                       )}
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap align-top">
-                      <span
-                        className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${badge.className}`}
-                      >
-                        {badge.label}
-                      </span>
                     </td>
                     <td className="px-3 py-3 text-right align-top">
                       {renderReviewActions(p, canCancelOrder, true)}

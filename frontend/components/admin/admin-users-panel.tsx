@@ -16,6 +16,7 @@ import {
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ApiError } from '@/lib/api';
+import { getAdminRoleLabel } from '@/lib/domain-constants';
 import {
   createAdminUserRequest,
   listAdminUsersRequest,
@@ -63,7 +64,7 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
       setRole('OPERATOR');
       setCommissionPercent('10');
       setErrorMsg(null);
-      setStatusMsg(`Usuario "${created.name}" (${created.role}) creado correctamente.`);
+      setStatusMsg(`${getAdminRoleLabel(created.role)} "${created.name}" creado correctamente.`);
       void invalidateUsers();
     },
     onError: (err) => {
@@ -201,9 +202,9 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
               onChange={(e) => setRole(e.target.value as AdminRole)}
               className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
             >
-              <option value="OPERATOR">OPERATOR (operación diaria)</option>
-              <option value="SELLER">SELLER (vendedor POS / comisiones)</option>
-              <option value="SUPER_ADMIN">SUPER_ADMIN (acceso total)</option>
+              <option value="OPERATOR">Operador (operación diaria)</option>
+              <option value="SELLER">Vendedor (POS / comisiones)</option>
+              <option value="SUPER_ADMIN">Super Admin (acceso total)</option>
             </select>
           </div>
           {role === 'SELLER' ? (
@@ -277,7 +278,7 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
                       }`}
                     >
                       <ShieldCheck className="h-3 w-3" />
-                      {u.role}
+                      {getAdminRoleLabel(u.role)}
                     </span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -311,9 +312,9 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
                     }
                     className="rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50"
                   >
-                    <option value="OPERATOR">OPERATOR</option>
-                    <option value="SELLER">SELLER</option>
-                    <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                    <option value="OPERATOR">Operador</option>
+                    <option value="SELLER">Vendedor</option>
+                    <option value="SUPER_ADMIN">Super Admin</option>
                   </select>
 
                   <button

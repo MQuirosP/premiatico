@@ -25,6 +25,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { apiRequest } from '@/lib/api';
+import { getAdminRoleLabel } from '@/lib/domain-constants';
 import { getAdminMeRequest, logoutAdminRequest } from '@/services/auth';
 
 const staffNavItems = [
@@ -48,12 +49,7 @@ const sellerNavItems = [
 
 const SELLER_ALLOWED_PREFIXES = ['/admin/vender', '/admin/mis-ventas', '/admin/mi-caja'];
 
-function formatRoleLabel(role: string): string {
-  if (role === 'SUPER_ADMIN') return 'Super Admin';
-  if (role === 'OPERATOR') return 'Operador';
-  if (role === 'SELLER') return 'Vendedor';
-  return role;
-}
+const formatRoleLabel = getAdminRoleLabel;
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();

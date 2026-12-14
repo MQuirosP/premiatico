@@ -7,6 +7,7 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { FichasModal, type FichasModalEntry } from '@/components/fichas-modal';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
+import { ViewChip } from '@/components/ui/view-chip';
 import { ApiError, apiRequest } from '@/lib/api';
 
 interface CustomerOrderRow {
@@ -255,8 +256,8 @@ export default function AdminClientesPage() {
                               {c._count.orders} {c._count.orders === 1 ? 'pedido' : 'pedidos'}
                             </span>
                             {orders.length > 0 ? (
-                              <button
-                                type="button"
+                              <ViewChip
+                                label="Ver"
                                 onClick={() =>
                                   setSelectedCustomer({
                                     title: c.fullName,
@@ -270,11 +271,7 @@ export default function AdminClientesPage() {
                                     })),
                                   })
                                 }
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline"
-                              >
-                                <Eye className="h-3.5 w-3.5" />
-                                Ver
-                              </button>
+                              />
                             ) : null}
                           </div>
                         </td>
@@ -282,7 +279,7 @@ export default function AdminClientesPage() {
                           <button
                             type="button"
                             onClick={() => openEditModal(c)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 hover:shadow-sm active:scale-95 transition"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                             Editar

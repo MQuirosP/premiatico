@@ -244,7 +244,7 @@ export async function updateCampaignPrize(
 ) {
   const existing = await prisma.campaignPrize.findUnique({
     where: { id },
-    include: { campaign: { select: { status: true } } },
+    include: { campaign: { select: { status: true, drawMode: true } } },
   });
   if (!existing) {
     throw new NotFoundError('Premio no encontrado');
@@ -253,9 +253,15 @@ export async function updateCampaignPrize(
     throw new ConflictError('No se pueden editar premios de una campaña cerrada o completada');
   }
 
+  const nextPrizeType =
+    input.prizeType !== undefined
+      ? resolvePrizeTypeForCampaign(existing.campaign.drawMode, input.prizeType)
+      : undefined;
+
   const prize = await prisma.campaignPrize.update({
     where: { id },
     data: {
+      ...(nextPrizeType !== undefined ? { prizeType: nextPrizeType } : {}),
       ...(input.name !== undefined ? { name: input.name } : {}),
       ...(input.description !== undefined ? { description: input.description } : {}),
       ...(input.estimatedValue !== undefined ? { estimatedValue: input.estimatedValue } : {}),

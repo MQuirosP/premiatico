@@ -429,7 +429,7 @@ export default function AdminVendedoresPage() {
             <TableSkeleton rows={5} />
           ) : !report || report.rows.length === 0 ? (
             <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500">
-              No hay vendedores registrados aún. Creá un usuario con rol SELLER en Configuración.
+              No hay vendedores registrados aún. Creá un usuario con rol Vendedor en Configuración.
             </div>
           ) : (
             <div className="rounded-2xl border bg-white shadow-sm overflow-hidden">

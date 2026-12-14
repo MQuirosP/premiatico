@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Award, Calendar, Hash } from 'lucide-react';
+import { ArrowLeft, Award, Calendar, Hash, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
@@ -15,7 +15,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { CampaignDetailSkeleton } from '@/components/ui/skeleton';
 import { getCampaignTheme } from '@/lib/campaign-themes';
-import { getPrizeRuleBadges } from '@/lib/prize-helpers';
+import { getPrizeRuleBadges, groupPublicPrizes } from '@/lib/prize-helpers';
 import { formatCRC } from '@/lib/utils';
 import { getPublicCampaignBySlug } from '@/services/campaigns';
 import type { CampaignCombo } from '@/types/campaign';
@@ -182,37 +182,96 @@ function CampaignDetailContent() {
         {(() => {
           const activePrizes = (campaign.prizes ?? []).filter((p) => !p.winnerEvaluatedAt);
           if (activePrizes.length === 0) return null;
+          const groupedPrizes = groupPublicPrizes(activePrizes);
+          const hasFlash = activePrizes.some((p) => p.prizeType === 'FLASH');
+          const hasMain = activePrizes.some((p) => p.prizeType !== 'FLASH');
+          const sectionTitle =
+            hasFlash && hasMain
+              ? 'Premios y Sorteos Flash'
+              : hasFlash
+                ? 'Sorteos Flash'
+                : 'Premios de la Campaña';
           return (
           <section className="rounded-2xl border bg-white p-5 sm:p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                   <Award className="h-5 w-5 text-amber-500" />
-                  Premios y Sorteos Flash ({activePrizes.length})
+                  {sectionTitle}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Participá en estos sorteos adicionales cumpliendo los requisitos indicados en cada
-                  dinámica.
+                  {hasFlash && !hasMain
+                    ? 'Dinámicas adicionales: participás cumpliendo los requisitos indicados en cada sorteo.'
+                    : 'Conocé los premios activos y los requisitos de participación de cada uno.'}
                 </p>
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              {activePrizes.map((prize) => {
+              {groupedPrizes.map((entry) => {
+                if (entry.kind === 'series') {
+                  const first = entry.items[0]!;
+                  const last = entry.items[entry.items.length - 1]!;
+                  const isFlashSeries = entry.prizeType === 'FLASH';
+                  const formatShortDate = (iso: string | null) =>
+                    iso
+                      ? new Date(iso).toLocaleDateString('es-CR', {
+                          day: 'numeric',
+                          month: 'short',
+                        })
+                      : '';
+                  const rangeLabel =
+                    first.drawAt && last.drawAt
+                      ? `${formatShortDate(first.drawAt)} – ${formatShortDate(last.drawAt)}`
+                      : `${entry.items.length} días`;
+
+                  return (
+                    <div
+                      key={entry.key}
+                      className="sm:col-span-2 rounded-xl border border-purple-200 bg-purple-50/40 p-4 space-y-2 dark:border-purple-800/70 dark:bg-purple-950/25"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                            {entry.baseName}
+                          </h3>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-semibold text-purple-800 dark:bg-purple-950/80 dark:text-purple-200">
+                            <Zap className="h-3 w-3" />
+                            {isFlashSeries
+                              ? `Flash Diario · ${entry.items.length} días`
+                              : `Diario · ${entry.items.length} días`}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600 dark:text-slate-300">
+                          {entry.nextItem.description}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-300">
+                        {entry.nextItem.drawReference ? (
+                          <span className="font-semibold text-blue-700 dark:text-blue-300">
+                            {entry.nextItem.drawReference}
+                          </span>
+                        ) : null}
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          {rangeLabel}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                }
+
+                const prize = entry.prize;
                 const ruleBadges = getPrizeRuleBadges(prize);
                 return (
                   <div
                     key={prize.id}
                     className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="font-bold text-sm text-slate-900">{prize.name}</h3>
-                        <p className="text-xs text-slate-600">{prize.description}</p>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                        Activo
-                      </span>
+                    <div>
+                      <h3 className="font-bold text-sm text-slate-900">{prize.name}</h3>
+                      <p className="text-xs text-slate-600">{prize.description}</p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
@@ -262,12 +321,7 @@ function CampaignDetailContent() {
             combos={campaign.combos}
             selectedComboId={selectedCombo?.id ?? null}
             themeColor={campaign.themeColor}
-            minFlashAmount={(() => {
-              const amounts = (campaign.prizes ?? [])
-                .filter((p) => !p.winnerEvaluatedAt && p.minOrderAmount && p.minOrderAmount > 0)
-                .map((p) => p.minOrderAmount as number);
-              return amounts.length > 0 ? Math.min(...amounts) : null;
-            })()}
+            activePrizes={(campaign.prizes ?? []).filter((p) => !p.winnerEvaluatedAt)}
             onSelect={(combo) => {
               setSelectedCombo(combo);
               setModalOpen(true);

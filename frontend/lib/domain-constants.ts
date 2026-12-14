@@ -208,6 +208,16 @@ export function getLegalStatusBadge(status: string) {
   );
 }
 
+export const ADMIN_ROLE_LABELS: Record<'SUPER_ADMIN' | 'OPERATOR' | 'SELLER', string> = {
+  SUPER_ADMIN: 'Super Admin',
+  OPERATOR: 'Operador',
+  SELLER: 'Vendedor',
+};
+
+export function getAdminRoleLabel(role: string): string {
+  return ADMIN_ROLE_LABELS[role as keyof typeof ADMIN_ROLE_LABELS] ?? role;
+}
+
 export function isCampaignReadOnly(status: string): boolean {
   return (
     status === CAMPAIGN_STATUS.CLOSED ||

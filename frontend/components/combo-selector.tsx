@@ -1,15 +1,17 @@
 'use client';
 
-import { Check, Gift, Ticket, Zap } from 'lucide-react';
+import { Award, Check, Gift, Ticket, Zap } from 'lucide-react';
 import { getCampaignTheme } from '@/lib/campaign-themes';
+import { PRIZE_CATEGORY } from '@/lib/domain-constants';
+import { comboMatchesPrize, hasPrizeComboRestriction } from '@/lib/prize-helpers';
 import { cn, formatCRC } from '@/lib/utils';
-import type { CampaignCombo } from '@/types/campaign';
+import type { CampaignCombo, CampaignPrize } from '@/types/campaign';
 
 interface ComboSelectorProps {
   combos: CampaignCombo[];
   selectedComboId: string | null;
   themeColor?: string | null;
-  minFlashAmount?: number | null;
+  activePrizes?: CampaignPrize[];
   onSelect: (combo: CampaignCombo) => void;
 }
 
@@ -17,7 +19,7 @@ export function ComboSelector({
   combos,
   selectedComboId,
   themeColor,
-  minFlashAmount,
+  activePrizes = [],
   onSelect,
 }: ComboSelectorProps) {
   const theme = getCampaignTheme(themeColor);
@@ -28,13 +30,25 @@ export function ComboSelector({
     return a.passQuantity - b.passQuantity;
   });
 
+  const restrictedFlashPrizes = activePrizes.filter(
+    (p) => p.prizeType === PRIZE_CATEGORY.FLASH && hasPrizeComboRestriction(p),
+  );
+  const restrictedMainPrizes = activePrizes.filter(
+    (p) => p.prizeType !== PRIZE_CATEGORY.FLASH && hasPrizeComboRestriction(p),
+  );
+
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {orderedCombos.map((combo) => {
         const selected = combo.id === selectedComboId;
         const highlighted = Boolean(combo.badgeLabel);
-        const qualifiesFlash =
-          minFlashAmount != null && minFlashAmount > 0 && combo.price >= minFlashAmount;
+        const qualifiesFlash = restrictedFlashPrizes.some((p) => comboMatchesPrize(combo, p));
+        const matchingMainCount = restrictedMainPrizes.filter((p) =>
+          comboMatchesPrize(combo, p),
+        ).length;
+        const qualifiesRestrictedMain = matchingMainCount > 0;
+        const qualifiesAllRestrictedMain =
+          restrictedMainPrizes.length > 0 && matchingMainCount === restrictedMainPrizes.length;
         return (
           <button
             key={combo.id}
@@ -80,12 +94,24 @@ export function ComboSelector({
                     {combo.passQuantity === 1 ? 'Pase digital' : 'Pases digitales'}
                   </span>
                 </div>
-                {qualifiesFlash ? (
-                  <div className="pl-7 pt-0.5">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                      <Zap className="h-3 w-3 text-amber-600" />
-                      Participa en Flash
-                    </span>
+                {qualifiesFlash || qualifiesRestrictedMain ? (
+                  <div className="pl-7 pt-0.5 flex flex-wrap gap-1.5">
+                    {qualifiesFlash ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-800 dark:bg-purple-950/70 dark:text-purple-200">
+                        <Zap className="h-3 w-3 text-purple-600 dark:text-purple-300" />
+                        Participa en Flash
+                      </span>
+                    ) : null}
+                    {qualifiesRestrictedMain ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/70 dark:text-amber-200">
+                        <Award className="h-3 w-3 text-amber-600 dark:text-amber-300" />
+                        {qualifiesAllRestrictedMain
+                          ? 'Participa en todos los premios'
+                          : `Participa en ${matchingMainCount} ${
+                              matchingMainCount === 1 ? 'premio especial' : 'premios especiales'
+                            }`}
+                      </span>
+                    ) : null}
                   </div>
                 ) : null}
               </div>

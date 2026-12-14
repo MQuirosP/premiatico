@@ -239,7 +239,7 @@ export default function AdminCampaignsPage() {
             type="button"
             disabled={rowBusy}
             onClick={() => setComboCampaignId(c.id)}
-            className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-60 active:scale-95 transition"
+            className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 hover:border-amber-300 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
           >
             <Ticket className="h-3.5 w-3.5" /> + Combo
           </button>
@@ -249,7 +249,7 @@ export default function AdminCampaignsPage() {
           type="button"
           disabled={rowBusy}
           onClick={() => transitionMutation.mutate({ id: c.id, action: 'publish' })}
-          className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-60 active:scale-95 transition"
+          className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:border-emerald-300 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
         >
           {transitionAction === 'publish' ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -264,7 +264,7 @@ export default function AdminCampaignsPage() {
           type="button"
           disabled={rowBusy}
           onClick={() => transitionMutation.mutate({ id: c.id, action: 'pause' })}
-          className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 disabled:opacity-60 active:scale-95 transition"
+          className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 hover:border-amber-300 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
         >
           {transitionAction === 'pause' ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -279,7 +279,7 @@ export default function AdminCampaignsPage() {
           type="button"
           disabled={rowBusy}
           onClick={() => deleteCampaignMutation.mutate(c.id)}
-          className="inline-flex items-center gap-1 rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60 active:scale-95 transition"
+          className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 hover:border-red-300 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
         >
           {isDeletingRow ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -294,7 +294,7 @@ export default function AdminCampaignsPage() {
           type="button"
           disabled={rowBusy}
           onClick={() => transitionMutation.mutate({ id: c.id, action: 'close' })}
-          className="inline-flex items-center gap-1 rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60 active:scale-95 transition"
+          className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 hover:border-red-300 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
         >
           {transitionAction === 'close' ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -307,14 +307,14 @@ export default function AdminCampaignsPage() {
       <Link
         data-tour="configure-btn"
         href={`/admin/campanas/detalle?id=${encodeURIComponent(c.id)}`}
-        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 active:scale-95 transition"
+        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:border-slate-300 hover:shadow-sm active:scale-95 transition"
       >
         <Settings className="h-3.5 w-3.5" /> Configurar
       </Link>
       <Link
         data-tour="draws-btn"
         href={`/admin/sorteos?campaignId=${encodeURIComponent(c.id)}`}
-        className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 active:scale-95 transition"
+        className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 hover:border-amber-300 hover:shadow-sm active:scale-95 transition"
       >
         <Trophy className="h-3.5 w-3.5" /> Sorteos
       </Link>

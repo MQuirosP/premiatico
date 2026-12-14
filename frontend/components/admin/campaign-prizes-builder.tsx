@@ -21,6 +21,7 @@ import {
   type CampaignDrawMode,
   type OrderChannel,
   type PrizeAmountScope,
+  type PrizeCategory,
   type PrizeDrawWeightMode,
 } from '@/lib/domain-constants';
 import { getPrizeRuleBadges } from '@/lib/prize-helpers';
@@ -77,6 +78,7 @@ export function CampaignPrizesBuilder({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const [createMode, setCreateMode] = useState<PrizeCreateMode>(PRIZE_CREATE_MODE.SINGLE);
+  const [prizeType, setPrizeType] = useState<PrizeCategory>(PRIZE_CATEGORY.MAIN);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [estimatedValue, setEstimatedValue] = useState('');
@@ -170,6 +172,9 @@ export function CampaignPrizesBuilder({
   const startEditingPrize = (prize: AdminCampaignPrize) => {
     setEditingPrizeId(prize.id);
     setCreateMode(PRIZE_CREATE_MODE.SINGLE);
+    setPrizeType(
+      prize.prizeType === PRIZE_CATEGORY.FLASH ? PRIZE_CATEGORY.FLASH : PRIZE_CATEGORY.MAIN,
+    );
     setName(prize.name);
     setDescription(prize.description);
     setEstimatedValue(prize.estimatedValue != null ? String(prize.estimatedValue) : '');
@@ -296,7 +301,7 @@ export function CampaignPrizesBuilder({
             const parsedMinOrderAmount = minOrderAmount ? Number(minOrderAmount) : null;
             const parsedEstimatedValue = estimatedValue ? Number(estimatedValue) : null;
             const eligibilityPayload = {
-              prizeType: isSingleWinnerCampaign ? PRIZE_CATEGORY.FLASH : PRIZE_CATEGORY.MAIN,
+              prizeType: isSingleWinnerCampaign ? PRIZE_CATEGORY.FLASH : prizeType,
               minOrderAmount: parsedMinOrderAmount,
               amountScope,
               minTickets: minTickets ? Number(minTickets) : null,
@@ -359,7 +364,12 @@ export function CampaignPrizesBuilder({
             <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs">
               <button
                 type="button"
-                onClick={() => setCreateMode(PRIZE_CREATE_MODE.SINGLE)}
+                onClick={() => {
+                  setCreateMode(PRIZE_CREATE_MODE.SINGLE);
+                  if (!isSingleWinnerCampaign) {
+                    setPrizeType(PRIZE_CATEGORY.MAIN);
+                  }
+                }}
                 className={`rounded-md px-3 py-1 font-semibold transition ${
                   createMode === PRIZE_CREATE_MODE.SINGLE
                     ? 'bg-blue-600 text-white'
@@ -370,7 +380,12 @@ export function CampaignPrizesBuilder({
               </button>
               <button
                 type="button"
-                onClick={() => setCreateMode(PRIZE_CREATE_MODE.DAILY_SERIES)}
+                onClick={() => {
+                  setCreateMode(PRIZE_CREATE_MODE.DAILY_SERIES);
+                  if (!isSingleWinnerCampaign) {
+                    setPrizeType(PRIZE_CATEGORY.FLASH);
+                  }
+                }}
                 className={`rounded-md px-3 py-1 font-semibold transition ${
                   createMode === PRIZE_CREATE_MODE.DAILY_SERIES
                     ? 'bg-blue-600 text-white'
@@ -703,6 +718,9 @@ export function CampaignPrizesBuilder({
             const isEvaluated = Boolean(prize.winnerEvaluatedAt);
             const badges = getPrizeRuleBadges(prize);
 
+            const isDeletingThis =
+              deleteMutation.isPending && deleteMutation.variables === prize.id;
+
             return (
               <div
                 key={prize.id}
@@ -763,11 +781,11 @@ export function CampaignPrizesBuilder({
                     </button>
                     <button
                       type="button"
-                      disabled={deleteMutation.isPending}
+                      disabled={isDeletingThis}
                       onClick={() => deleteMutation.mutate(prize.id)}
                       className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60 active:scale-95 transition"
                     >
-                      {deleteMutation.isPending ? (
+                      {isDeletingThis ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
                         <Trash2 className="h-3.5 w-3.5" />

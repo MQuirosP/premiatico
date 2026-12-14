@@ -6,7 +6,7 @@ import {
 } from '@/lib/domain-constants';
 import { formatCRC } from '@/lib/utils';
 import type { AdminCampaignPrize } from '@/services/campaigns';
-import type { CampaignPrize } from '@/types/campaign';
+import type { CampaignCombo, CampaignPrize } from '@/types/campaign';
 
 export function normalizeCostaRicaPhone(phone: string): string {
   const digitsOnly = phone.replace(/\D/g, '');
@@ -35,8 +35,8 @@ export function getPrizeRuleBadges(prize: CampaignPrize): PrizeRuleBadge[] {
 
   if (prize.prizeType === PRIZE_CATEGORY.FLASH) {
     badges.push({
-      label: 'Flash',
-      className: 'bg-purple-50 text-purple-700',
+      label: '⚡ Sorteo Flash',
+      className: 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-200',
     });
   }
   if (prize.minOrderAmount && prize.minOrderAmount > 0) {
@@ -78,4 +78,113 @@ export function getPrizeRuleBadges(prize: CampaignPrize): PrizeRuleBadge[] {
   }
 
   return badges;
+}
+
+export function hasPrizeComboRestriction(prize: CampaignPrize): boolean {
+  const hasPerOrderAmount =
+    Boolean(prize.minOrderAmount && prize.minOrderAmount > 0) &&
+    prize.amountScope !== PRIZE_AMOUNT_SCOPE.CUSTOMER_TOTAL;
+  const hasPerOrderTickets =
+    Boolean(prize.minTickets && prize.minTickets > 0) &&
+    prize.amountScope !== PRIZE_AMOUNT_SCOPE.CUSTOMER_TOTAL;
+  return hasPerOrderAmount || hasPerOrderTickets || Boolean(prize.requiredComboId);
+}
+
+export function comboMatchesPrize(combo: CampaignCombo, prize: CampaignPrize): boolean {
+  if (prize.requiredComboId && combo.id !== prize.requiredComboId) {
+    return false;
+  }
+  if (
+    prize.minOrderAmount &&
+    prize.minOrderAmount > 0 &&
+    prize.amountScope !== PRIZE_AMOUNT_SCOPE.CUSTOMER_TOTAL &&
+    combo.price < prize.minOrderAmount
+  ) {
+    return false;
+  }
+  if (
+    prize.minTickets &&
+    prize.minTickets > 0 &&
+    prize.amountScope !== PRIZE_AMOUNT_SCOPE.CUSTOMER_TOTAL &&
+    combo.fichaQuantity < prize.minTickets
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export type PublicPrizeDisplayItem =
+  | {
+      kind: 'single';
+      key: string;
+      prize: CampaignPrize;
+    }
+  | {
+      kind: 'series';
+      key: string;
+      baseName: string;
+      prizeType: CampaignPrize['prizeType'];
+      items: CampaignPrize[];
+      nextItem: CampaignPrize;
+    };
+
+const DAILY_SERIES_SUFFIX_RE = /^(.+?)\s*\(\d{2}\/\d{2}\)$/;
+
+export function groupPublicPrizes(prizes: CampaignPrize[]): PublicPrizeDisplayItem[] {
+  const seriesBuckets = new Map<string, { baseName: string; items: CampaignPrize[] }>();
+
+  for (const prize of prizes) {
+    const match = DAILY_SERIES_SUFFIX_RE.exec(prize.name.trim());
+    if (!match) continue;
+    const baseName = match[1]!.trim();
+    const bucketKey = `${prize.prizeType ?? 'MAIN'}::${baseName.toLowerCase()}`;
+    const existing = seriesBuckets.get(bucketKey);
+    if (existing) {
+      existing.items.push(prize);
+    } else {
+      seriesBuckets.set(bucketKey, { baseName, items: [prize] });
+    }
+  }
+
+  const emittedSeries = new Set<string>();
+  const result: PublicPrizeDisplayItem[] = [];
+  const nowMs = Date.now();
+
+  for (const prize of prizes) {
+    const match = DAILY_SERIES_SUFFIX_RE.exec(prize.name.trim());
+    if (match) {
+      const baseName = match[1]!.trim();
+      const bucketKey = `${prize.prizeType ?? 'MAIN'}::${baseName.toLowerCase()}`;
+      const bucket = seriesBuckets.get(bucketKey);
+      if (bucket && bucket.items.length >= 2) {
+        if (emittedSeries.has(bucketKey)) continue;
+        emittedSeries.add(bucketKey);
+        const sorted = [...bucket.items].sort((a, b) => {
+          const aMs = a.drawAt ? new Date(a.drawAt).getTime() : Number.MAX_SAFE_INTEGER;
+          const bMs = b.drawAt ? new Date(b.drawAt).getTime() : Number.MAX_SAFE_INTEGER;
+          return aMs - bMs;
+        });
+        const nextItem =
+          sorted.find((item) => item.drawAt && new Date(item.drawAt).getTime() >= nowMs) ??
+          sorted[0]!;
+        result.push({
+          kind: 'series',
+          key: bucketKey,
+          baseName,
+          prizeType: prize.prizeType,
+          items: sorted,
+          nextItem,
+        });
+        continue;
+      }
+    }
+
+    result.push({
+      kind: 'single',
+      key: prize.id,
+      prize,
+    });
+  }
+
+  return result;
 }
