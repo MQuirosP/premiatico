@@ -4,6 +4,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
     --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
@@ -28,6 +29,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --background: 222.2 47.4% 6.5%;
     --foreground: 210 40% 96%;
     --card: 222.2 42% 10.5%;
