@@ -2,6 +2,37 @@
 
 Todos los cambios notables de **Premiático** se documentan en este archivo.
 
+## [1.5.0] - 2026-12-14
+
+### Agregado
+
+- **Dashboard Ejecutivo (`/admin` y `GET /api/v1/admin/dashboard`)**:
+  - Alertas operativas accionables (comprobantes SINPE por revisar, sorteos listos para evaluar, entregas pendientes y próximo sorteo).
+  - Bloque **Cajas y Vendedores** dimensionado para alto volumen mediante consulta SQL agregada con `DISTINCT ON ("sellerId")` (totales de por recoger, cobrado/pagado, por pagar en comisiones, conteos globales y Top 5 con chips directos **`Cobrar`** / **`Pagar`**).
+  - Gráfico de **Dona** para **Ingresos Hoy por Canal y Medio** (`Web · SINPE Móvil`, `Vendedores · Efectivo`, `Vendedores · SINPE` y `Aliados / Partner`) con porcentaje por segmento y pills resumen (`Total SINPE hoy` y `Total Efectivo hoy`).
+  - Bloque **Salud de Campañas Activas** con barra de progreso de fichas vendidas, recaudación, gastos/comisiones y utilidad estimada.
+- **Centro de Sorteos y Pases y Fichas**:
+  - Selector de vista **`Lista | Cards`** con persistencia en `localStorage` (`usePersistedViewMode`), iniciando por defecto en vista **Lista** compacta en `/admin/sorteos` y `/admin/pases`.
+  - Tarjeta **Spotlight** (`NextDrawSpotlight`) en `/admin/sorteos` con cuenta regresiva en vivo (`HH:MM:SS`) para el próximo sorteo a evaluar y acceso directo a **Ver elegibles**.
+- **Clientes escalable (`/admin/clientes` y `GET /api/v1/admin/customers`)**:
+  - Filtros por estado de compra (`ALL`, `WITH_CONFIRMED`, `WITH_PENDING`, `NO_ORDERS`) y por campaña, ordenamiento (`recent`, `oldest`, `name_asc`, `name_desc`, `most_orders`), selector de tamaño de página (`20/50/100`), conteo `totalMatching` y exportación **CSV** (UTF-8 BOM).
+  - Nuevo endpoint `GET /api/v1/admin/customers/:id/orders` para cargar órdenes y fichas bajo demanda al abrir el modal.
+- **Índices de escala en PostgreSQL (`20261214170000_add_scale_indexes`)**:
+  - Índices B-Tree compuestos en `Participation`, `Order`, `Customer`, `CampaignPrize`, `AdminUser`, `DigitalPass` y `SellerAccountMovement`.
+  - Extensión `pg_trgm` con índices GIN (`gin_trgm_ops`) en `Customer(fullName, phone, email)` y `Order(publicReference)` para acelerar búsquedas `ILIKE '%texto%'`.
+- **Estándar UI/UX de Chips Interactivos**:
+  - Componente `NavChip` en `frontend/components/ui/view-chip.tsx` y regla obligatoria registrada en `.agent/rules/premiatico-rules.md` y `.agent/skills/module-verification/SKILL.md`.
+
+### Cambiado
+
+- **Optimización de Finanzas (`finance.service.ts`)**: Reemplazado el filtrado en memoria de órdenes confirmadas por `prisma.order.groupBy({ by: ['campaignId', 'channel'] })`.
+- **Flujo directo de liquidación a vendedores (`/admin/vendedores` y `/admin/mi-caja`)**: Deep-link por query params (`?tab=cash&sellerId=...&action=COLLECTION|PAYOUT`), preselección automática según signo del saldo, chips `Cobrar` / `Pagar` en reportes y mensajes aclaratorios de efectivo vs comisión SINPE.
+- **Sincronización de Skeletons (`frontend/components/ui/skeleton.tsx`)**: Actualizados `DashboardSkeleton` y `DrawsCenterSkeleton` para reflejar los nuevos diseños.
+
+### Corregido
+
+- **Spotlight en cuenta regresiva (`NextDrawSpotlight`)**: Ocultado el botón redundante `Ver detalle` mientras el sorteo está programado, dejando únicamente `Ver elegibles` hasta que llegue la hora de evaluar (`Ir a evaluar`).
+
 ## [1.4.1] - 2026-12-08
 
 ### Agregado
