@@ -390,6 +390,7 @@ async function syncCampaignStatusAfterPrizeEvaluation(
 export async function getPrizeEligibleSummary(
   prizeId: string,
   allowDuplicateOrder = false,
+  options?: { search?: string; page?: number; limit?: number },
 ) {
   const prize = await prisma.campaignPrize.findUnique({
     where: { id: prizeId },
@@ -418,6 +419,21 @@ export async function getPrizeEligibleSummary(
   );
   const pool = await getPrizeEligibilityPool(prize, excludedOrderIds);
 
+  const searchTerm = options?.search?.trim().toLowerCase() ?? '';
+  const filteredCustomers = searchTerm
+    ? pool.eligibleCustomers.filter(
+        (c) =>
+          c.customerName.toLowerCase().includes(searchTerm) ||
+          c.phone.toLowerCase().includes(searchTerm),
+      )
+    : pool.eligibleCustomers;
+
+  const limit = Math.min(100, Math.max(1, Math.trunc(options?.limit ?? 25)));
+  const total = filteredCustomers.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const page = Math.min(totalPages, Math.max(1, Math.trunc(options?.page ?? 1)));
+  const offset = (page - 1) * limit;
+
   return {
     prizeId: prize.id,
     totalConfirmedCount: pool.totalConfirmedCount,
@@ -425,7 +441,13 @@ export async function getPrizeEligibleSummary(
     eligibleCustomersCount: pool.eligibleCustomers.length,
     excludedCount: pool.excludedCount,
     drawWeightMode: prize.drawWeightMode,
-    eligibleCustomers: pool.eligibleCustomers.slice(0, 100),
+    eligibleCustomers: filteredCustomers.slice(offset, offset + limit),
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+    },
   };
 }
 

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     'Elegí tu combo de pases digitales, descubrí tus fichas y participá por increíbles premios en Costa Rica.',
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var k='premiatico-theme';var s=localStorage.getItem(k);var p=(s==='light'||s==='dark'||s==='system')?s:'system';var d=p==='dark'||(p==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.classList.toggle('dark',d);r.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var k='premiatico-theme';var s=localStorage.getItem(k);var p=(s==='light'||s==='dark'||s==='system')?s:'system';var d=p==='dark'||(p==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;var t=d?'dark':'light';r.classList.toggle('dark',d);r.style.colorScheme=t;var m=document.querySelector('meta[name="color-scheme"]');if(m)m.setAttribute('content',t);}catch(e){}})();`;
 
 export default function RootLayout({
   children,

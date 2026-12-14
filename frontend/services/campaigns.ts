@@ -446,6 +446,12 @@ export interface PrizeEligibleSummary {
     ticketCount: number;
     totalAmount: number;
   }>;
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 export async function createAdminPrizes(
@@ -506,10 +512,26 @@ export async function updateAdminPrize(
 
 export async function getAdminPrizeEligibleSummary(
   prizeId: string,
-  allowDuplicateOrder = false,
+  options?:
+    | boolean
+    | {
+        allowDuplicateOrder?: boolean;
+        search?: string;
+        page?: number;
+        limit?: number;
+      },
 ): Promise<PrizeEligibleSummary> {
+  const opts =
+    typeof options === 'boolean' ? { allowDuplicateOrder: options } : (options ?? {});
+  const params = new URLSearchParams({
+    allowDuplicateOrder: opts.allowDuplicateOrder ? 'true' : 'false',
+  });
+  if (opts.search?.trim()) params.set('search', opts.search.trim());
+  if (opts.page) params.set('page', String(opts.page));
+  if (opts.limit) params.set('limit', String(opts.limit));
+
   const res = await apiRequest<{ summary: PrizeEligibleSummary }>(
-    `/admin/prizes/${encodeURIComponent(prizeId)}/eligible-summary?allowDuplicateOrder=${allowDuplicateOrder ? 'true' : 'false'}`,
+    `/admin/prizes/${encodeURIComponent(prizeId)}/eligible-summary?${params.toString()}`,
   );
   return res.summary;
 }

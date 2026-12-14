@@ -31,6 +31,10 @@ export function applyThemeToDocument(preference: ThemePreference): 'light' | 'da
     const root = document.documentElement;
     root.classList.toggle('dark', resolved === 'dark');
     root.style.colorScheme = resolved;
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) {
+      meta.setAttribute('content', resolved);
+    }
   }
   return resolved;
 }

@@ -92,7 +92,14 @@ adminPrizesRouter.get(
   async (req: Request<{ id: string }>, res: Response, next: NextFunction) => {
     try {
       const allowDuplicateOrder = req.query.allowDuplicateOrder === 'true';
-      const summary = await getPrizeEligibleSummary(req.params.id, allowDuplicateOrder);
+      const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+      const pageRaw = Number(req.query.page);
+      const limitRaw = Number(req.query.limit);
+      const summary = await getPrizeEligibleSummary(req.params.id, allowDuplicateOrder, {
+        search,
+        page: Number.isFinite(pageRaw) ? pageRaw : undefined,
+        limit: Number.isFinite(limitRaw) ? limitRaw : undefined,
+      });
       res.status(200).json({ success: true, data: { summary } });
     } catch (error) {
       next(error);

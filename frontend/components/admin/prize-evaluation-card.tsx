@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { EligibleParticipantsModal } from '@/components/admin/eligible-participants-modal';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ApiError } from '@/lib/api';
 import { CAMPAIGN_STATUS } from '@/lib/domain-constants';
@@ -22,11 +23,9 @@ import { formatCRC } from '@/lib/utils';
 import {
   drawRandomAdminPrizeWinner,
   evaluateAdminPrizeWinner,
-  getAdminPrizeEligibleSummary,
   notifyAdminPrizeWinnerEmail,
   resetAdminPrizeEvaluation,
   type AdminCampaignPrize,
-  type PrizeEligibleSummary,
 } from '@/services/campaigns';
 
 interface PrizeEvaluationCardProps {
@@ -51,7 +50,7 @@ export function PrizeEvaluationCard({
   const [allowDuplicateOrder, setAllowDuplicateOrder] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [eligiblePreview, setEligiblePreview] = useState<PrizeEligibleSummary | null>(null);
+  const [eligibleModalOpen, setEligibleModalOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [emailFeedback, setEmailFeedback] = useState<{
     status: 'sent' | 'already_sent' | 'info' | 'error';
@@ -60,19 +59,6 @@ export function PrizeEvaluationCard({
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ['admin-campaign-detail', campaignId] });
-
-  const previewMutation = useMutation({
-    mutationFn: () => getAdminPrizeEligibleSummary(prize.id, allowDuplicateOrder),
-    onSuccess: (summary) => {
-      setEligiblePreview(summary);
-      setErrorMsg(null);
-    },
-    onError: (err) => {
-      setErrorMsg(
-        err instanceof ApiError ? err.message : 'No se pudo calcular la lista de elegibles',
-      );
-    },
-  });
 
   const evaluateMutation = useMutation({
     mutationFn: (payload: { winningNumber: string; notes?: string; allowDuplicateOrder?: boolean }) =>
@@ -411,16 +397,11 @@ export function PrizeEvaluationCard({
             {!isEvaluated ? (
               <button
                 type="button"
-                disabled={previewMutation.isPending}
-                onClick={() => previewMutation.mutate()}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 active:scale-95 transition"
+                onClick={() => setEligibleModalOpen(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition"
               >
-                {previewMutation.isPending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Users className="h-3.5 w-3.5" />
-                )}
-                {previewMutation.isPending ? 'Calculando...' : 'Ver elegibles'}
+                <Users className="h-3.5 w-3.5" />
+                Ver elegibles
               </button>
             ) : (
               <span />
@@ -514,75 +495,23 @@ export function PrizeEvaluationCard({
           ) : (
             <button
               type="button"
-              disabled={previewMutation.isPending}
-              onClick={() => previewMutation.mutate()}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 active:scale-95 transition"
+              onClick={() => setEligibleModalOpen(true)}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition"
             >
-              {previewMutation.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Users className="h-3.5 w-3.5" />
-              )}
-              {previewMutation.isPending ? 'Calculando...' : 'Ver elegibles'}
+              <Users className="h-3.5 w-3.5" />
+              Ver elegibles
             </button>
           )}
         </div>
       )}
 
-      {eligiblePreview ? (
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-bold text-slate-800">Elegibles para este sorteo</span>
-            <button
-              type="button"
-              onClick={() => setEligiblePreview(null)}
-              className="text-[11px] font-medium text-slate-500 hover:text-slate-800"
-            >
-              Cerrar
-            </button>
-          </div>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-md bg-white p-1.5 border border-slate-100">
-              <span className="block text-[10px] text-slate-500">Fichas elegibles</span>
-              <span className="font-bold text-slate-900">
-                {eligiblePreview.eligibleTicketsCount}
-              </span>
-            </div>
-            <div className="rounded-md bg-white p-1.5 border border-slate-100">
-              <span className="block text-[10px] text-slate-500">Clientes únicos</span>
-              <span className="font-bold text-emerald-700">
-                {eligiblePreview.eligibleCustomersCount}
-              </span>
-            </div>
-            <div className="rounded-md bg-white p-1.5 border border-slate-100">
-              <span className="block text-[10px] text-slate-500">Excluidas</span>
-              <span className="font-bold text-slate-600">{eligiblePreview.excludedCount}</span>
-            </div>
-          </div>
-          {eligiblePreview.eligibleCustomers.length > 0 ? (
-            <div className="max-h-32 overflow-y-auto divide-y divide-slate-100 rounded border border-slate-200 bg-white">
-              {eligiblePreview.eligibleCustomers.map((c) => (
-                <div
-                  key={c.customerId}
-                  className="flex items-center justify-between px-2 py-1 text-[11px]"
-                >
-                  <span className="font-medium text-slate-700 truncate">
-                    {c.customerName} ({c.phone})
-                  </span>
-                  <span className="shrink-0 text-slate-500">
-                    {c.ticketCount} {c.ticketCount === 1 ? 'ficha' : 'fichas'} ·{' '}
-                    {formatCRC(c.totalAmount)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-[11px] text-amber-700">
-              Ningún participante cumple los criterios configurados todavía.
-            </p>
-          )}
-        </div>
-      ) : null}
+      <EligibleParticipantsModal
+        open={eligibleModalOpen}
+        prizeId={prize.id}
+        prizeName={prize.name}
+        initialAllowDuplicate={allowDuplicateOrder}
+        onClose={() => setEligibleModalOpen(false)}
+      />
 
       <ConfirmDialog
         open={confirmResetOpen}
