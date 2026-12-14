@@ -31,34 +31,47 @@ export async function getCampaignsFinancialSummary() {
   });
 
   const campaignIds = campaigns.map((c) => c.id);
-  const confirmedOrders =
+  const groupedOrders =
     campaignIds.length > 0
-      ? await prisma.order.findMany({
+      ? await prisma.order.groupBy({
+          by: ['campaignId', 'channel'],
           where: {
             campaignId: { in: campaignIds },
             status: 'CONFIRMED',
           },
-          select: {
-            campaignId: true,
-            channel: true,
+          _sum: {
             totalAmount: true,
             commissionAmount: true,
+          },
+          _count: {
+            _all: true,
           },
         })
       : [];
 
+  const ordersByCampaign = new Map<string, typeof groupedOrders>();
+  for (const g of groupedOrders) {
+    const list = ordersByCampaign.get(g.campaignId) ?? [];
+    list.push(g);
+    ordersByCampaign.set(g.campaignId, list);
+  }
+
   const rows = campaigns.map((campaign) => {
-    const orders = confirmedOrders.filter((o) => o.campaignId === campaign.id);
+    const groups = ordersByCampaign.get(campaign.id) ?? [];
     let webRevenue = 0;
     let sellerRevenue = 0;
     let partnerRevenue = 0;
     let sellerCommissions = 0;
+    let confirmedOrdersCount = 0;
 
-    for (const o of orders) {
-      if (o.channel === 'WEB') webRevenue += o.totalAmount;
-      else if (o.channel === 'SELLER') sellerRevenue += o.totalAmount;
-      else if (o.channel === 'PARTNER') partnerRevenue += o.totalAmount;
-      sellerCommissions += o.commissionAmount;
+    for (const g of groups) {
+      const amount = g._sum.totalAmount ?? 0;
+      const commission = g._sum.commissionAmount ?? 0;
+      if (g.channel === 'WEB') webRevenue += amount;
+      else if (g.channel === 'SELLER') sellerRevenue += amount;
+      else if (g.channel === 'PARTNER') partnerRevenue += amount;
+      sellerCommissions += commission;
+      confirmedOrdersCount += g._count._all;
     }
 
     const grossRevenue = webRevenue + sellerRevenue + partnerRevenue;
@@ -89,7 +102,7 @@ export async function getCampaignsFinancialSummary() {
       confirmedFichas: campaign._count.participations,
       drawAt: campaign.drawAt,
       endAt: campaign.endAt,
-      confirmedOrdersCount: orders.length,
+      confirmedOrdersCount,
       webRevenue,
       sellerRevenue,
       partnerRevenue,

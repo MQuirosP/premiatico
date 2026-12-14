@@ -49,9 +49,9 @@ export default function MiCajaPage() {
 
   const balanceLabel =
     data.currentBalance > 0
-      ? 'Por entregar a Premiático'
+      ? 'Efectivo por entregar a Premiático'
       : data.currentBalance < 0
-        ? 'Saldo a tu favor (por cobrar)'
+        ? 'Comisión a tu favor por ventas SINPE (por cobrar)'
         : 'Cuenta al día';
 
   return (

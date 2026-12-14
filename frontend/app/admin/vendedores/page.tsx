@@ -13,7 +13,8 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { PremiumDatePicker } from '@/components/ui/premium-date-time-picker';
@@ -79,9 +80,16 @@ function isReversibleManualMovement(
   return !allMovements.some((other) => other.notes?.includes(`[REF:${m.id}]`));
 }
 
-export default function AdminVendedoresPage() {
+function AdminVendedoresInner() {
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const sellerIdParam = searchParams.get('sellerId');
+  const actionParam = searchParams.get('action');
+
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<TabKey>('reports');
+  const [activeTab, setActiveTab] = useState<TabKey>(
+    tabParam === 'cash' ? 'cash' : tabParam === 'commissions' ? 'commissions' : 'reports',
+  );
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Report filters
@@ -91,7 +99,10 @@ export default function AdminVendedoresPage() {
   const [toDate, setToDate] = useState('');
 
   // Cash management state
-  const [selectedSellerId, setSelectedSellerId] = useState('');
+  const [selectedSellerId, setSelectedSellerId] = useState(sellerIdParam ?? '');
+  const pendingPrefillRef = useRef(
+    Boolean(sellerIdParam && (actionParam === 'COLLECTION' || actionParam === 'PAYOUT')),
+  );
   const cashPagination = useCursorPagination();
 
   useEffect(() => {
@@ -99,7 +110,7 @@ export default function AdminVendedoresPage() {
   }, [selectedSellerId, cashPagination.reset]);
   const [movementType, setMovementType] = useState<
     'COLLECTION' | 'PAYOUT' | 'OPENING_FUND' | 'FUND_RETURN' | 'ADJUSTMENT'
-  >('COLLECTION');
+  >(actionParam === 'PAYOUT' ? 'PAYOUT' : 'COLLECTION');
   const [movementAmount, setMovementAmount] = useState('');
   const [movementNotes, setMovementNotes] = useState('');
   const [movementToReverse, setMovementToReverse] = useState<SellerAccountMovementRecord | null>(
@@ -157,6 +168,32 @@ export default function AdminVendedoresPage() {
       }),
     enabled: Boolean(selectedSellerId) && activeTab === 'cash',
   });
+
+  useEffect(() => {
+    if (!selectedAccount) return;
+    if (pendingPrefillRef.current && selectedAccount.currentBalance !== 0) {
+      pendingPrefillRef.current = false;
+      setMovementType(selectedAccount.currentBalance > 0 ? 'COLLECTION' : 'PAYOUT');
+      setMovementAmount(String(Math.abs(selectedAccount.currentBalance)));
+      return;
+    }
+    if (!movementAmount && selectedAccount.currentBalance !== 0) {
+      setMovementType(selectedAccount.currentBalance > 0 ? 'COLLECTION' : 'PAYOUT');
+    }
+  }, [selectedAccount, movementAmount]);
+
+  const openSellerCashAction = (sellerId: string, balance: number) => {
+    setSelectedSellerId(sellerId);
+    setActiveTab('cash');
+    if (balance !== 0) {
+      setMovementType(balance > 0 ? 'COLLECTION' : 'PAYOUT');
+      setMovementAmount(String(Math.abs(balance)));
+      pendingPrefillRef.current = true;
+    } else {
+      setMovementAmount('');
+      pendingPrefillRef.current = false;
+    }
+  };
 
   const movementMutation = useMutation({
     mutationFn: () =>
@@ -450,17 +487,24 @@ export default function AdminVendedoresPage() {
                     </div>
                     <div className="flex items-center justify-between pt-1">
                       <span className="text-xs font-bold text-blue-700">
-                        Saldo: {formatCRC(r.currentBalance)}
+                        Saldo: {formatSignedCRC(r.currentBalance)}
                       </span>
                       <button
                         type="button"
-                        onClick={() => {
-                          setSelectedSellerId(r.sellerId);
-                          setActiveTab('cash');
-                        }}
-                        className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700"
+                        onClick={() => openSellerCashAction(r.sellerId, r.currentBalance)}
+                        className={`rounded-full border px-3 py-1 text-xs font-bold active:scale-95 transition ${
+                          r.currentBalance > 0
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                            : r.currentBalance < 0
+                              ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                              : 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'
+                        }`}
                       >
-                        Gestionar caja
+                        {r.currentBalance > 0
+                          ? `Cobrar ${formatCRC(r.currentBalance)}`
+                          : r.currentBalance < 0
+                            ? `Pagar ${formatCRC(Math.abs(r.currentBalance))}`
+                            : 'Gestionar caja'}
                       </button>
                     </div>
                   </div>
@@ -500,18 +544,25 @@ export default function AdminVendedoresPage() {
                         </td>
                         <td className="px-4 py-3">{formatCRC(r.cashFundAmount)}</td>
                         <td className="px-4 py-3 font-extrabold text-blue-800">
-                          {formatCRC(r.currentBalance)}
+                          {formatSignedCRC(r.currentBalance)}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <button
                             type="button"
-                            onClick={() => {
-                              setSelectedSellerId(r.sellerId);
-                              setActiveTab('cash');
-                            }}
-                            className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100"
+                            onClick={() => openSellerCashAction(r.sellerId, r.currentBalance)}
+                            className={`rounded-full border px-3 py-1 text-xs font-bold active:scale-95 transition whitespace-nowrap ${
+                              r.currentBalance > 0
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                : r.currentBalance < 0
+                                  ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                  : 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'
+                            }`}
                           >
-                            Caja / Pagos
+                            {r.currentBalance > 0
+                              ? `Cobrar ${formatCRC(r.currentBalance)}`
+                              : r.currentBalance < 0
+                                ? `Pagar ${formatCRC(Math.abs(r.currentBalance))}`
+                                : 'Caja / Pagos'}
                           </button>
                         </td>
                       </tr>
@@ -630,7 +681,7 @@ export default function AdminVendedoresPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-slate-900">
-                Registrar cobro, giro o fondo de caja
+                Registrar cobro al vendedor o pago de comisión
               </h2>
               {selectedAccount && selectedAccount.currentBalance !== 0 ? (
                 <button
@@ -640,12 +691,26 @@ export default function AdminVendedoresPage() {
                     setMovementType(selectedAccount.currentBalance > 0 ? 'COLLECTION' : 'PAYOUT');
                     setMovementAmount(String(abs));
                   }}
-                  className="rounded-lg border border-blue-200 bg-blue-50 dark:border-blue-800/60 dark:bg-blue-950/40 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100"
+                  className="rounded-full border border-blue-200 bg-blue-50 dark:border-blue-800/60 dark:bg-blue-950/40 px-3 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 active:scale-95 transition"
                 >
                   Usar saldo exacto ({formatCRC(Math.abs(selectedAccount.currentBalance))})
                 </button>
               ) : null}
             </div>
+
+            {selectedAccount && selectedAccount.currentBalance !== 0 ? (
+              <div
+                className={`rounded-xl border px-3 py-2 text-xs font-medium ${
+                  selectedAccount.currentBalance > 0
+                    ? 'border-emerald-200 bg-emerald-50/80 text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200'
+                    : 'border-amber-200 bg-amber-50/80 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200'
+                }`}
+              >
+                {selectedAccount.currentBalance > 0
+                  ? `Saldo positivo por ventas en efectivo: corresponde cobrarle ${formatCRC(selectedAccount.currentBalance)} al vendedor.`
+                  : `Saldo negativo por comisiones SINPE: corresponde pagarle ${formatCRC(Math.abs(selectedAccount.currentBalance))} al vendedor.`}
+              </div>
+            ) : null}
 
             <div className="grid gap-3 md:grid-cols-[1.4fr_0.9fr_1.4fr_auto] items-end">
               <div>
@@ -1098,5 +1163,13 @@ function SellerDefaultCommissionRow({
         </button>
       </div>
     </div>
+  );
+}
+
+export default function AdminVendedoresPage() {
+  return (
+    <Suspense fallback={<TableSkeleton rows={6} columns={5} />}>
+      <AdminVendedoresInner />
+    </Suspense>
   );
 }

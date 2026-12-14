@@ -141,6 +141,42 @@ vi.mock('../src/core/prisma.js', () => {
     order: {
       findMany: vi.fn(async () => mockOrders),
       findUnique: vi.fn(async () => null),
+      groupBy: vi.fn(
+        async ({
+          where,
+        }: {
+          where?: { status?: string; campaignId?: { in?: string[] } };
+        }) => {
+          const filtered = mockOrders.filter((o) => {
+            if (where?.status && o.status !== where.status) return false;
+            if (where?.campaignId?.in && !where.campaignId.in.includes(o.campaignId)) return false;
+            return true;
+          });
+          const buckets = new Map<
+            string,
+            {
+              campaignId: string;
+              channel: string;
+              _sum: { totalAmount: number; commissionAmount: number };
+              _count: { _all: number };
+            }
+          >();
+          for (const o of filtered) {
+            const key = `${o.campaignId}:${o.channel}`;
+            const curr = buckets.get(key) ?? {
+              campaignId: o.campaignId,
+              channel: o.channel,
+              _sum: { totalAmount: 0, commissionAmount: 0 },
+              _count: { _all: 0 },
+            };
+            curr._sum.totalAmount += o.totalAmount;
+            curr._sum.commissionAmount += o.commissionAmount;
+            curr._count._all += 1;
+            buckets.set(key, curr);
+          }
+          return Array.from(buckets.values());
+        },
+      ),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         const created = {
           id: `ord_${mockOrders.length + 1}`,

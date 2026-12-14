@@ -1,7 +1,18 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CheckCircle2, Eye, Loader2, Pencil, Search, Users, X } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  Eye,
+  Filter,
+  Loader2,
+  Pencil,
+  Search,
+  Users,
+  X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { FichasModal, type FichasModalEntry } from '@/components/fichas-modal';
@@ -9,6 +20,7 @@ import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pa
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ViewChip } from '@/components/ui/view-chip';
 import { ApiError, apiRequest } from '@/lib/api';
+import { listAdminCampaigns } from '@/services/campaigns';
 
 interface CustomerOrderRow {
   id: string;
@@ -26,13 +38,25 @@ interface CustomerRow {
   phone: string;
   createdAt: string;
   _count: { orders: number };
-  orders?: CustomerOrderRow[];
+}
+
+type OrderFilter = 'ALL' | 'WITH_CONFIRMED' | 'WITH_PENDING' | 'NO_ORDERS';
+type CustomerSortBy = 'recent' | 'oldest' | 'name_asc' | 'name_desc' | 'most_orders';
+
+function escapeCsvCell(value: string): string {
+  const safe = value.replace(/"/g, '""');
+  return `"${safe}"`;
 }
 
 export default function AdminClientesPage() {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [orderFilter, setOrderFilter] = useState<OrderFilter>('ALL');
+  const [campaignId, setCampaignId] = useState('');
+  const [sortBy, setSortBy] = useState<CustomerSortBy>('recent');
+  const [pageSize, setPageSize] = useState<'20' | '50' | '100'>('20');
+  const [loadingOrdersId, setLoadingOrdersId] = useState<string | null>(null);
   const pagination = useCursorPagination();
 
   useEffect(() => {
@@ -44,7 +68,7 @@ export default function AdminClientesPage() {
 
   useEffect(() => {
     pagination.reset();
-  }, [debouncedSearch, pagination.reset]);
+  }, [debouncedSearch, orderFilter, campaignId, sortBy, pageSize, pagination.reset]);
   const [selectedCustomer, setSelectedCustomer] = useState<{
     title: string;
     subtitle: string;
@@ -58,21 +82,95 @@ export default function AdminClientesPage() {
   const [editError, setEditError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'warn'; text: string } | null>(null);
 
+  const { data: campaigns } = useQuery({
+    queryKey: ['admin-campaigns'],
+    queryFn: listAdminCampaigns,
+    staleTime: 60_000,
+  });
+
   const { data, isLoading, isFetching } = useQuery({
-    queryKey: ['admin-customers', debouncedSearch, pagination.currentCursor],
+    queryKey: [
+      'admin-customers',
+      debouncedSearch,
+      orderFilter,
+      campaignId,
+      sortBy,
+      pageSize,
+      pagination.currentCursor,
+    ],
     queryFn: () => {
-      const params = new URLSearchParams({ limit: '20' });
+      const params = new URLSearchParams({
+        limit: pageSize,
+        orderFilter,
+        sortBy,
+      });
       if (debouncedSearch) params.set('q', debouncedSearch);
+      if (campaignId) params.set('campaignId', campaignId);
       if (pagination.currentCursor) params.set('cursor', pagination.currentCursor);
       return apiRequest<{
         customers: CustomerRow[];
         nextCursor: string | null;
         hasMore: boolean;
+        totalMatching: number;
       }>(`/admin/customers?${params.toString()}`);
     },
   });
 
   const filteredCustomers = data?.customers ?? [];
+  const totalMatching = data?.totalMatching ?? filteredCustomers.length;
+
+  const handleOpenCustomerOrders = async (c: CustomerRow) => {
+    setLoadingOrdersId(c.id);
+    try {
+      const res = await apiRequest<{ orders: CustomerOrderRow[] }>(
+        `/admin/customers/${encodeURIComponent(c.id)}/orders`,
+      );
+      setSelectedCustomer({
+        title: c.fullName,
+        subtitle: `${c.phone} · ${c.email ?? 'Sin correo'}`,
+        entries: res.orders.map((order) => ({
+          label: `${order.publicReference} · ${order.campaign.title}`,
+          sublabel: order.items.map((i) => i.comboNameSnapshot).join(', ') || 'Combo',
+          numbers: order.participations ?? [],
+        })),
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'warn',
+        text: err instanceof ApiError ? err.message : 'No se pudieron cargar las fichas del cliente',
+      });
+    } finally {
+      setLoadingOrdersId(null);
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (filteredCustomers.length === 0) return;
+    const header = ['Nombre', 'Teléfono', 'Correo', 'Pedidos', 'Fecha registro'];
+    const lines = [
+      header.map(escapeCsvCell).join(','),
+      ...filteredCustomers.map((c) =>
+        [
+          c.fullName,
+          c.phone,
+          c.email ?? '',
+          String(c._count.orders),
+          new Date(c.createdAt).toLocaleDateString('es-CR'),
+        ]
+          .map(escapeCsvCell)
+          .join(','),
+      ),
+    ];
+    const blob = new Blob([`\uFEFF${lines.join('\n')}`], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `clientes-premiatico-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const updateMutation = useMutation({
     mutationFn: (payload: {
@@ -124,18 +222,105 @@ export default function AdminClientesPage() {
         title="Clientes"
         subtitle="Listado de compradores registrados en Premiático."
         actions={
-          <div className="relative w-full sm:w-72">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar nombre, correo o teléfono..."
-              className="w-full rounded-xl border bg-white pl-9 pr-3 py-2 text-sm"
-            />
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-72">
+              <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Buscar nombre, correo o teléfono..."
+                className="w-full rounded-xl border bg-white pl-9 pr-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={filteredCustomers.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 active:scale-95 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <Download className="h-3.5 w-3.5" />
+              CSV
+            </button>
           </div>
         }
       />
+
+      {/* Barra de filtros y ordenamiento */}
+      <div className="rounded-xl border bg-white p-3.5 shadow-sm flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
+            <Filter className="h-3.5 w-3.5" />
+            Filtros:
+          </span>
+          <select
+            value={orderFilter}
+            onChange={(e) => setOrderFilter(e.target.value as OrderFilter)}
+            className="rounded-lg border bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <option value="ALL">Todos los estados</option>
+            <option value="WITH_CONFIRMED">Con compras confirmadas</option>
+            <option value="WITH_PENDING">Con pagos pendientes</option>
+            <option value="NO_ORDERS">Sin pedidos</option>
+          </select>
+
+          <select
+            value={campaignId}
+            onChange={(e) => setCampaignId(e.target.value)}
+            className="rounded-lg border bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 max-w-[200px] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <option value="">Todas las campañas</option>
+            {(campaigns ?? []).map((camp) => (
+              <option key={camp.id} value={camp.id}>
+                {camp.title}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as CustomerSortBy)}
+            className="rounded-lg border bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <option value="recent">Orden: Más recientes</option>
+            <option value="oldest">Orden: Más antiguos</option>
+            <option value="name_asc">Nombre: A → Z</option>
+            <option value="name_desc">Nombre: Z → A</option>
+            <option value="most_orders">Más pedidos</option>
+          </select>
+
+          <select
+            value={pageSize}
+            onChange={(e) => setPageSize(e.target.value as '20' | '50' | '100')}
+            className="rounded-lg border bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <option value="20">20 por página</option>
+            <option value="50">50 por página</option>
+            <option value="100">100 por página</option>
+          </select>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span>
+            {totalMatching.toLocaleString('es-CR')}{' '}
+            {totalMatching === 1 ? 'cliente encontrado' : 'clientes encontrados'}
+          </span>
+          {orderFilter !== 'ALL' || campaignId || sortBy !== 'recent' || searchTerm ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setOrderFilter('ALL');
+                setCampaignId('');
+                setSortBy('recent');
+              }}
+              className="font-semibold text-blue-600 hover:underline dark:text-blue-400"
+            >
+              Limpiar
+            </button>
+          ) : null}
+        </div>
+      </div>
 
       {feedback ? (
         <div
@@ -177,7 +362,7 @@ export default function AdminClientesPage() {
             {/* Vista móvil en cards */}
             <div className="divide-y sm:hidden">
               {filteredCustomers.map((c) => {
-                const orders = c.orders ?? [];
+                const isLoadingRow = loadingOrdersId === c.id;
                 return (
                   <div key={c.id} className="p-4 space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
@@ -191,25 +376,19 @@ export default function AdminClientesPage() {
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {orders.length > 0 ? (
+                      {c._count.orders > 0 ? (
                         <button
                           type="button"
-                          onClick={() =>
-                            setSelectedCustomer({
-                              title: c.fullName,
-                              subtitle: `${c.phone} · ${c.email ?? 'Sin correo'}`,
-                              entries: orders.map((order) => ({
-                                label: `${order.publicReference} · ${order.campaign.title}`,
-                                sublabel:
-                                  order.items.map((i) => i.comboNameSnapshot).join(', ') || 'Combo',
-                                numbers: order.participations ?? [],
-                              })),
-                            })
-                          }
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                          disabled={isLoadingRow}
+                          onClick={() => void handleOpenCustomerOrders(c)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60"
                         >
-                          <Eye className="h-3.5 w-3.5" />
-                          Ver fichas ({orders.length})
+                          {isLoadingRow ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Eye className="h-3.5 w-3.5" />
+                          )}
+                          Ver fichas ({c._count.orders})
                         </button>
                       ) : null}
                       <button
@@ -240,7 +419,7 @@ export default function AdminClientesPage() {
                 </thead>
                 <tbody className="divide-y">
                   {filteredCustomers.map((c) => {
-                    const orders = c.orders ?? [];
+                    const isLoadingRow = loadingOrdersId === c.id;
                     return (
                       <tr key={c.id} className="hover:bg-slate-50/60">
                         <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">
@@ -255,22 +434,10 @@ export default function AdminClientesPage() {
                             <span className="text-xs font-semibold text-slate-700">
                               {c._count.orders} {c._count.orders === 1 ? 'pedido' : 'pedidos'}
                             </span>
-                            {orders.length > 0 ? (
+                            {c._count.orders > 0 ? (
                               <ViewChip
-                                label="Ver"
-                                onClick={() =>
-                                  setSelectedCustomer({
-                                    title: c.fullName,
-                                    subtitle: `${c.phone} · ${c.email ?? 'Sin correo'}`,
-                                    entries: orders.map((order) => ({
-                                      label: `${order.publicReference} · ${order.campaign.title}`,
-                                      sublabel:
-                                        order.items.map((i) => i.comboNameSnapshot).join(', ') ||
-                                        'Combo',
-                                      numbers: order.participations ?? [],
-                                    })),
-                                  })
-                                }
+                                label={isLoadingRow ? 'Cargando...' : 'Ver'}
+                                onClick={() => void handleOpenCustomerOrders(c)}
                               />
                             ) : null}
                           </div>

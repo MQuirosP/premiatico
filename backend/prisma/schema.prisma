@@ -159,6 +159,8 @@ model AdminUser {
   accountMovements       SellerAccountMovement[]    @relation("SellerMovements")
   createdSellerMovements SellerAccountMovement[]    @relation("SellerMovementCreator")
   campaignExpenses       CampaignExpense[]
+
+  @@index([role, isActive])
 }
 
 model Campaign {
@@ -252,6 +254,7 @@ model CampaignPrize {
   drawWinners  DrawWinner[]
 
   @@index([campaignId, position])
+  @@index([campaignId, winnerEvaluatedAt, drawAt])
 }
 
 model DrawWinner {
@@ -293,6 +296,8 @@ model DigitalPass {
   updatedAt   DateTime @updatedAt
 
   comboItems ComboPassItem[]
+
+  @@index([isActive, kind, createdAt])
 }
 
 model CampaignCombo {
@@ -341,6 +346,8 @@ model Customer {
 
   @@index([email])
   @@index([phone])
+  @@index([createdAt, id])
+  @@index([fullName])
 }
 
 model ReservationSession {
@@ -406,6 +413,8 @@ model Order {
   @@index([customerId])
   @@index([status, expiresAt])
   @@index([sellerId, status])
+  @@index([status, createdAt])
+  @@index([campaignId, status, channel])
 }
 
 model OrderItem {
@@ -446,7 +455,9 @@ model Participation {
   // WHERE "status" IN ('RESERVED', 'CONFIRMED');
   @@index([campaignId, status])
   @@index([orderId])
+  @@index([orderId, status])
   @@index([reservationSessionId])
+  @@index([status, reservedUntil])
 }
 
 model Payment {
@@ -556,7 +567,7 @@ model SellerAccountMovement {
   order     Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
   createdBy AdminUser? @relation("SellerMovementCreator", fields: [createdById], references: [id], onDelete: SetNull)
 
-  @@index([sellerId, createdAt])
+  @@index([sellerId, createdAt, id])
   @@index([orderId])
 }
 

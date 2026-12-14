@@ -48,7 +48,8 @@ adminDashboardRouter.get(
   try {
     // Costa Rica (America/Costa_Rica) es UTC-6 sin horario de verano.
     const crOffsetMs = 6 * 60 * 60 * 1000;
-    const nowCr = new Date(Date.now() - crOffsetMs);
+    const now = new Date();
+    const nowCr = new Date(now.getTime() - crOffsetMs);
     const startOfToday = new Date(
       Date.UTC(nowCr.getUTCFullYear(), nowCr.getUTCMonth(), nowCr.getUTCDate()) + crOffsetMs,
     );
@@ -59,6 +60,17 @@ adminDashboardRouter.get(
       confirmedSalesAgg,
       pendingPayments,
       confirmedFichas,
+      activeCampaignList,
+      activeParticipationsGrouped,
+      activeRevenueGrouped,
+      activeExpensesGrouped,
+      todaySalesGrouped,
+      sellerCashAggRows,
+      sellerSettlementAggRows,
+      topSellerRows,
+      pendingDeliveriesCount,
+      overduePrizesCount,
+      nextDraw,
     ] = await Promise.all([
       prisma.campaign.count({ where: { status: CampaignStatus.ACTIVE } }),
       prisma.order.count({
@@ -82,7 +94,271 @@ adminDashboardRouter.get(
           campaign: { status: CampaignStatus.ACTIVE },
         },
       }),
+      prisma.campaign.findMany({
+        where: { status: CampaignStatus.ACTIVE },
+        orderBy: [{ drawAt: 'asc' }, { endAt: 'asc' }],
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          totalFichas: true,
+          drawAt: true,
+          endAt: true,
+          drawMode: true,
+          _count: {
+            select: {
+              prizes: { where: { winnerEvaluatedAt: null } },
+            },
+          },
+        },
+      }),
+      prisma.participation.groupBy({
+        by: ['campaignId', 'status'],
+        where: {
+          campaign: { status: CampaignStatus.ACTIVE },
+          status: { in: [ParticipationStatus.CONFIRMED, ParticipationStatus.RESERVED] },
+        },
+        _count: { _all: true },
+      }),
+      prisma.order.groupBy({
+        by: ['campaignId'],
+        where: {
+          status: OrderStatus.CONFIRMED,
+          campaign: { status: CampaignStatus.ACTIVE },
+        },
+        _sum: { totalAmount: true, commissionAmount: true },
+      }),
+      prisma.campaignExpense.groupBy({
+        by: ['campaignId'],
+        where: { campaign: { status: CampaignStatus.ACTIVE } },
+        _sum: { amount: true },
+      }),
+      prisma.$queryRaw<
+        Array<{
+          channel: string;
+          method: string;
+          amount: bigint | number;
+          orders: number;
+        }>
+      >`
+        SELECT
+          o."channel"::text AS "channel",
+          COALESCE(
+            p."method"::text,
+            CASE WHEN o."channel" = 'PARTNER' THEN 'PARTNER_POS' ELSE 'SINPE_MOVIL' END
+          ) AS "method",
+          COALESCE(SUM(o."totalAmount"), 0)::bigint AS "amount",
+          COUNT(*)::int AS "orders"
+        FROM "Order" o
+        LEFT JOIN LATERAL (
+          SELECT pay."method"
+          FROM "Payment" pay
+          WHERE pay."orderId" = o."id"
+          ORDER BY (pay."status" = 'APPROVED') DESC, pay."createdAt" DESC
+          LIMIT 1
+        ) p ON true
+        WHERE o."status" = 'CONFIRMED'
+          AND o."confirmedAt" >= ${startOfToday}
+        GROUP BY 1, 2
+      `,
+      prisma.$queryRaw<
+        Array<{
+          activeSellersCount: number;
+          totalCashFundAssigned: bigint | number;
+          totalPendingCollection: bigint | number;
+          pendingCollectionSellersCount: number;
+          totalOwedToSellers: bigint | number;
+          owedToSellersCount: number;
+          settledSellersCount: number;
+        }>
+      >`
+        WITH latest_balances AS (
+          SELECT DISTINCT ON (m."sellerId")
+            m."sellerId",
+            m."balanceAfter"
+          FROM "SellerAccountMovement" m
+          ORDER BY m."sellerId", m."createdAt" DESC, m."id" DESC
+        )
+        SELECT
+          COUNT(*)::int AS "activeSellersCount",
+          COALESCE(SUM(u."cashFundAmount"), 0)::bigint AS "totalCashFundAssigned",
+          COALESCE(SUM(CASE WHEN COALESCE(lb."balanceAfter", 0) > 0 THEN lb."balanceAfter" ELSE 0 END), 0)::bigint AS "totalPendingCollection",
+          COUNT(*) FILTER (WHERE COALESCE(lb."balanceAfter", 0) > 0)::int AS "pendingCollectionSellersCount",
+          COALESCE(SUM(CASE WHEN COALESCE(lb."balanceAfter", 0) < 0 THEN ABS(lb."balanceAfter") ELSE 0 END), 0)::bigint AS "totalOwedToSellers",
+          COUNT(*) FILTER (WHERE COALESCE(lb."balanceAfter", 0) < 0)::int AS "owedToSellersCount",
+          COUNT(*) FILTER (WHERE COALESCE(lb."balanceAfter", 0) = 0)::int AS "settledSellersCount"
+        FROM "AdminUser" u
+        LEFT JOIN latest_balances lb ON lb."sellerId" = u."id"
+        WHERE u."role" = 'SELLER' AND u."isActive" = true
+      `,
+      prisma.$queryRaw<
+        Array<{
+          totalCollected: bigint | number;
+          totalPaidOut: bigint | number;
+        }>
+      >`
+        SELECT
+          COALESCE(SUM(CASE WHEN m."type" = 'COLLECTION' THEN ABS(m."amount") ELSE 0 END), 0)::bigint AS "totalCollected",
+          COALESCE(SUM(CASE WHEN m."type" = 'PAYOUT' THEN ABS(m."amount") ELSE 0 END), 0)::bigint AS "totalPaidOut"
+        FROM "SellerAccountMovement" m
+        WHERE m."type" IN ('COLLECTION', 'PAYOUT')
+      `,
+      prisma.$queryRaw<
+        Array<{
+          id: string;
+          name: string;
+          cashFundAmount: number;
+          currentBalance: number;
+          todaySalesAmount: bigint | number;
+          todaySalesCount: number;
+        }>
+      >`
+        WITH latest_balances AS (
+          SELECT DISTINCT ON (m."sellerId")
+            m."sellerId",
+            m."balanceAfter"
+          FROM "SellerAccountMovement" m
+          ORDER BY m."sellerId", m."createdAt" DESC, m."id" DESC
+        ),
+        today_sales AS (
+          SELECT
+            o."sellerId",
+            COALESCE(SUM(o."totalAmount"), 0)::bigint AS "todaySalesAmount",
+            COUNT(*)::int AS "todaySalesCount"
+          FROM "Order" o
+          WHERE o."status" = 'CONFIRMED'
+            AND o."channel" = 'SELLER'
+            AND o."confirmedAt" >= ${startOfToday}
+            AND o."sellerId" IS NOT NULL
+          GROUP BY o."sellerId"
+        )
+        SELECT
+          u."id",
+          u."name",
+          u."cashFundAmount"::int AS "cashFundAmount",
+          COALESCE(lb."balanceAfter", 0)::int AS "currentBalance",
+          COALESCE(ts."todaySalesAmount", 0)::bigint AS "todaySalesAmount",
+          COALESCE(ts."todaySalesCount", 0)::int AS "todaySalesCount"
+        FROM "AdminUser" u
+        LEFT JOIN latest_balances lb ON lb."sellerId" = u."id"
+        LEFT JOIN today_sales ts ON ts."sellerId" = u."id"
+        WHERE u."role" = 'SELLER' AND u."isActive" = true
+        ORDER BY ABS(COALESCE(lb."balanceAfter", 0)) DESC, COALESCE(ts."todaySalesAmount", 0) DESC, u."name" ASC
+        LIMIT 5
+      `,
+      prisma.drawWinner.count({
+        where: {
+          deliveryStatus: { in: ['PENDING_CONTACT', 'CONTACTED', 'SCHEDULED'] },
+        },
+      }),
+      prisma.campaignPrize.count({
+        where: {
+          winnerEvaluatedAt: null,
+          drawAt: { lte: now },
+          campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
+        },
+      }),
+      prisma.campaignPrize.findFirst({
+        where: {
+          winnerEvaluatedAt: null,
+          campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
+        },
+        orderBy: [{ drawAt: 'asc' }, { position: 'asc' }],
+        select: {
+          id: true,
+          campaignId: true,
+          name: true,
+          prizeType: true,
+          drawAt: true,
+          campaign: { select: { title: true } },
+        },
+      }),
     ]);
+
+    const partMap = new Map<string, { confirmed: number; reserved: number }>();
+    for (const p of activeParticipationsGrouped) {
+      const entry = partMap.get(p.campaignId) ?? { confirmed: 0, reserved: 0 };
+      if (p.status === ParticipationStatus.CONFIRMED) entry.confirmed += p._count._all;
+      if (p.status === ParticipationStatus.RESERVED) entry.reserved += p._count._all;
+      partMap.set(p.campaignId, entry);
+    }
+
+    const revMap = new Map<string, { revenue: number; commissions: number }>();
+    for (const r of activeRevenueGrouped) {
+      revMap.set(r.campaignId, {
+        revenue: r._sum.totalAmount ?? 0,
+        commissions: r._sum.commissionAmount ?? 0,
+      });
+    }
+
+    const expMap = new Map<string, number>();
+    for (const e of activeExpensesGrouped) {
+      expMap.set(e.campaignId, e._sum.amount ?? 0);
+    }
+
+    const activeCampaignsOverview = activeCampaignList.map((c) => {
+      const part = partMap.get(c.id) ?? { confirmed: 0, reserved: 0 };
+      const rev = revMap.get(c.id) ?? { revenue: 0, commissions: 0 };
+      const totalExpenses = expMap.get(c.id) ?? 0;
+      return {
+        id: c.id,
+        title: c.title,
+        slug: c.slug,
+        totalFichas: c.totalFichas,
+        confirmedFichas: part.confirmed,
+        reservedFichas: part.reserved,
+        confirmedRevenue: rev.revenue,
+        sellerCommissions: rev.commissions,
+        totalExpenses,
+        drawAt: c.drawAt,
+        endAt: c.endAt,
+        drawMode: c.drawMode,
+        pendingPrizesCount: c._count.prizes,
+      };
+    });
+
+    let webSinpeRevenue = 0;
+    let webSinpeOrders = 0;
+    let sellerCashRevenue = 0;
+    let sellerCashOrders = 0;
+    let sellerSinpeRevenue = 0;
+    let sellerSinpeOrders = 0;
+    let partnerRevenueToday = 0;
+    let partnerOrdersToday = 0;
+
+    for (const g of todaySalesGrouped) {
+      const amt = Number(g.amount ?? 0);
+      const cnt = Number(g.orders ?? 0);
+      if (g.channel === 'WEB') {
+        webSinpeRevenue += amt;
+        webSinpeOrders += cnt;
+      } else if (g.channel === 'SELLER') {
+        if (g.method === 'CASH') {
+          sellerCashRevenue += amt;
+          sellerCashOrders += cnt;
+        } else {
+          sellerSinpeRevenue += amt;
+          sellerSinpeOrders += cnt;
+        }
+      } else if (g.channel === 'PARTNER') {
+        partnerRevenueToday += amt;
+        partnerOrdersToday += cnt;
+      }
+    }
+
+    const sellerRevenueToday = sellerCashRevenue + sellerSinpeRevenue;
+    const sellerOrdersToday = sellerCashOrders + sellerSinpeOrders;
+
+    const cashSummary = sellerCashAggRows[0];
+    const settlementSummary = sellerSettlementAggRows[0];
+    const topSellers = topSellerRows.map((s) => ({
+      id: s.id,
+      name: s.name,
+      cashFundAmount: Number(s.cashFundAmount ?? 0),
+      currentBalance: Number(s.currentBalance ?? 0),
+      todaySalesAmount: Number(s.todaySalesAmount ?? 0),
+      todaySalesCount: Number(s.todaySalesCount ?? 0),
+    }));
 
     res.status(200).json({
       success: true,
@@ -92,6 +368,51 @@ adminDashboardRouter.get(
         confirmedSalesTotal: confirmedSalesAgg._sum.totalAmount ?? 0,
         pendingPayments,
         confirmedFichas,
+        cashAndSellers: {
+          activeSellersCount: Number(cashSummary?.activeSellersCount ?? 0),
+          totalCashFundAssigned: Number(cashSummary?.totalCashFundAssigned ?? 0),
+          totalCollected: Number(settlementSummary?.totalCollected ?? 0),
+          totalPaidOut: Number(settlementSummary?.totalPaidOut ?? 0),
+          totalPendingCollection: Number(cashSummary?.totalPendingCollection ?? 0),
+          pendingCollectionSellersCount: Number(cashSummary?.pendingCollectionSellersCount ?? 0),
+          totalOwedToSellers: Number(cashSummary?.totalOwedToSellers ?? 0),
+          owedToSellersCount: Number(cashSummary?.owedToSellersCount ?? 0),
+          settledSellersCount: Number(cashSummary?.settledSellersCount ?? 0),
+          topSellers,
+        },
+        salesBreakdownToday: {
+          webRevenue: webSinpeRevenue,
+          webOrders: webSinpeOrders,
+          webSinpeRevenue,
+          webSinpeOrders,
+          sellerRevenue: sellerRevenueToday,
+          sellerOrders: sellerOrdersToday,
+          sellerCashRevenue,
+          sellerCashOrders,
+          sellerSinpeRevenue,
+          sellerSinpeOrders,
+          partnerRevenue: partnerRevenueToday,
+          partnerOrders: partnerOrdersToday,
+          totalSinpeToday: webSinpeRevenue + sellerSinpeRevenue,
+          totalCashToday: sellerCashRevenue,
+          totalTodayRevenue: webSinpeRevenue + sellerRevenueToday + partnerRevenueToday,
+        },
+        activeCampaignsOverview,
+        operationsAlerts: {
+          pendingSinpeCount: pendingPayments,
+          pendingDeliveriesCount,
+          overduePrizesCount,
+          nextDraw: nextDraw
+            ? {
+                id: nextDraw.id,
+                campaignId: nextDraw.campaignId,
+                campaignTitle: nextDraw.campaign.title,
+                name: nextDraw.name,
+                prizeType: nextDraw.prizeType,
+                drawAt: nextDraw.drawAt,
+              }
+            : null,
+        },
       },
     });
   } catch (error) {
@@ -159,42 +480,89 @@ adminDashboardRouter.get(
   try {
     const { limit, cursor } = parseCursorPagination(req.query, 20, 100);
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const orderFilter =
+      typeof req.query.orderFilter === 'string' ? req.query.orderFilter.trim() : 'ALL';
+    const campaignId =
+      typeof req.query.campaignId === 'string' ? req.query.campaignId.trim() : '';
+    const sortBy = typeof req.query.sortBy === 'string' ? req.query.sortBy.trim() : 'recent';
 
-    const where: Prisma.CustomerWhereInput | undefined = q
-      ? {
-          OR: [
-            { fullName: { contains: q, mode: 'insensitive' } },
-            { phone: { contains: q, mode: 'insensitive' } },
-            { email: { contains: q, mode: 'insensitive' } },
-          ],
-        }
-      : undefined;
+    const filters: Prisma.CustomerWhereInput[] = [];
+    if (q) {
+      filters.push({
+        OR: [
+          { fullName: { contains: q, mode: 'insensitive' } },
+          { phone: { contains: q, mode: 'insensitive' } },
+          { email: { contains: q, mode: 'insensitive' } },
+        ],
+      });
+    }
 
-    const rows = await prisma.customer.findMany({
-      where,
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: limit + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      include: {
-        _count: { select: { orders: true } },
+    if (orderFilter === 'WITH_CONFIRMED') {
+      filters.push({
         orders: {
-          orderBy: { createdAt: 'desc' },
-          take: 25,
-          select: {
-            id: true,
-            publicReference: true,
-            status: true,
-            campaign: { select: { title: true } },
-            items: { select: { comboNameSnapshot: true } },
-            participations: {
-              where: { status: { in: ['RESERVED', 'CONFIRMED'] } },
-              orderBy: { number: 'asc' },
-              select: { number: true, status: true },
-            },
+          some: {
+            status: OrderStatus.CONFIRMED,
+            ...(campaignId ? { campaignId } : {}),
           },
         },
-      },
-    });
+      });
+    } else if (orderFilter === 'WITH_PENDING') {
+      filters.push({
+        orders: {
+          some: {
+            status: { in: [OrderStatus.PENDING_PAYMENT, OrderStatus.UNDER_REVIEW] },
+            ...(campaignId ? { campaignId } : {}),
+          },
+        },
+      });
+    } else if (orderFilter === 'NO_ORDERS') {
+      filters.push({ orders: { none: {} } });
+    } else if (campaignId) {
+      filters.push({
+        orders: { some: { campaignId } },
+      });
+    }
+
+    const where: Prisma.CustomerWhereInput | undefined =
+      filters.length > 0 ? { AND: filters } : undefined;
+
+    let orderBy: Prisma.CustomerOrderByWithRelationInput[];
+    switch (sortBy) {
+      case 'oldest':
+        orderBy = [{ createdAt: 'asc' }, { id: 'asc' }];
+        break;
+      case 'name_asc':
+        orderBy = [{ fullName: 'asc' }, { id: 'asc' }];
+        break;
+      case 'name_desc':
+        orderBy = [{ fullName: 'desc' }, { id: 'desc' }];
+        break;
+      case 'most_orders':
+        orderBy = [{ orders: { _count: 'desc' } }, { createdAt: 'desc' }, { id: 'desc' }];
+        break;
+      default:
+        orderBy = [{ createdAt: 'desc' }, { id: 'desc' }];
+        break;
+    }
+
+    const [rows, totalMatching] = await Promise.all([
+      prisma.customer.findMany({
+        where,
+        orderBy,
+        take: limit + 1,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          phone: true,
+          createdAt: true,
+          _count: { select: { orders: true } },
+        },
+      }),
+      prisma.customer.count({ where }),
+    ]);
+
     const page = sliceCursorPage(rows, limit);
     res.status(200).json({
       success: true,
@@ -202,12 +570,58 @@ adminDashboardRouter.get(
         customers: page.items,
         nextCursor: page.nextCursor,
         hasMore: page.hasMore,
+        totalMatching,
       },
     });
   } catch (error) {
     next(error);
   }
 });
+
+adminDashboardRouter.get(
+  '/customers/:id/orders',
+  requireAdminAuth,
+  validate({ params: customerIdParamSchema }),
+  async (req: Request<{ id: string }>, res: Response, next: NextFunction) => {
+    try {
+      const customerId = req.params.id;
+      const customer = await prisma.customer.findUnique({
+        where: { id: customerId },
+        select: { id: true, fullName: true, phone: true, email: true },
+      });
+      if (!customer) {
+        throw new NotFoundError('Cliente no encontrado');
+      }
+
+      const orders = await prisma.order.findMany({
+        where: { customerId },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+        select: {
+          id: true,
+          publicReference: true,
+          status: true,
+          totalAmount: true,
+          createdAt: true,
+          campaign: { select: { id: true, title: true } },
+          items: { select: { comboNameSnapshot: true } },
+          participations: {
+            where: { status: { in: ['RESERVED', 'CONFIRMED'] } },
+            orderBy: { number: 'asc' },
+            select: { number: true, status: true },
+          },
+        },
+      });
+
+      res.status(200).json({
+        success: true,
+        data: { customer, orders },
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 adminDashboardRouter.patch(
   '/customers/:id',
