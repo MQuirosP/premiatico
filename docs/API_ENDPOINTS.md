@@ -114,9 +114,10 @@
 
 | Método | Ruta | Rol | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/admin/dashboard` | Staff | Métricas operativas (campañas activas, órdenes del día, ventas, pagos pendientes, fichas confirmadas). |
+| `GET` | `/api/v1/admin/dashboard` | Staff | Métricas ejecutivas: KPIs, `cashAndSellers` (saldos/cobros/pagos y Top 5 por SQL), `salesBreakdownToday` por canal y medio de pago, `activeCampaignsOverview` y `operationsAlerts`. |
 | `GET` | `/api/v1/admin/orders` | Staff | Listado paginado de órdenes. |
-| `GET` | `/api/v1/admin/customers` | Staff | Listado paginado y buscador de clientes (`?q=...&limit=...&cursor=...`). |
+| `GET` | `/api/v1/admin/customers` | Staff | Listado paginado de clientes con búsqueda `pg_trgm`, filtros (`orderFilter`, `campaignId`), ordenamiento (`sortBy`) y conteo `totalMatching`. |
+| `GET` | `/api/v1/admin/customers/:id/orders` | Staff | Detalle bajo demanda de órdenes y fichas activas de un cliente. |
 | `PATCH` | `/api/v1/admin/customers/:id` | Staff | Edita datos del cliente (`fullName`, `phone`, `email`) y registra auditoría `CUSTOMER_UPDATED`. |
 | `GET` | `/api/v1/admin/audit` | Staff | Historial paginado por cursor de `AuditLog`. |
 | `POST` | `/api/v1/admin/orders/:id/cancel` | Staff | Anula una orden (incluyendo órdenes de vendedor/partner), libera fichas y reversa movimientos si aplica. |

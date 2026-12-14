@@ -61,3 +61,7 @@
 - [x] Asistente Premiático determinístico (`SupportBotWidget`) + endpoint público `/api/v1/support/info` + enlace híbrido WhatsApp.
 - [x] Recuperación de comprobantes SINPE en `/pedido` y gestión de pagos pendientes (adjuntar archivo o aprobar con nota + modal de rechazo) en `/admin/pedidos`.
 - [x] Perfiles de Facebook/Instagram en Configuración, `CampaignWaitOverlay` y rediseño por 5 categorías en `/admin/configuracion` + encabezados estandarizados (`AdminPageHeader`).
+- [x] Selector de vista `Lista | Cards` por defecto en Lista compacta (`/admin/sorteos`, `/admin/pases`) y **Spotlight** en vivo del próximo sorteo a evaluar (`NextDrawSpotlight`).
+- [x] **Dashboard Ejecutivo (`/admin`)**: alertas operativas, Cajas y Vendedores escalable con SQL `DISTINCT ON`, gráfico de Dona por canal y medio de pago (`SINPE` vs `Efectivo`), salud de campañas activas y flujo directo `Cobrar` / `Pagar` hacia `/admin/vendedores`.
+- [x] **Clientes escalable (`/admin/clientes`)**: filtros por estado y campaña, ordenamiento, selector `20/50/100`, exportación CSV (UTF-8 BOM) y carga bajo demanda de fichas (`/admin/customers/:id/orders`).
+- [x] Índices de escala B-Tree y `pg_trgm` GIN (`20261214170000_add_scale_indexes`), `groupBy` en `finance.service.ts`, estándar de chips interactivos (`NavChip` / `ViewChip`) y skeletons sincronizados (`DashboardSkeleton`, `DrawsCenterSkeleton`).
