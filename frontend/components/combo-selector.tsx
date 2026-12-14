@@ -21,10 +21,16 @@ export function ComboSelector({
   onSelect,
 }: ComboSelectorProps) {
   const theme = getCampaignTheme(themeColor);
+  const orderedCombos = [...combos].sort((a, b) => {
+    const orderDiff = (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+    if (orderDiff !== 0) return orderDiff;
+    if (a.price !== b.price) return a.price - b.price;
+    return a.passQuantity - b.passQuantity;
+  });
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {combos.map((combo) => {
+      {orderedCombos.map((combo) => {
         const selected = combo.id === selectedComboId;
         const highlighted = Boolean(combo.badgeLabel);
         const qualifiesFlash =

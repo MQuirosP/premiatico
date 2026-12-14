@@ -198,7 +198,7 @@ export async function listPublicCampaigns() {
           },
           combos: {
             where: { isActive: true },
-            orderBy: { sortOrder: 'asc' },
+            orderBy: [{ sortOrder: 'asc' }, { price: 'asc' }],
           },
         },
       });
@@ -314,7 +314,7 @@ export async function getPublicCampaignBySlug(slug: string) {
           },
           combos: {
             where: { isActive: true },
-            orderBy: { sortOrder: 'asc' },
+            orderBy: [{ sortOrder: 'asc' }, { price: 'asc' }],
             include: {
               passItems: {
                 include: {
