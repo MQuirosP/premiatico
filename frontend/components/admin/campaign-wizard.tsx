@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Calendar,
   Check,
+  HelpCircle,
   Loader2,
   Lock,
   Plus,
@@ -16,6 +17,7 @@ import { CampaignDetailCombosPanel } from '@/components/admin/campaign-detail-co
 import { CampaignImagesCarouselEditor } from '@/components/admin/campaign-images-carousel';
 import { CampaignPrizesBuilder } from '@/components/admin/campaign-prizes-builder';
 import { CampaignThemePicker } from '@/components/admin/campaign-theme-picker';
+import { DrawModeTutorialModal } from '@/components/admin/draw-mode-tutorial-modal';
 import { PremiumDateTimePicker } from '@/components/ui/premium-date-time-picker';
 import { ApiError } from '@/lib/api';
 import type { CampaignThemeColor } from '@/lib/campaign-themes';
@@ -121,6 +123,7 @@ export function CampaignWizard({
   const [enableInverseNumbers, setEnableInverseNumbers] = useState(false);
   const [allowManualSelection, setAllowManualSelection] = useState(true);
   const [drawMode, setDrawMode] = useState<CampaignDrawMode>(CAMPAIGN_DRAW_MODE.SINGLE_WINNER);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [themeColor, setThemeColor] = useState<CampaignThemeColor>('classic');
   const [galleryImages, setGalleryImages] = useState<CampaignGalleryImage[]>([]);
 
@@ -739,7 +742,17 @@ export function CampaignWizard({
           </div>
 
           <div className="space-y-2.5">
-            <p className="text-xs font-bold text-slate-800">Modalidad de sorteo principal</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-slate-800">Modalidad de sorteo principal</p>
+              <button
+                type="button"
+                onClick={() => setTutorialOpen(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 active:scale-95 transition"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                ¿Cómo funciona cada modalidad?
+              </button>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {DRAW_MODE_OPTIONS.map((opt) => (
                 <button
@@ -941,6 +954,12 @@ export function CampaignWizard({
 
       {/* PEDIDOS (solo modo edición) */}
       {activeStep === WIZARD_STEP.ORDERS && ordersSlot ? ordersSlot : null}
+
+      <DrawModeTutorialModal
+        open={tutorialOpen}
+        initialTab={drawMode}
+        onClose={() => setTutorialOpen(false)}
+      />
     </div>
   );
 }

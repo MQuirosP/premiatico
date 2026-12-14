@@ -1,11 +1,12 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Settings, Trophy } from 'lucide-react';
+import { ArrowRight, HelpCircle, Settings, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { DrawModeTutorialModal } from '@/components/admin/draw-mode-tutorial-modal';
 import { PrizeEvaluationCard } from '@/components/admin/prize-evaluation-card';
 import { SingleWinnerEvaluationCard } from '@/components/admin/single-winner-evaluation-card';
 import { WinnerDeliveryPanel } from '@/components/admin/winner-delivery-panel';
@@ -43,6 +44,7 @@ function AdminDrawsCenterInner() {
   const router = useRouter();
   const campaignIdParam = searchParams.get('campaignId') ?? '';
   const [activeTab, setActiveTab] = useState<SorteosTab>(SORTEOS_TAB.PENDING);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
 
   const { data: campaigns, isLoading: loadingCampaigns } = useQuery({
     queryKey: ['admin-campaigns'],
@@ -181,6 +183,14 @@ function AdminDrawsCenterInner() {
               <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
                 {isSingleWinner ? 'Sorteo único + Flash' : 'Múltiples premios'}
               </span>
+              <button
+                type="button"
+                onClick={() => setTutorialOpen(true)}
+                className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 active:scale-95 transition"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                Guía de modalidad
+              </button>
             </div>
           ) : null}
         </div>
@@ -274,6 +284,13 @@ function AdminDrawsCenterInner() {
           ) : null}
         </div>
       )}
+      <DrawModeTutorialModal
+        open={tutorialOpen}
+        initialTab={
+          isSingleWinner ? CAMPAIGN_DRAW_MODE.SINGLE_WINNER : CAMPAIGN_DRAW_MODE.MULTI_PRIZE
+        }
+        onClose={() => setTutorialOpen(false)}
+      />
     </div>
   );
 }

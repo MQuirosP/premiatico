@@ -51,31 +51,31 @@ import type { AdminCampaign } from '@/types/campaign';
 const CAMPAIGN_TOUR_STEPS: SpotlightStep[] = [
   {
     selector: '[data-tour="new-campaign-btn"]',
-    title: '1. Creá tu campaña',
+    title: 'Creá tu campaña',
     description:
       'Hacé clic aquí para abrir el asistente: definís título, categoría, fecha de cierre/sorteo, cantidad de fichas (2 a 5 dígitos) y la portada.',
   },
   {
     selector: '[data-tour="campaigns-list"]',
-    title: '2. Controlá estado y aprobación legal',
+    title: 'Controlá estado y aprobación legal',
     description:
       'Cada campaña nace en Borrador. Desde aquí podés aprobar su estado legal, publicarla, pausarla o ver el avance de fichas vendidas en tiempo real.',
   },
   {
     selector: '[data-tour="configure-btn"]',
-    title: '3. Combos, pases y premios',
+    title: 'Combos, pases y premios',
     description:
       'Entrá a Configurar para crear los combos de precios, vincular pases digitales y configurar premios mayores o sorteos flash.',
   },
   {
     selector: '[data-tour="draws-btn"]',
-    title: '4. Evaluá ganadores en Sorteos',
+    title: 'Evaluá ganadores en Sorteos',
     description:
       'Cuando llegue la fecha del sorteo, usá Sorteos para evaluar el número ganador o correr sorteos aleatorios y notificar al ganador.',
   },
   {
     selector: '[data-tour="tour-help-btn"]',
-    title: '5. Repetí esta guía cuando querás',
+    title: 'Repetí esta guía cuando querás',
     description:
       'Siempre podés volver a abrir este recorrido guiado desde el botón Ver guía.',
   },

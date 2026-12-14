@@ -1,16 +1,24 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Plus, Ticket, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Loader2, Pencil, Plus, Sparkles, Ticket, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ApiError } from '@/lib/api';
 import { isCampaignReadOnly } from '@/lib/domain-constants';
+import {
+  extractPassBaseName,
+  getGroupVariantLabel,
+  groupDigitalPasses,
+  isPassGroupSelected,
+  togglePassGroupSelection,
+} from '@/lib/pass-groups';
 import { formatCRC } from '@/lib/utils';
 import {
   createAdminCombo,
   deleteAdminCombo,
   listAdminPasses,
+  updateAdminCombo,
   type AdminCampaignDetail,
 } from '@/services/campaigns';
 
@@ -20,6 +28,14 @@ interface CampaignDetailCombosPanelProps {
   combos: AdminCampaignDetail['combos'];
 }
 
+const DEFAULT_FICHA_VALUE = 1000;
+const DEFAULT_FICHAS_PER_PASS = 4;
+const PRESET_PASS_COUNTS = [1, 2, 3, 5, 10];
+
+function buildComboName(passes: number): string {
+  return passes === 1 ? '1 PASE' : `${passes} PASES`;
+}
+
 export function CampaignDetailCombosPanel({
   campaignId,
   campaignStatus,
@@ -27,12 +43,27 @@ export function CampaignDetailCombosPanel({
 }: CampaignDetailCombosPanelProps) {
   const queryClient = useQueryClient();
   const [showAddForm, setShowAddForm] = useState(false);
-  const [name, setName] = useState('');
-  const [price, setPrice] = useState('');
+  const [showQuickGenerator, setShowQuickGenerator] = useState(false);
+  const [editingComboId, setEditingComboId] = useState<string | null>(null);
+
+  const [name, setName] = useState('1 PASE');
+  const [price, setPrice] = useState('4000');
   const [passQuantity, setPassQuantity] = useState('1');
-  const [fichaQuantity, setFichaQuantity] = useState('1');
+  const [fichaQuantity, setFichaQuantity] = useState('4');
+  const [unitFichaValue, setUnitFichaValue] = useState(String(DEFAULT_FICHA_VALUE));
   const [badgeLabel, setBadgeLabel] = useState('');
   const [selectedPassIds, setSelectedPassIds] = useState<string[]>([]);
+
+  const [nameTouched, setNameTouched] = useState(false);
+  const [fichasTouched, setFichasTouched] = useState(false);
+  const [priceTouched, setPriceTouched] = useState(false);
+
+  // Estado del generador rápido 1:4
+  const [quickFichaValue, setQuickFichaValue] = useState(String(DEFAULT_FICHA_VALUE));
+  const [quickFichasPerPass, setQuickFichasPerPass] = useState(String(DEFAULT_FICHAS_PER_PASS));
+  const [quickSelectedCounts, setQuickSelectedCounts] = useState<number[]>([1, 2, 3, 5]);
+  const [quickPassIds, setQuickPassIds] = useState<string[]>([]);
+
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [comboToDelete, setComboToDelete] = useState<{ id: string; name: string } | null>(null);
@@ -42,28 +73,165 @@ export function CampaignDetailCombosPanel({
   const { data: passes = [] } = useQuery({
     queryKey: ['admin-passes'],
     queryFn: listAdminPasses,
-    enabled: showAddForm && canEdit,
+    enabled: (showAddForm || showQuickGenerator) && canEdit,
   });
+
+  const activePasses = passes.filter((p) => p.isActive);
+  const passGroups = useMemo(() => groupDigitalPasses(activePasses), [activePasses]);
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ['admin-campaign-detail', campaignId] });
+
+  const resetForm = () => {
+    setEditingComboId(null);
+    setName('1 PASE');
+    setPrice(String(DEFAULT_FICHAS_PER_PASS * DEFAULT_FICHA_VALUE));
+    setPassQuantity('1');
+    setFichaQuantity(String(DEFAULT_FICHAS_PER_PASS));
+    setUnitFichaValue(String(DEFAULT_FICHA_VALUE));
+    setBadgeLabel('');
+    setSelectedPassIds([]);
+    setNameTouched(false);
+    setFichasTouched(false);
+    setPriceTouched(false);
+  };
+
+  const openCreateForm = () => {
+    resetForm();
+    setShowQuickGenerator(false);
+    setErrorMsg(null);
+    setShowAddForm((prev) => !prev);
+  };
+
+  const openEditForm = (combo: AdminCampaignDetail['combos'][number]) => {
+    setShowQuickGenerator(false);
+    setEditingComboId(combo.id);
+    setName(combo.name);
+    setPrice(String(combo.price));
+    setPassQuantity(String(combo.passQuantity));
+    setFichaQuantity(String(combo.fichaQuantity));
+    setBadgeLabel(combo.badgeLabel ?? '');
+    setSelectedPassIds((combo.passItems ?? []).map((pi) => pi.digitalPass.id));
+    setNameTouched(true);
+    setFichasTouched(true);
+    setPriceTouched(true);
+    setErrorMsg(null);
+    setShowAddForm(true);
+  };
+
+  const openQuickGenerator = () => {
+    const existingPassCounts = new Set(combos.map((c) => c.passQuantity));
+    const availableDefaults = PRESET_PASS_COUNTS.filter((n) => !existingPassCounts.has(n));
+    setQuickSelectedCounts(
+      availableDefaults.length > 0 ? availableDefaults.slice(0, 4) : [1, 2, 3, 5],
+    );
+    setShowAddForm(false);
+    setErrorMsg(null);
+    setShowQuickGenerator((prev) => !prev);
+  };
+
+  const handlePassQtyChange = (raw: string) => {
+    setPassQuantity(raw);
+    if (editingComboId) return;
+    const passesNum = Math.max(1, Number(raw) || 0);
+    const fichaVal = Math.max(1, Number(unitFichaValue) || DEFAULT_FICHA_VALUE);
+    if (!raw || Number(raw) < 1) return;
+
+    const nextFichas = passesNum * DEFAULT_FICHAS_PER_PASS;
+    if (!nameTouched) setName(buildComboName(passesNum));
+    if (!fichasTouched) setFichaQuantity(String(nextFichas));
+    if (!priceTouched) {
+      const effectiveFichas = fichasTouched ? Math.max(1, Number(fichaQuantity) || 1) : nextFichas;
+      setPrice(String(effectiveFichas * fichaVal));
+    }
+  };
+
+  const handleUnitFichaValueChange = (raw: string) => {
+    setUnitFichaValue(raw);
+    if (editingComboId) return;
+    const fichaVal = Math.max(1, Number(raw) || 0);
+    const currentFichas = Math.max(1, Number(fichaQuantity) || DEFAULT_FICHAS_PER_PASS);
+    if (!raw || Number(raw) < 1) return;
+    if (!priceTouched) {
+      setPrice(String(currentFichas * fichaVal));
+    }
+  };
+
+  const handleFichaQtyChange = (raw: string) => {
+    setFichaQuantity(raw);
+    setFichasTouched(true);
+    if (editingComboId) return;
+    const fichasNum = Math.max(1, Number(raw) || 0);
+    const fichaVal = Math.max(1, Number(unitFichaValue) || DEFAULT_FICHA_VALUE);
+    if (!raw || Number(raw) < 1) return;
+    if (!priceTouched) {
+      setPrice(String(fichasNum * fichaVal));
+    }
+  };
 
   const createMutation = useMutation({
     mutationFn: createAdminCombo,
     onSuccess: () => {
       setShowAddForm(false);
-      setName('');
-      setPrice('');
-      setPassQuantity('1');
-      setFichaQuantity('1');
-      setBadgeLabel('');
-      setSelectedPassIds([]);
+      resetForm();
       setErrorMsg(null);
       setStatusMsg('Combo agregado correctamente.');
       void refresh();
     },
     onError: (err) => {
       setErrorMsg(err instanceof ApiError ? err.message : 'No se pudo crear el combo');
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({
+      comboId,
+      payload,
+    }: {
+      comboId: string;
+      payload: Parameters<typeof updateAdminCombo>[1];
+    }) => updateAdminCombo(comboId, payload),
+    onSuccess: () => {
+      setShowAddForm(false);
+      resetForm();
+      setErrorMsg(null);
+      setStatusMsg('Combo actualizado correctamente.');
+      void refresh();
+    },
+    onError: (err) => {
+      setErrorMsg(err instanceof ApiError ? err.message : 'No se pudo actualizar el combo');
+    },
+  });
+
+  const batchCreateMutation = useMutation({
+    mutationFn: async (
+      items: Array<{
+        name: string;
+        price: number;
+        passQuantity: number;
+        fichaQuantity: number;
+        passItems?: Array<{ digitalPassId: string; quantity: number }>;
+      }>,
+    ) => {
+      for (const item of items) {
+        await createAdminCombo({
+          campaignId,
+          ...item,
+        });
+      }
+      return items.length;
+    },
+    onSuccess: (count) => {
+      setShowQuickGenerator(false);
+      setErrorMsg(null);
+      setStatusMsg(`${count} combos creados correctamente.`);
+      void refresh();
+    },
+    onError: (err) => {
+      setErrorMsg(
+        err instanceof ApiError ? err.message : 'No se pudieron crear todos los combos rápidos',
+      );
+      void refresh();
     },
   });
 
@@ -83,11 +251,17 @@ export function CampaignDetailCombosPanel({
     },
   });
 
-  const togglePass = (passId: string) => {
-    setSelectedPassIds((prev) =>
-      prev.includes(passId) ? prev.filter((id) => id !== passId) : [...prev, passId],
+  const toggleQuickCount = (count: number) => {
+    setQuickSelectedCounts((prev) =>
+      prev.includes(count)
+        ? prev.filter((n) => n !== count)
+        : [...prev, count].sort((a, b) => a - b),
     );
   };
+
+  const isSaving = createMutation.isPending || updateMutation.isPending;
+  const parsedQuickFichaValue = Math.max(1, Number(quickFichaValue) || DEFAULT_FICHA_VALUE);
+  const parsedQuickFichasPerPass = Math.max(1, Number(quickFichasPerPass) || DEFAULT_FICHAS_PER_PASS);
 
   return (
     <section className="rounded-2xl border bg-white p-6 shadow-sm space-y-4">
@@ -98,14 +272,24 @@ export function CampaignDetailCombosPanel({
         </h2>
 
         {canEdit ? (
-          <button
-            type="button"
-            onClick={() => setShowAddForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 active:scale-95 transition"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Agregar combo
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openQuickGenerator}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 active:scale-95 transition"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Generar combos rápidos (1:4)
+            </button>
+            <button
+              type="button"
+              onClick={openCreateForm}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 active:scale-95 transition"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Agregar combo
+            </button>
+          </div>
         ) : null}
       </div>
 
@@ -121,10 +305,202 @@ export function CampaignDetailCombosPanel({
         </div>
       ) : null}
 
+      {/* Generador rápido 1:4 */}
+      {showQuickGenerator && canEdit ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 space-y-4 dark:border-amber-800 dark:bg-amber-950/30">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/70 pb-2.5 dark:border-amber-800/70">
+            <div>
+              <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                Generador rápido de combos (relación 1:4)
+              </h3>
+              <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                Definí el valor por ficha y la cantidad de fichas por pase; marcá los combos que querés crear de una sola vez.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Valor por ficha (CRC)
+              </label>
+              <input
+                type="number"
+                min={100}
+                step={100}
+                value={quickFichaValue}
+                onChange={(e) => setQuickFichaValue(e.target.value)}
+                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Preestablecido en ₡1,000 por ficha (podés ajustarlo).
+              </p>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Fichas por cada pase
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={quickFichasPerPass}
+                onChange={(e) => setQuickFichasPerPass(e.target.value)}
+                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Relación estándar: 4 fichas por pase (₡{(parsedQuickFichasPerPass * parsedQuickFichaValue).toLocaleString('es-CR')} por pase).
+              </p>
+            </div>
+          </div>
+
+          {passGroups.length > 0 ? (
+            <div className="space-y-1.5">
+              <span className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Diseño digital (Pase + Ficha) a vincular en todos los combos generados (opcional)
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {passGroups.map((group) => {
+                  const selected = isPassGroupSelected(group, quickPassIds);
+                  return (
+                    <button
+                      key={group.key}
+                      type="button"
+                      onClick={() =>
+                        setQuickPassIds((prev) => togglePassGroupSelection(group, prev))
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold active:scale-95 transition ${
+                        selected
+                          ? 'border-blue-600 bg-blue-50 text-blue-800 dark:bg-blue-950/70 dark:text-blue-200 dark:border-blue-500'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                      }`}
+                    >
+                      <span>{group.baseName}</span>
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {getGroupVariantLabel(group)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold text-slate-600">
+              Combos predefinidos a crear
+            </span>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+              {PRESET_PASS_COUNTS.map((count) => {
+                const checked = quickSelectedCounts.includes(count);
+                const fichas = count * parsedQuickFichasPerPass;
+                const comboPrice = fichas * parsedQuickFichaValue;
+                const alreadyExists = combos.some(
+                  (c) => c.passQuantity === count || c.name.toUpperCase() === buildComboName(count),
+                );
+                return (
+                  <label
+                    key={count}
+                    className={`cursor-pointer rounded-xl border p-3 text-xs transition ${
+                      checked
+                        ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-500/20'
+                        : 'border-slate-200 bg-white hover:border-blue-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-900">{buildComboName(count)}</span>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleQuickCount(count)}
+                        className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                      />
+                    </div>
+                    <p className="mt-1 text-slate-600">
+                      {count} {count === 1 ? 'pase' : 'pases'} · {fichas} fichas
+                    </p>
+                    <p className="mt-0.5 font-extrabold text-blue-700">{formatCRC(comboPrice)}</p>
+                    {alreadyExists ? (
+                      <span className="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                        Ya existe uno similar
+                      </span>
+                    ) : null}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowQuickGenerator(false)}
+              className="rounded-lg border bg-white px-3 py-1.5 text-xs font-medium text-slate-600 active:scale-95 transition"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={quickSelectedCounts.length === 0 || batchCreateMutation.isPending}
+              onClick={() => {
+                const passItems =
+                  quickPassIds.length > 0
+                    ? quickPassIds.map((digitalPassId) => ({ digitalPassId, quantity: 1 }))
+                    : undefined;
+                batchCreateMutation.mutate(
+                  quickSelectedCounts.map((count) => {
+                    const fichas = count * parsedQuickFichasPerPass;
+                    return {
+                      name: buildComboName(count),
+                      passQuantity: count,
+                      fichaQuantity: fichas,
+                      price: fichas * parsedQuickFichaValue,
+                      passItems,
+                    };
+                  }),
+                );
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 active:scale-95 transition"
+            >
+              {batchCreateMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : null}
+              {batchCreateMutation.isPending
+                ? 'Creando combos...'
+                : `Crear ${quickSelectedCounts.length} ${
+                    quickSelectedCounts.length === 1 ? 'combo' : 'combos'
+                  }`}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Formulario crear / editar combo */}
       {showAddForm && canEdit ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            const passItemsPayload = selectedPassIds.map((digitalPassId) => ({
+              digitalPassId,
+              quantity: 1,
+            }));
+
+            if (editingComboId) {
+              updateMutation.mutate({
+                comboId: editingComboId,
+                payload: {
+                  name: name.trim(),
+                  price: Number(price),
+                  passQuantity: Number(passQuantity),
+                  fichaQuantity: Number(fichaQuantity),
+                  badgeLabel: badgeLabel.trim() || null,
+                  passItems: passItemsPayload,
+                },
+              });
+              return;
+            }
+
             createMutation.mutate({
               campaignId,
               name: name.trim(),
@@ -132,15 +508,56 @@ export function CampaignDetailCombosPanel({
               passQuantity: Number(passQuantity),
               fichaQuantity: Number(fichaQuantity),
               badgeLabel: badgeLabel.trim() || undefined,
-              passItems:
-                selectedPassIds.length > 0
-                  ? selectedPassIds.map((digitalPassId) => ({ digitalPassId, quantity: 1 }))
-                  : undefined,
+              passItems: passItemsPayload.length > 0 ? passItemsPayload : undefined,
             });
           }}
           className="rounded-xl border bg-slate-50 p-4 space-y-3"
         >
+          <div className="flex items-center justify-between border-b border-slate-200 pb-2 text-xs font-bold text-slate-800">
+            <span>{editingComboId ? `Editando combo: ${name}` : 'Nuevo combo (relación 1:4)'}</span>
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Cantidad de pases
+              </label>
+              <input
+                required
+                type="number"
+                min={1}
+                value={passQuantity}
+                onChange={(e) => handlePassQtyChange(e.target.value)}
+                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Fichas de regalo
+              </label>
+              <input
+                required
+                type="number"
+                min={1}
+                value={fichaQuantity}
+                onChange={(e) => handleFichaQtyChange(e.target.value)}
+                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            {!editingComboId ? (
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Valor por ficha (CRC)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={unitFichaValue}
+                  onChange={(e) => handleUnitFichaValueChange(e.target.value)}
+                  className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                />
+              </div>
+            ) : null}
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Nombre del combo
@@ -149,21 +566,27 @@ export function CampaignDetailCombosPanel({
                 required
                 minLength={2}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setNameTouched(true);
+                }}
                 placeholder="Ej. 4 PASES"
                 className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Precio (CRC)
+                Precio total (CRC)
               </label>
               <input
                 required
                 type="number"
                 min={1}
                 value={price}
-                onChange={(e) => setPrice(e.target.value)}
+                onChange={(e) => {
+                  setPrice(e.target.value);
+                  setPriceTouched(true);
+                }}
                 placeholder="16000"
                 className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
               />
@@ -180,59 +603,36 @@ export function CampaignDetailCombosPanel({
                 className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Cantidad de pases
-              </label>
-              <input
-                required
-                type="number"
-                min={1}
-                value={passQuantity}
-                onChange={(e) => setPassQuantity(e.target.value)}
-                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Fichas de regalo
-              </label>
-              <input
-                required
-                type="number"
-                min={1}
-                value={fichaQuantity}
-                onChange={(e) => setFichaQuantity(e.target.value)}
-                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
-              />
-            </div>
           </div>
 
-          {passes.length > 0 ? (
+          {passGroups.length > 0 ? (
             <div className="space-y-1.5">
-              <span className="block text-xs font-semibold text-slate-600">
-                Pases digitales vinculados (opcional)
+              <span className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Diseño digital vinculado (Pase + Ficha, opcional)
               </span>
               <div className="flex flex-wrap gap-2">
-                {passes
-                  .filter((p) => p.isActive)
-                  .map((pass) => {
-                    const selected = selectedPassIds.includes(pass.id);
-                    return (
-                      <button
-                        key={pass.id}
-                        type="button"
-                        onClick={() => togglePass(pass.id)}
-                        className={`rounded-lg border px-2.5 py-1 text-xs font-semibold active:scale-95 transition ${
-                          selected
-                            ? 'border-blue-600 bg-blue-50 text-blue-800'
-                            : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300'
-                        }`}
-                      >
-                        {pass.name}
-                      </button>
-                    );
-                  })}
+                {passGroups.map((group) => {
+                  const selected = isPassGroupSelected(group, selectedPassIds);
+                  return (
+                    <button
+                      key={group.key}
+                      type="button"
+                      onClick={() =>
+                        setSelectedPassIds((prev) => togglePassGroupSelection(group, prev))
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold active:scale-95 transition ${
+                        selected
+                          ? 'border-blue-600 bg-blue-50 text-blue-800 dark:bg-blue-950/70 dark:text-blue-200 dark:border-blue-500'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                      }`}
+                    >
+                      <span>{group.baseName}</span>
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {getGroupVariantLabel(group)}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ) : null}
@@ -240,18 +640,21 @@ export function CampaignDetailCombosPanel({
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setShowAddForm(false)}
+              onClick={() => {
+                setShowAddForm(false);
+                resetForm();
+              }}
               className="rounded-lg border bg-white px-3 py-1.5 text-xs font-medium text-slate-600 active:scale-95 transition"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              disabled={createMutation.isPending}
+              disabled={isSaving}
               className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 active:scale-95 transition"
             >
-              {createMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-              {createMutation.isPending ? 'Guardando...' : 'Guardar combo'}
+              {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              {isSaving ? 'Guardando...' : editingComboId ? 'Guardar cambios' : 'Guardar combo'}
             </button>
           </div>
         </form>
@@ -264,6 +667,7 @@ export function CampaignDetailCombosPanel({
           {combos.map((combo) => {
             const isDeletingThis =
               deleteMutation.isPending && deleteMutation.variables === combo.id;
+            const hasLinkedPass = Boolean(combo.passItems && combo.passItems.length > 0);
             return (
               <div
                 key={combo.id}
@@ -275,15 +679,36 @@ export function CampaignDetailCombosPanel({
                     <span className="font-extrabold text-blue-700">{formatCRC(combo.price)}</span>
                   </div>
                   <p className="text-slate-600">
-                    {combo.passQuantity} pases · {combo.fichaQuantity} fichas de regalo
+                    {combo.passQuantity} {combo.passQuantity === 1 ? 'pase' : 'pases'} ·{' '}
+                    {combo.fichaQuantity} fichas de regalo
                   </p>
-                  {combo.passItems && combo.passItems.length > 0 ? (
+                  {hasLinkedPass ? (
                     <div className="pt-1 border-t space-y-1">
-                      {combo.passItems.map((pi) => (
-                        <div key={pi.id} className="text-[11px] text-emerald-700 font-medium">
-                          Pase vinculado: {pi.digitalPass.name}
-                        </div>
-                      ))}
+                      {Array.from(
+                        combo.passItems!.reduce((acc, pi) => {
+                          const base = extractPassBaseName(pi.digitalPass.name);
+                          const current = acc.get(base) ?? { hasPass: false, hasFicha: false };
+                          if (pi.digitalPass.kind === 'FICHA') current.hasFicha = true;
+                          else current.hasPass = true;
+                          acc.set(base, current);
+                          return acc;
+                        }, new Map<string, { hasPass: boolean; hasFicha: boolean }>()),
+                      ).map(([base, flags]) => {
+                        const suffix =
+                          flags.hasPass && flags.hasFicha
+                            ? 'Pase + Ficha'
+                            : flags.hasFicha
+                              ? 'Solo Ficha'
+                              : 'Solo Pase';
+                        return (
+                          <div
+                            key={base}
+                            className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium"
+                          >
+                            Diseño vinculado: {base} ({suffix})
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : (
                     <div className="pt-1 border-t text-[11px] text-amber-700">
@@ -293,7 +718,15 @@ export function CampaignDetailCombosPanel({
                 </div>
 
                 {canEdit ? (
-                  <div className="flex justify-end pt-1">
+                  <div className="flex items-center justify-end gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openEditForm(combo)}
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 active:scale-95 transition"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      {hasLinkedPass ? 'Editar' : 'Vincular pase / Editar'}
+                    </button>
                     <button
                       type="button"
                       disabled={isDeletingThis}

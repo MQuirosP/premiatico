@@ -1,9 +1,10 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Award, Calendar, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, Award, Calendar, HelpCircle, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { DrawModeTutorialModal, type TutorialTab } from '@/components/admin/draw-mode-tutorial-modal';
 import {
   PremiumDatePicker,
   PremiumDateTimePicker,
@@ -69,6 +70,8 @@ export function CampaignPrizesBuilder({
   const isSingleWinnerCampaign = drawMode === CAMPAIGN_DRAW_MODE.SINGLE_WINNER;
   const queryClient = useQueryClient();
   const [showAddForm, setShowAddForm] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [tutorialTab, setTutorialTab] = useState<TutorialTab>(drawMode);
   const [editingPrizeId, setEditingPrizeId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -243,6 +246,17 @@ export function CampaignPrizesBuilder({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setTutorialTab(drawMode);
+              setTutorialOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 whitespace-nowrap active:scale-95 transition"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+            ¿Cómo funciona?
+          </button>
           <Link
             href={`/admin/sorteos?campaignId=${encodeURIComponent(campaignId)}`}
             className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 whitespace-nowrap active:scale-95 transition"
@@ -411,6 +425,9 @@ export function CampaignPrizesBuilder({
                     value={drawAt}
                     onChange={setDrawAt}
                   />
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Opcional. Si es futura, no se podrá evaluar hasta esa hora.
+                  </p>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
@@ -489,6 +506,9 @@ export function CampaignPrizesBuilder({
                 placeholder="Ej. 8000 (vacío = cualquier monto)"
                 className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Vacío = participan todas las fichas sin monto mínimo.
+              </p>
             </div>
 
             <div className="sm:col-span-2 lg:col-span-3">
@@ -505,16 +525,29 @@ export function CampaignPrizesBuilder({
               />
             </div>
 
-            <div className="sm:col-span-2 lg:col-span-3">
+            <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setShowAdvancedRules((v) => !v)}
                 className="text-xs font-semibold text-blue-700 hover:underline"
               >
                 {showAdvancedRules
-                  ? '− Ocultar criterios avanzados de elegibilidad'
-                  : '+ Configurar criterios avanzados (acumulado, ventana de compra, combo, peso)'}
+                  ? '− Ocultar criterios avanzados (opcionales)'
+                  : '+ Criterios avanzados (opcional: dejalos por defecto si participan todos)'}
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTutorialTab('PRIZE_FIELDS');
+                  setTutorialOpen(true);
+                }}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-blue-600"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                ¿Qué significa cada campo?
+              </button>
+            </div>
+            <div className="sm:col-span-2 lg:col-span-3 -mt-2">
               {showAdvancedRules ? (
                 <div className="mt-2.5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 rounded-lg border border-slate-200 bg-white p-3">
                   <div>
@@ -748,6 +781,11 @@ export function CampaignPrizesBuilder({
           })}
         </div>
       )}
+      <DrawModeTutorialModal
+        open={tutorialOpen}
+        initialTab={tutorialTab}
+        onClose={() => setTutorialOpen(false)}
+      />
     </section>
   );
 }

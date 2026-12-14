@@ -2,6 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { getGroupVariantLabel, groupDigitalPasses } from '@/lib/pass-groups';
 import type { AdminCampaign, DigitalPass } from '@/types/campaign';
 
 export interface ComboCreatePayload {
@@ -40,24 +41,23 @@ export function CampaignCombosPanel({
   const [comboPassQty, setComboPassQty] = useState(1);
   const [comboFichaQty, setComboFichaQty] = useState(4);
   const [comboBadge, setComboBadge] = useState('');
-  const [comboPassId, setComboPassId] = useState('');
-  const [comboFichaPassId, setComboFichaPassId] = useState('');
+  const [selectedGroupKey, setSelectedGroupKey] = useState('');
 
   if (!campaign) return null;
 
-  const passOptions = (passes ?? []).filter((p) => p.kind !== 'FICHA');
-  const fichaOptions = (passes ?? []).filter((p) => p.kind === 'FICHA');
+  const passGroups = groupDigitalPasses((passes ?? []).filter((p) => p.isActive));
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        const chosenGroup = passGroups.find((g) => g.key === selectedGroupKey);
         const passItems: Array<{ digitalPassId: string; quantity: number }> = [];
-        if (comboPassId) {
-          passItems.push({ digitalPassId: comboPassId, quantity: comboPassQty });
+        if (chosenGroup?.pass) {
+          passItems.push({ digitalPassId: chosenGroup.pass.id, quantity: comboPassQty });
         }
-        if (comboFichaPassId) {
-          passItems.push({ digitalPassId: comboFichaPassId, quantity: comboFichaQty });
+        if (chosenGroup?.ficha) {
+          passItems.push({ digitalPassId: chosenGroup.ficha.id, quantity: comboFichaQty });
         }
         onCreateCombo({
           campaignId: campaign.id,
@@ -207,36 +207,19 @@ export function CampaignCombosPanel({
             className="w-full rounded-lg border px-3 py-2 text-sm"
           />
         </div>
-        <div className="sm:col-span-2 lg:col-span-3">
+        <div className="sm:col-span-2 lg:col-span-5">
           <label className="block text-xs font-semibold text-slate-600 mb-1">
-            Sticker de Pase (Tu Pase)
+            Diseño digital vinculado (Pase + Ficha)
           </label>
           <select
-            value={comboPassId}
-            onChange={(e) => setComboPassId(e.target.value)}
+            value={selectedGroupKey}
+            onChange={(e) => setSelectedGroupKey(e.target.value)}
             className="w-full rounded-lg border px-3 py-2 text-sm bg-white"
           >
-            <option value="">Sin sticker de pase vinculado</option>
-            {passOptions.map((pass) => (
-              <option key={pass.id} value={pass.id}>
-                {pass.name} ({pass.mimeType})
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="sm:col-span-2 lg:col-span-2">
-          <label className="block text-xs font-semibold text-slate-600 mb-1">
-            Sticker de Ficha (Tu Ficha)
-          </label>
-          <select
-            value={comboFichaPassId}
-            onChange={(e) => setComboFichaPassId(e.target.value)}
-            className="w-full rounded-lg border px-3 py-2 text-sm bg-white"
-          >
-            <option value="">Sin sticker de ficha vinculado</option>
-            {fichaOptions.map((pass) => (
-              <option key={pass.id} value={pass.id}>
-                {pass.name} ({pass.mimeType})
+            <option value="">Sin diseño vinculado (usa plantilla por defecto)</option>
+            {passGroups.map((group) => (
+              <option key={group.key} value={group.key}>
+                {group.baseName} ({getGroupVariantLabel(group)})
               </option>
             ))}
           </select>

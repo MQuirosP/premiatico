@@ -363,6 +363,24 @@ export async function createAdminCombo(payload: {
   });
 }
 
+export async function updateAdminCombo(
+  id: string,
+  payload: {
+    name?: string;
+    price?: number;
+    passQuantity?: number;
+    fichaQuantity?: number;
+    badgeLabel?: string | null;
+    isActive?: boolean;
+    passItems?: Array<{ digitalPassId: string; quantity: number }>;
+  },
+): Promise<unknown> {
+  return apiRequest(`/admin/combos/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function deleteAdminCampaign(id: string): Promise<{ deleted: boolean }> {
   return apiRequest(`/admin/campaigns/${id}`, { method: 'DELETE' });
 }

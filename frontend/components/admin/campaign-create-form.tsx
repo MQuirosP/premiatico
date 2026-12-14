@@ -1,8 +1,10 @@
 'use client';
 
+import { HelpCircle } from 'lucide-react';
 import { useState } from 'react';
 import { CampaignImagesCarouselEditor } from '@/components/admin/campaign-images-carousel';
 import { CampaignThemePicker } from '@/components/admin/campaign-theme-picker';
+import { DrawModeTutorialModal } from '@/components/admin/draw-mode-tutorial-modal';
 import { PremiumDateTimePicker } from '@/components/ui/premium-date-time-picker';
 import type { CampaignThemeColor } from '@/lib/campaign-themes';
 import {
@@ -64,6 +66,7 @@ export function CampaignCreateForm({
   const [themeColor, setThemeColor] = useState<CampaignThemeColor>('classic');
   const [countdownTitle, setCountdownTitle] = useState('');
   const [drawMode, setDrawMode] = useState<CampaignDrawMode>(CAMPAIGN_DRAW_MODE.SINGLE_WINNER);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [endAt, setEndAt] = useState('');
   const [drawAt, setDrawAt] = useState('');
   const [drawReference, setDrawReference] = useState('');
@@ -275,9 +278,19 @@ export function CampaignCreateForm({
 
       {/* 3. Modalidad de sorteo y ganadores */}
       <div className="space-y-3">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 border-b pb-2">
-          3. Modalidad de sorteo y ganadores
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            3. Modalidad de sorteo y ganadores
+          </h3>
+          <button
+            type="button"
+            onClick={() => setTutorialOpen(true)}
+            className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 active:scale-95 transition"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+            Ver tutorial de modalidades
+          </button>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {DRAW_MODE_OPTIONS.map((opt) => (
             <button
@@ -343,6 +356,11 @@ export function CampaignCreateForm({
           Guardar borrador
         </button>
       </div>
+      <DrawModeTutorialModal
+        open={tutorialOpen}
+        initialTab={drawMode}
+        onClose={() => setTutorialOpen(false)}
+      />
     </form>
   );
 }

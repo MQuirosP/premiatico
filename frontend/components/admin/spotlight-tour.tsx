@@ -23,38 +23,33 @@ interface TargetRect {
   height: number;
 }
 
+function findVisibleTarget(selector?: string): Element | null {
+  if (!selector || typeof document === 'undefined') return null;
+  const matches = Array.from(document.querySelectorAll(selector));
+  for (const el of matches) {
+    const box = el.getBoundingClientRect();
+    if (box.width > 0 && box.height > 0) {
+      return el;
+    }
+  }
+  return null;
+}
+
 export function SpotlightTour({ open, steps, onFinish, onSkip }: SpotlightTourProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<TargetRect | null>(null);
 
-  const activeSteps = steps.filter((step) => {
-    if (!step.selector) return true;
-    if (typeof document === 'undefined') return true;
-    const el = document.querySelector(step.selector);
-    if (!el) return false;
-    const box = el.getBoundingClientRect();
-    return box.width > 0 && box.height > 0;
-  });
-
-  const safeSteps = activeSteps.length > 0 ? activeSteps : steps;
+  const safeSteps = steps;
   const current = safeSteps[Math.min(stepIndex, safeSteps.length - 1)];
 
   const measure = useCallback(() => {
     if (!open || !current) return;
-    if (!current.selector) {
-      setRect(null);
-      return;
-    }
-    const el = document.querySelector(current.selector);
+    const el = findVisibleTarget(current.selector);
     if (!el) {
       setRect(null);
       return;
     }
     const box = el.getBoundingClientRect();
-    if (box.width === 0 && box.height === 0) {
-      setRect(null);
-      return;
-    }
     const padding = 8;
     setRect({
       top: Math.max(8, box.top - padding),
@@ -70,11 +65,9 @@ export function SpotlightTour({ open, steps, onFinish, onSkip }: SpotlightTourPr
       setRect(null);
       return;
     }
-    if (current?.selector) {
-      const el = document.querySelector(current.selector);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
-      }
+    const el = findVisibleTarget(current?.selector);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
     }
     const timer = window.setTimeout(measure, 120);
     window.addEventListener('resize', measure);
