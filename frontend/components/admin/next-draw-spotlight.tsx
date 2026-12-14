@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDown, Calendar, Clock, Trophy, Users, Zap } from 'lucide-react';
+import { Calendar, Clock, Trophy, Users, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { EligibleParticipantsModal } from '@/components/admin/eligible-participants-modal';
 import { PRIZE_CATEGORY } from '@/lib/domain-constants';
@@ -111,20 +111,14 @@ export function NextDrawSpotlight({ prize, nowMs, onFocusPrize }: NextDrawSpotli
               <Users className="h-3.5 w-3.5" />
               Ver elegibles
             </button>
-            {onFocusPrize ? (
+            {onFocusPrize && !isBeforeDrawAt ? (
               <button
                 type="button"
                 onClick={() => onFocusPrize(prize.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold active:scale-95 transition ${
-                  !isBeforeDrawAt
-                    ? 'bg-amber-500 text-slate-950 hover:bg-amber-400 shadow-sm'
-                    : isFlash
-                      ? 'bg-purple-600 text-white hover:bg-purple-500 shadow-sm'
-                      : 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600'
-                }`}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-400 shadow-sm active:scale-95 transition"
               >
-                {!isBeforeDrawAt ? <Trophy className="h-3.5 w-3.5" /> : <ArrowDown className="h-3.5 w-3.5" />}
-                {!isBeforeDrawAt ? 'Ir a evaluar' : 'Ver detalle'}
+                <Trophy className="h-3.5 w-3.5" />
+                Ir a evaluar
               </button>
             ) : null}
           </div>
