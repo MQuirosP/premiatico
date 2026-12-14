@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, HelpCircle, Settings, Trophy } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronUp, HelpCircle, Settings, Trophy, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -14,6 +14,7 @@ import { DrawsCenterSkeleton } from '@/components/ui/skeleton';
 import {
   CAMPAIGN_DRAW_MODE,
   CAMPAIGN_STATUS,
+  PRIZE_CATEGORY,
   getCampaignStatusBadge,
 } from '@/lib/domain-constants';
 import {
@@ -44,6 +45,8 @@ function AdminDrawsCenterInner() {
   const router = useRouter();
   const campaignIdParam = searchParams.get('campaignId') ?? '';
   const [activeTab, setActiveTab] = useState<SorteosTab>(SORTEOS_TAB.PENDING);
+  const [pendingFilter, setPendingFilter] = useState<'ALL' | 'MAIN' | 'FLASH'>('ALL');
+  const [showFutureFlash, setShowFutureFlash] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
 
   const { data: campaigns, isLoading: loadingCampaigns } = useQuery({
@@ -120,6 +123,24 @@ function AdminDrawsCenterInner() {
 
   const pendingCount = pendingPrizes.length + (hasPendingMainWinner ? 1 : 0);
   const evaluatedCount = evaluatedPrizes.length + (hasEvaluatedMainWinner ? 1 : 0);
+
+  const pendingMainPrizes = pendingPrizes.filter((p) => p.prizeType !== PRIZE_CATEGORY.FLASH);
+  const pendingFlashPrizes = pendingPrizes.filter((p) => p.prizeType === PRIZE_CATEGORY.FLASH);
+  const mainCount = pendingMainPrizes.length + (hasPendingMainWinner ? 1 : 0);
+  const flashCount = pendingFlashPrizes.length;
+  const hasBothCategories = mainCount > 0 && flashCount > 0;
+
+  const nowMs = Date.now();
+  const readyFlash = pendingFlashPrizes.filter(
+    (p) => !p.drawAt || new Date(p.drawAt).getTime() <= nowMs,
+  );
+  const futureFlash = pendingFlashPrizes.filter(
+    (p) => p.drawAt && new Date(p.drawAt).getTime() > nowMs,
+  );
+  const visibleFlashPrizes = showFutureFlash
+    ? pendingFlashPrizes
+    : [...readyFlash, ...futureFlash.slice(0, 2)];
+  const hiddenFutureCount = Math.max(0, futureFlash.length - 2);
 
   return (
     <div className="space-y-5">
@@ -238,22 +259,113 @@ function AdminDrawsCenterInner() {
       ) : loadingDetail || !campaign ? (
         <DrawsCenterSkeleton />
       ) : activeTab === SORTEOS_TAB.PENDING ? (
-        <div className="space-y-4">
-          {pendingPrizes.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2">
-              {pendingPrizes.map((prize) => (
-                <PrizeEvaluationCard
-                  key={prize.id}
-                  campaignId={campaign.id}
-                  campaignStatus={campaign.status}
-                  digits={digits}
-                  prize={prize}
-                />
-              ))}
+        <div className="space-y-6">
+          {hasBothCategories ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingFilter('ALL')}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  pendingFilter === 'ALL'
+                    ? 'bg-slate-900 text-white dark:bg-blue-600'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                }`}
+              >
+                Todos ({pendingCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingFilter('MAIN')}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  pendingFilter === 'MAIN'
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                }`}
+              >
+                <Trophy className="h-3.5 w-3.5" />
+                Principales ({mainCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingFilter('FLASH')}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  pendingFilter === 'FLASH'
+                    ? 'bg-purple-600 text-white'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                }`}
+              >
+                <Zap className="h-3.5 w-3.5" />
+                Sorteos Flash ({flashCount})
+              </button>
             </div>
           ) : null}
 
-          {hasPendingMainWinner ? <SingleWinnerEvaluationCard campaign={campaign} /> : null}
+          {mainCount > 0 && pendingFilter !== 'FLASH' ? (
+            <section className="space-y-3">
+              {hasBothCategories ? (
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <Trophy className="h-4 w-4 text-amber-500" />
+                  Premios Principales ({mainCount})
+                </h2>
+              ) : null}
+              {hasPendingMainWinner ? <SingleWinnerEvaluationCard campaign={campaign} /> : null}
+              {pendingMainPrizes.length > 0 ? (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {pendingMainPrizes.map((prize) => (
+                    <PrizeEvaluationCard
+                      key={prize.id}
+                      campaignId={campaign.id}
+                      campaignStatus={campaign.status}
+                      digits={digits}
+                      prize={prize}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {flashCount > 0 && pendingFilter !== 'MAIN' ? (
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <Zap className="h-4 w-4 text-purple-500" />
+                  Sorteos Flash ({flashCount})
+                </h2>
+                {hiddenFutureCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowFutureFlash((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    {showFutureFlash ? (
+                      <>
+                        Ocultar próximos programados
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      </>
+                    ) : (
+                      <>
+                        Ver {hiddenFutureCount} próximos programados
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      </>
+                    )}
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                {visibleFlashPrizes.map((prize) => (
+                  <PrizeEvaluationCard
+                    key={prize.id}
+                    campaignId={campaign.id}
+                    campaignStatus={campaign.status}
+                    digits={digits}
+                    prize={prize}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           {pendingPrizes.length === 0 && !hasPendingMainWinner ? (
             <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500">
