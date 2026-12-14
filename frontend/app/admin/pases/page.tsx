@@ -7,6 +7,7 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { PassAiGeneratorPanel } from '@/components/admin/pass-ai-generator-panel';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TableSkeleton } from '@/components/ui/skeleton';
+import { ViewModeToggle, usePersistedViewMode } from '@/components/ui/view-mode-toggle';
 import { API_BASE_URL, ApiError, getAdminSessionToken } from '@/lib/api';
 import {
   getGroupVariantLabel,
@@ -45,6 +46,7 @@ export default function AdminPassesPage() {
   const [fichaFile, setFichaFile] = useState<File | null>(null);
   const [groupToDelete, setGroupToDelete] = useState<PassDesignGroup | null>(null);
   const [previewModal, setPreviewModal] = useState<DesignPreviewModalState | null>(null);
+  const [viewMode, setViewMode] = usePersistedViewMode('premiatico-pases-view', 'list');
   const [loadingGroupAction, setLoadingGroupAction] = useState<{
     key: string;
     mode: 'original' | 'stamped';
@@ -381,102 +383,208 @@ export default function AdminPassesPage() {
           No hay plantillas de pases ni fichas registradas aún.
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {designGroups.map((group) => {
-            const variantLabel = getGroupVariantLabel(group);
-            const hasBoth = Boolean(group.pass && group.ficha);
-            const hasStampableImage = Boolean(
-              (group.pass && group.pass.mimeType.startsWith('image/')) ||
-                (group.ficha && group.ficha.mimeType.startsWith('image/')),
-            );
-            const isViewingThis =
-              loadingGroupAction?.key === group.key && loadingGroupAction.mode === 'original';
-            const isStampingThis =
-              loadingGroupAction?.key === group.key && loadingGroupAction.mode === 'stamped';
-            const isDeletingThis =
-              deleteGroupMutation.isPending &&
-              deleteGroupMutation.variables?.some((id) => group.passIds.includes(id));
-            const cardBusy = isViewingThis || isStampingThis || isDeletingThis;
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              {designGroups.length} {designGroups.length === 1 ? 'diseño' : 'diseños'}
+            </span>
+            <ViewModeToggle value={viewMode} onChange={setViewMode} />
+          </div>
 
-            return (
-              <div
-                key={group.key}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-4 dark:border-slate-800 dark:bg-slate-900"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 space-y-1.5">
-                      <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm leading-snug break-words">
-                        {group.baseName}
-                      </h3>
-                      <span
-                        className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          hasBoth
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                            : group.ficha
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                              : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300'
-                        }`}
-                      >
-                        {variantLabel}
-                      </span>
+          {viewMode === 'list' ? (
+            <div className="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-sm overflow-hidden dark:border-slate-800 dark:bg-slate-900 dark:divide-slate-800">
+              {designGroups.map((group) => {
+                const variantLabel = getGroupVariantLabel(group);
+                const hasBoth = Boolean(group.pass && group.ficha);
+                const hasStampableImage = Boolean(
+                  (group.pass && group.pass.mimeType.startsWith('image/')) ||
+                    (group.ficha && group.ficha.mimeType.startsWith('image/')),
+                );
+                const isViewingThis =
+                  loadingGroupAction?.key === group.key && loadingGroupAction.mode === 'original';
+                const isStampingThis =
+                  loadingGroupAction?.key === group.key && loadingGroupAction.mode === 'stamped';
+                const isDeletingThis =
+                  deleteGroupMutation.isPending &&
+                  deleteGroupMutation.variables?.some((id) => group.passIds.includes(id));
+                const rowBusy = isViewingThis || isStampingThis || isDeletingThis;
+
+                return (
+                  <div
+                    key={group.key}
+                    className="px-3.5 py-2.5 sm:px-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm truncate">
+                          {group.baseName}
+                        </h3>
+                        <span
+                          className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            hasBoth
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              : group.ficha
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300'
+                          }`}
+                        >
+                          {variantLabel}
+                        </span>
+                      </div>
+                      <p className="hidden sm:block text-xs text-slate-600 dark:text-slate-300 truncate">
+                        {group.description}
+                      </p>
                     </div>
 
-                    <button
-                      type="button"
-                      title="Eliminar diseño"
-                      aria-label={`Eliminar ${group.baseName}`}
-                      disabled={cardBusy}
-                      onClick={() => setGroupToDelete(group)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 active:scale-95 transition dark:hover:bg-red-950/50 dark:hover:text-red-400"
-                    >
-                      {isDeletingThis ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-4 w-4" />
-                      )}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={rowBusy}
+                        onClick={() => void handleViewDesign(group)}
+                        className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60 active:scale-95 transition dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200 dark:hover:bg-blue-900/60"
+                      >
+                        {isViewingThis ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Eye className="h-3 w-3" />
+                        )}
+                        {isViewingThis ? 'Cargando...' : 'Ver'}
+                      </button>
+
+                      {hasStampableImage ? (
+                        <button
+                          type="button"
+                          disabled={rowBusy}
+                          onClick={() => void handleTestStamped(group)}
+                          className="inline-flex items-center gap-1 rounded-md border border-purple-200 bg-purple-50 px-2.5 py-1 text-[11px] font-semibold text-purple-700 hover:bg-purple-100 disabled:opacity-60 active:scale-95 transition dark:border-purple-800 dark:bg-purple-950/50 dark:text-purple-200 dark:hover:bg-purple-900/60"
+                        >
+                          {isStampingThis ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3 w-3" />
+                          )}
+                          {isStampingThis ? 'Estampando...' : 'Probar'}
+                        </button>
+                      ) : null}
+
+                      <button
+                        type="button"
+                        title="Eliminar diseño"
+                        aria-label={`Eliminar ${group.baseName}`}
+                        disabled={rowBusy}
+                        onClick={() => setGroupToDelete(group)}
+                        className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 active:scale-95 transition dark:hover:bg-red-950/50 dark:hover:text-red-400"
+                      >
+                        {isDeletingThis ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </div>
                   </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {designGroups.map((group) => {
+                const variantLabel = getGroupVariantLabel(group);
+                const hasBoth = Boolean(group.pass && group.ficha);
+                const hasStampableImage = Boolean(
+                  (group.pass && group.pass.mimeType.startsWith('image/')) ||
+                    (group.ficha && group.ficha.mimeType.startsWith('image/')),
+                );
+                const isViewingThis =
+                  loadingGroupAction?.key === group.key && loadingGroupAction.mode === 'original';
+                const isStampingThis =
+                  loadingGroupAction?.key === group.key && loadingGroupAction.mode === 'stamped';
+                const isDeletingThis =
+                  deleteGroupMutation.isPending &&
+                  deleteGroupMutation.variables?.some((id) => group.passIds.includes(id));
+                const cardBusy = isViewingThis || isStampingThis || isDeletingThis;
 
-                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
-                    {group.description}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-                  <button
-                    type="button"
-                    disabled={cardBusy}
-                    onClick={() => void handleViewDesign(group)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60 active:scale-95 transition dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200 dark:hover:bg-blue-900/60"
+                return (
+                  <div
+                    key={group.key}
+                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-4 dark:border-slate-800 dark:bg-slate-900"
                   >
-                    {isViewingThis ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Eye className="h-3.5 w-3.5" />
-                    )}
-                    {isViewingThis ? 'Cargando...' : 'Ver diseño'}
-                  </button>
+                    <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-1.5">
+                          <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm leading-snug break-words">
+                            {group.baseName}
+                          </h3>
+                          <span
+                            className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                              hasBoth
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                : group.ficha
+                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                  : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300'
+                            }`}
+                          >
+                            {variantLabel}
+                          </span>
+                        </div>
 
-                  {hasStampableImage ? (
-                    <button
-                      type="button"
-                      disabled={cardBusy}
-                      onClick={() => void handleTestStamped(group)}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-700 hover:bg-purple-100 disabled:opacity-60 active:scale-95 transition dark:border-purple-800 dark:bg-purple-950/50 dark:text-purple-200 dark:hover:bg-purple-900/60"
-                    >
-                      {isStampingThis ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Sparkles className="h-3.5 w-3.5" />
-                      )}
-                      {isStampingThis ? 'Estampando...' : 'Probar estampado'}
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
+                        <button
+                          type="button"
+                          title="Eliminar diseño"
+                          aria-label={`Eliminar ${group.baseName}`}
+                          disabled={cardBusy}
+                          onClick={() => setGroupToDelete(group)}
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 active:scale-95 transition dark:hover:bg-red-950/50 dark:hover:text-red-400"
+                        >
+                          {isDeletingThis ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+
+                      <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                        {group.description}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                      <button
+                        type="button"
+                        disabled={cardBusy}
+                        onClick={() => void handleViewDesign(group)}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60 active:scale-95 transition dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200 dark:hover:bg-blue-900/60"
+                      >
+                        {isViewingThis ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Eye className="h-3.5 w-3.5" />
+                        )}
+                        {isViewingThis ? 'Cargando...' : 'Ver diseño'}
+                      </button>
+
+                      {hasStampableImage ? (
+                        <button
+                          type="button"
+                          disabled={cardBusy}
+                          onClick={() => void handleTestStamped(group)}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-700 hover:bg-purple-100 disabled:opacity-60 active:scale-95 transition dark:border-purple-800 dark:bg-purple-950/50 dark:text-purple-200 dark:hover:bg-purple-900/60"
+                        >
+                          {isStampingThis ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3.5 w-3.5" />
+                          )}
+                          {isStampingThis ? 'Estampando...' : 'Probar estampado'}
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

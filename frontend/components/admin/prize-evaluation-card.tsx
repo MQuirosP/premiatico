@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Calendar,
   CheckCircle2,
+  Clock,
   Dices,
   Loader2,
   Mail,
@@ -16,8 +17,9 @@ import {
 import { useEffect, useState } from 'react';
 import { EligibleParticipantsModal } from '@/components/admin/eligible-participants-modal';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import type { ViewMode } from '@/components/ui/view-mode-toggle';
 import { ApiError } from '@/lib/api';
-import { CAMPAIGN_STATUS } from '@/lib/domain-constants';
+import { CAMPAIGN_STATUS, PRIZE_CATEGORY } from '@/lib/domain-constants';
 import { buildPrizeWinnerMessage, getPrizeRuleBadges, normalizeCostaRicaPhone } from '@/lib/prize-helpers';
 import { formatCRC } from '@/lib/utils';
 import {
@@ -33,6 +35,8 @@ interface PrizeEvaluationCardProps {
   campaignStatus: string;
   digits: number;
   prize: AdminCampaignPrize;
+  viewMode?: ViewMode;
+  isNextUp?: boolean;
 }
 
 export function PrizeEvaluationCard({
@@ -40,6 +44,8 @@ export function PrizeEvaluationCard({
   campaignStatus,
   digits,
   prize,
+  viewMode = 'cards',
+  isNextUp = false,
 }: PrizeEvaluationCardProps) {
   const isEvaluationClosed =
     campaignStatus === CAMPAIGN_STATUS.COMPLETED || campaignStatus === CAMPAIGN_STATUS.CANCELLED;
@@ -187,16 +193,43 @@ export function PrizeEvaluationCard({
   const showDirectEvalForm = !isEvaluated && !isEvaluationClosed && !isBeforeDrawAt;
   const badges = getPrizeRuleBadges(prize);
 
-  return (
-    <div className="rounded-xl border bg-white p-4 shadow-sm space-y-3 flex flex-col justify-between">
-      <div className="space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h3 className="font-bold text-sm text-slate-900">{prize.name}</h3>
-            <p className="text-xs text-slate-600">{prize.description}</p>
+  const isFlashPrize = prize.prizeType === PRIZE_CATEGORY.FLASH;
+  const nextUpListAccent = isNextUp
+    ? isFlashPrize
+      ? 'border-l-4 border-l-purple-500 bg-purple-50/45 dark:border-l-purple-400 dark:bg-purple-950/25'
+      : 'border-l-4 border-l-amber-500 bg-amber-50/45 dark:border-l-amber-400 dark:bg-amber-950/20'
+    : '';
+  const nextUpCardAccent = isNextUp
+    ? isFlashPrize
+      ? 'border-purple-400/70 ring-1 ring-purple-500/35 dark:border-purple-500/60'
+      : 'border-amber-400/70 ring-1 ring-amber-500/35 dark:border-amber-500/60'
+    : '';
+
+  if (viewMode === 'list' && !isEvaluating) {
+    return (
+      <div
+        id={`prize-card-${prize.id}`}
+        className={`px-3.5 py-2.5 sm:px-4 space-y-2 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition ${nextUpListAccent}`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate">
+              {prize.name}
+            </h3>
+            {isNextUp ? (
+              <span
+                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  isFlashPrize
+                    ? 'bg-purple-100 text-purple-800 dark:bg-purple-500/25 dark:text-purple-200'
+                    : 'bg-amber-100 text-amber-900 dark:bg-amber-500/25 dark:text-amber-200'
+                }`}
+              >
+                Próximo
+              </span>
+            ) : null}
           </div>
           <span
-            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
               isEvaluated
                 ? 'bg-emerald-100 text-emerald-800'
                 : isBeforeDrawAt
@@ -208,8 +241,146 @@ export function PrizeEvaluationCard({
               ? `Ganador: ${prize.winningNumber}`
               : isBeforeDrawAt
                 ? 'Programado'
-                : 'Listo para evaluar'}
+                : 'Listo'}
           </span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            {isNextUp && remainingLabel ? (
+              <span className="inline-flex items-center gap-1 rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold font-mono tabular-nums text-white dark:bg-slate-800 dark:text-purple-200 shrink-0">
+                <Clock className="h-2.5 w-2.5 text-amber-400" />
+                {remainingLabel}
+              </span>
+            ) : null}
+            {prize.drawAt ? (
+              <span className="inline-flex items-center gap-1 shrink-0">
+                <Calendar className="h-3 w-3" />
+                {new Date(prize.drawAt).toLocaleString('es-CR', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </span>
+            ) : null}
+            {prize.estimatedValue ? (
+              <span className="font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
+                {formatCRC(prize.estimatedValue)}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {!isEvaluationClosed && !isEvaluated && !isBeforeDrawAt ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEvaluating(true);
+                  setWinningNumber(prize.winningNumber ?? '');
+                  setNotes(prize.winnerNotes ?? '');
+                }}
+                className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-200 active:scale-95 transition"
+              >
+                <Trophy className="h-3 w-3" />
+                Evaluar
+              </button>
+            ) : null}
+            {isEvaluated && !isEvaluationClosed ? (
+              <button
+                type="button"
+                disabled={resetMutation.isPending}
+                onClick={() => setConfirmResetOpen(true)}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 active:scale-95 transition"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Revertir
+              </button>
+            ) : null}
+            {!isEvaluated ? (
+              <button
+                type="button"
+                onClick={() => setEligibleModalOpen(true)}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition"
+              >
+                <Users className="h-3 w-3" />
+                Elegibles
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        {isEvaluated && prize.winningOrder ? (
+          <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium truncate">
+            {prize.winningOrder.customer.fullName} · {prize.winningOrder.publicReference}
+          </p>
+        ) : null}
+
+        <EligibleParticipantsModal
+          open={eligibleModalOpen}
+          prizeId={prize.id}
+          prizeName={prize.name}
+          initialAllowDuplicate={allowDuplicateOrder}
+          onClose={() => setEligibleModalOpen(false)}
+        />
+
+        <ConfirmDialog
+          open={confirmResetOpen}
+          title="Revertir evaluación del sorteo"
+          description={`¿Seguro que querés revertir la evaluación de "${prize.name}"? Quedará como pendiente sin ganador.`}
+          confirmLabel="Revertir"
+          variant="danger"
+          isPending={resetMutation.isPending}
+          onCancel={() => setConfirmResetOpen(false)}
+          onConfirm={() => {
+            resetMutation.mutate(undefined, {
+              onSettled: () => setConfirmResetOpen(false),
+            });
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      id={`prize-card-${prize.id}`}
+      className={`rounded-xl border bg-white p-4 shadow-sm space-y-3 flex flex-col justify-between ${nextUpCardAccent}`}
+    >
+      <div className="space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h3 className="font-bold text-sm text-slate-900">{prize.name}</h3>
+            <p className="text-xs text-slate-600">{prize.description}</p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isNextUp ? (
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  isFlashPrize
+                    ? 'bg-purple-100 text-purple-800 dark:bg-purple-500/25 dark:text-purple-200'
+                    : 'bg-amber-100 text-amber-900 dark:bg-amber-500/25 dark:text-amber-200'
+                }`}
+              >
+                Próximo
+              </span>
+            ) : null}
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                isEvaluated
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : isBeforeDrawAt
+                    ? 'bg-slate-100 text-slate-700'
+                    : 'bg-amber-100 text-amber-800'
+              }`}
+            >
+              {isEvaluated
+                ? `Ganador: ${prize.winningNumber}`
+                : isBeforeDrawAt
+                  ? 'Programado'
+                  : 'Listo para evaluar'}
+            </span>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">

@@ -7,10 +7,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { DrawModeTutorialModal } from '@/components/admin/draw-mode-tutorial-modal';
+import { NextDrawSpotlight } from '@/components/admin/next-draw-spotlight';
 import { PrizeEvaluationCard } from '@/components/admin/prize-evaluation-card';
 import { SingleWinnerEvaluationCard } from '@/components/admin/single-winner-evaluation-card';
 import { WinnerDeliveryPanel } from '@/components/admin/winner-delivery-panel';
 import { DrawsCenterSkeleton } from '@/components/ui/skeleton';
+import { ViewModeToggle, usePersistedViewMode } from '@/components/ui/view-mode-toggle';
 import {
   CAMPAIGN_DRAW_MODE,
   CAMPAIGN_STATUS,
@@ -47,7 +49,9 @@ function AdminDrawsCenterInner() {
   const [activeTab, setActiveTab] = useState<SorteosTab>(SORTEOS_TAB.PENDING);
   const [pendingFilter, setPendingFilter] = useState<'ALL' | 'MAIN' | 'FLASH'>('ALL');
   const [showFutureFlash, setShowFutureFlash] = useState(false);
+  const [viewMode, setViewMode] = usePersistedViewMode('premiatico-sorteos-view', 'list');
   const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const { data: campaigns, isLoading: loadingCampaigns } = useQuery({
     queryKey: ['admin-campaigns'],
@@ -77,6 +81,45 @@ function AdminDrawsCenterInner() {
     queryFn: () => getAdminCampaignDetail(selectedCampaignId),
     enabled: Boolean(selectedCampaignId),
   });
+
+  const allPrizes = campaign?.prizes ?? [];
+  const pendingPrizes = useMemo(
+    () => sortPrizesByDrawDate(allPrizes.filter((p) => !p.winnerEvaluatedAt)),
+    [allPrizes],
+  );
+  const nextPrizeToEvaluate = useMemo(() => {
+    if (pendingPrizes.length === 0) return null;
+    return (
+      pendingPrizes.find((p) => !p.drawAt || new Date(p.drawAt).getTime() <= nowMs) ??
+      pendingPrizes[0]
+    );
+  }, [pendingPrizes, nowMs]);
+
+  const nextPrizeDrawAtMs = nextPrizeToEvaluate?.drawAt
+    ? new Date(nextPrizeToEvaluate.drawAt).getTime()
+    : null;
+
+  useEffect(() => {
+    if (!nextPrizeDrawAtMs || nextPrizeDrawAtMs <= Date.now()) return;
+    const timer = window.setInterval(() => {
+      const current = Date.now();
+      setNowMs(current);
+      if (current >= nextPrizeDrawAtMs) {
+        window.clearInterval(timer);
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [nextPrizeDrawAtMs]);
+
+  const handleFocusPrize = (prizeId: string) => {
+    setPendingFilter('ALL');
+    window.setTimeout(() => {
+      document.getElementById(`prize-card-${prizeId}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 50);
+  };
 
   if (loadingCampaigns) {
     return <DrawsCenterSkeleton />;
@@ -114,8 +157,6 @@ function AdminDrawsCenterInner() {
     (campaign?.drawMode ?? CAMPAIGN_DRAW_MODE.SINGLE_WINNER) ===
     CAMPAIGN_DRAW_MODE.SINGLE_WINNER;
   const digits = campaign?.numberDigits ?? 5;
-  const allPrizes = campaign?.prizes ?? [];
-  const pendingPrizes = sortPrizesByDrawDate(allPrizes.filter((p) => !p.winnerEvaluatedAt));
   const evaluatedPrizes = sortPrizesByDrawDate(allPrizes.filter((p) => Boolean(p.winnerEvaluatedAt)));
 
   const hasPendingMainWinner = Boolean(isSingleWinner && campaign && !campaign.winnerResult);
@@ -130,7 +171,6 @@ function AdminDrawsCenterInner() {
   const flashCount = pendingFlashPrizes.length;
   const hasBothCategories = mainCount > 0 && flashCount > 0;
 
-  const nowMs = Date.now();
   const readyFlash = pendingFlashPrizes.filter(
     (p) => !p.drawAt || new Date(p.drawAt).getTime() <= nowMs,
   );
@@ -218,40 +258,48 @@ function AdminDrawsCenterInner() {
       </div>
 
       {/* Pestañas operativas */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab(SORTEOS_TAB.PENDING)}
-          className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
-            activeTab === SORTEOS_TAB.PENDING
-              ? 'bg-amber-500 text-slate-900 shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          Por evaluar ({pendingCount})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab(SORTEOS_TAB.EVALUATED)}
-          className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
-            activeTab === SORTEOS_TAB.EVALUATED
-              ? 'bg-emerald-600 text-white shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          Evaluados / Ganadores ({evaluatedCount})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab(SORTEOS_TAB.DELIVERIES)}
-          className={`rounded-lg px-4 py-2 text-xs font-semibold transition active:scale-95 ${
-            activeTab === SORTEOS_TAB.DELIVERIES
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          Seguimiento de entregas
-        </button>
+      <div className="flex flex-col gap-2.5 border-b border-slate-200 pb-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 sm:pb-0">
+          <button
+            type="button"
+            onClick={() => setActiveTab(SORTEOS_TAB.PENDING)}
+            className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+              activeTab === SORTEOS_TAB.PENDING
+                ? 'bg-amber-500 text-slate-900 shadow-sm'
+                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
+          >
+            Por evaluar ({pendingCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab(SORTEOS_TAB.EVALUATED)}
+            className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+              activeTab === SORTEOS_TAB.EVALUATED
+                ? 'bg-emerald-600 text-white shadow-sm'
+                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
+          >
+            Evaluados ({evaluatedCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab(SORTEOS_TAB.DELIVERIES)}
+            className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
+              activeTab === SORTEOS_TAB.DELIVERIES
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
+          >
+            Entregas
+          </button>
+        </div>
+
+        {activeTab !== SORTEOS_TAB.DELIVERIES ? (
+          <div className="self-end sm:self-auto">
+            <ViewModeToggle value={viewMode} onChange={setViewMode} />
+          </div>
+        ) : null}
       </div>
 
       {activeTab === SORTEOS_TAB.DELIVERIES ? (
@@ -260,12 +308,20 @@ function AdminDrawsCenterInner() {
         <DrawsCenterSkeleton />
       ) : activeTab === SORTEOS_TAB.PENDING ? (
         <div className="space-y-6">
+          {nextPrizeToEvaluate ? (
+            <NextDrawSpotlight
+              prize={nextPrizeToEvaluate}
+              nowMs={nowMs}
+              onFocusPrize={handleFocusPrize}
+            />
+          ) : null}
+
           {hasBothCategories ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
               <button
                 type="button"
                 onClick={() => setPendingFilter('ALL')}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                   pendingFilter === 'ALL'
                     ? 'bg-slate-900 text-white dark:bg-blue-600'
                     : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
@@ -276,7 +332,7 @@ function AdminDrawsCenterInner() {
               <button
                 type="button"
                 onClick={() => setPendingFilter('MAIN')}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                   pendingFilter === 'MAIN'
                     ? 'bg-amber-500 text-slate-950'
                     : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
@@ -288,14 +344,14 @@ function AdminDrawsCenterInner() {
               <button
                 type="button"
                 onClick={() => setPendingFilter('FLASH')}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                   pendingFilter === 'FLASH'
                     ? 'bg-purple-600 text-white'
                     : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                 }`}
               >
                 <Zap className="h-3.5 w-3.5" />
-                Sorteos Flash ({flashCount})
+                Flash ({flashCount})
               </button>
             </div>
           ) : null}
@@ -310,7 +366,11 @@ function AdminDrawsCenterInner() {
               ) : null}
               {hasPendingMainWinner ? <SingleWinnerEvaluationCard campaign={campaign} /> : null}
               {pendingMainPrizes.length > 0 ? (
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className={
+                    viewMode === 'list'
+                      ? 'rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-sm overflow-hidden dark:border-slate-800 dark:bg-slate-900 dark:divide-slate-800'
+                      : 'grid gap-4 md:grid-cols-2'
+                  }>
                   {pendingMainPrizes.map((prize) => (
                     <PrizeEvaluationCard
                       key={prize.id}
@@ -318,6 +378,8 @@ function AdminDrawsCenterInner() {
                       campaignStatus={campaign.status}
                       digits={digits}
                       prize={prize}
+                      viewMode={viewMode}
+                      isNextUp={nextPrizeToEvaluate?.id === prize.id}
                     />
                   ))}
                 </div>
@@ -353,7 +415,11 @@ function AdminDrawsCenterInner() {
                 ) : null}
               </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className={
+                    viewMode === 'list'
+                      ? 'rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-sm overflow-hidden dark:border-slate-800 dark:bg-slate-900 dark:divide-slate-800'
+                      : 'grid gap-4 md:grid-cols-2'
+                  }>
                 {visibleFlashPrizes.map((prize) => (
                   <PrizeEvaluationCard
                     key={prize.id}
@@ -361,6 +427,8 @@ function AdminDrawsCenterInner() {
                     campaignStatus={campaign.status}
                     digits={digits}
                     prize={prize}
+                    viewMode={viewMode}
+                    isNextUp={nextPrizeToEvaluate?.id === prize.id}
                   />
                 ))}
               </div>
@@ -378,7 +446,11 @@ function AdminDrawsCenterInner() {
           {hasEvaluatedMainWinner ? <SingleWinnerEvaluationCard campaign={campaign} /> : null}
 
           {evaluatedPrizes.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className={
+                    viewMode === 'list'
+                      ? 'rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-sm overflow-hidden dark:border-slate-800 dark:bg-slate-900 dark:divide-slate-800'
+                      : 'grid gap-4 md:grid-cols-2'
+                  }>
               {evaluatedPrizes.map((prize) => (
                 <PrizeEvaluationCard
                   key={prize.id}
@@ -386,6 +458,7 @@ function AdminDrawsCenterInner() {
                   campaignStatus={campaign.status}
                   digits={digits}
                   prize={prize}
+                  viewMode={viewMode}
                 />
               ))}
             </div>
