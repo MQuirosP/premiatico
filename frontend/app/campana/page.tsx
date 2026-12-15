@@ -14,6 +14,7 @@ import { CampaignWaitOverlay } from '@/components/public/campaign-wait-overlay';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { CampaignDetailSkeleton } from '@/components/ui/skeleton';
+import { NavChip } from '@/components/ui/view-chip';
 import { getCampaignTheme } from '@/lib/campaign-themes';
 import { getPrizeRuleBadges, groupPublicPrizes } from '@/lib/prize-helpers';
 import { formatCRC } from '@/lib/utils';
@@ -36,9 +37,7 @@ function CampaignDetailContent() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
         <p className="text-slate-600">No se especificó ninguna campaña.</p>
-        <Link href="/" className="text-blue-600 font-semibold hover:underline">
-          Volver al inicio
-        </Link>
+        <NavChip href="/" label="Volver al inicio" />
       </div>
     );
   }
@@ -59,9 +58,7 @@ function CampaignDetailContent() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
         <p className="text-red-600 font-medium">No encontramos la campaña solicitada.</p>
-        <Link href="/" className="text-blue-600 font-semibold hover:underline">
-          Volver al catálogo
-        </Link>
+        <NavChip href="/" label="Volver al catálogo" />
       </div>
     );
   }

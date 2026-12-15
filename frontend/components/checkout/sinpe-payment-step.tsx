@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatCRC } from '@/lib/utils';
 import type { CreatedOrderData } from '@/services/checkout';
 
@@ -63,6 +64,7 @@ export function SinpePaymentStep({
   const [copiedField, setCopiedField] = useState<'phone' | 'amount' | 'ref' | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [remainingMs, setRemainingMs] = useState<number>(() =>
     Math.max(0, new Date(order.expiresAt).getTime() - Date.now()),
@@ -211,7 +213,7 @@ export function SinpePaymentStep({
                 <button
                   type="button"
                   onClick={() => handleCopy('phone', order.sinpeInstructions.receiverPhone)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+                  className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-2 sm:py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 active:scale-95 transition"
                 >
                   {copiedField === 'phone' ? (
                     <>
@@ -240,7 +242,7 @@ export function SinpePaymentStep({
               <button
                 type="button"
                 onClick={() => handleCopy('amount', String(order.totalAmount))}
-                className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition"
+                className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-full bg-slate-100 px-3 py-2 sm:py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200 active:scale-95 transition"
               >
                 {copiedField === 'amount' ? (
                   <>
@@ -268,7 +270,7 @@ export function SinpePaymentStep({
               <button
                 type="button"
                 onClick={() => handleCopy('ref', order.publicReference)}
-                className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition"
+                className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-full bg-blue-50 px-3 py-2 sm:py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 active:scale-95 transition"
               >
                 {copiedField === 'ref' ? (
                   <>
@@ -435,18 +437,32 @@ export function SinpePaymentStep({
           </div>
         </div>
 
-        <div className="text-center">
+        <div className="pt-2 text-center space-y-1">
           <button
             type="button"
             disabled={isCancelling || isUploading}
-            onClick={onCancelOrder}
-            className="text-xs font-bold text-red-600 hover:text-red-700 hover:underline disabled:opacity-50"
+            onClick={() => setConfirmCancelOpen(true)}
+            className="inline-flex items-center justify-center rounded-full border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 hover:border-red-300 disabled:opacity-50 active:scale-95 transition"
           >
             {isCancelling ? 'Cancelando pedido...' : 'Cancelar compra'}
           </button>
-          <p className="mt-0.5 text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-400">
             Libera tus fichas y vuelve al inicio.
           </p>
+          <ConfirmDialog
+            open={confirmCancelOpen}
+            title="¿Cancelar pedido?"
+            description="Si cancelás este pedido, se liberarán tus fichas reservadas y tendrás que iniciar una nueva compra si querés participar."
+            confirmLabel="Sí, cancelar pedido"
+            cancelLabel="Continuar con el pago"
+            variant="danger"
+            isPending={isCancelling}
+            onCancel={() => setConfirmCancelOpen(false)}
+            onConfirm={() => {
+              setConfirmCancelOpen(false);
+              onCancelOrder();
+            }}
+          />
         </div>
       </aside>
     </div>

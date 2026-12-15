@@ -11,7 +11,9 @@ import { z } from 'zod';
 import { SinpePaymentStep } from '@/components/checkout/sinpe-payment-step';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { CheckoutSkeleton, Skeleton } from '@/components/ui/skeleton';
+import { NavChip } from '@/components/ui/view-chip';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
 import {
@@ -100,6 +102,7 @@ function CheckoutContent() {
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [remainingMs, setRemainingMs] = useState<number>(0);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
 
   const storageKey = `premiatico_res_${campaignId}_${comboId}`;
   const orderStorageKey = `premiatico_ord_${campaignId}_${comboId}`;
@@ -208,6 +211,7 @@ function CheckoutContent() {
     formState: { errors },
   } = useForm<CustomerForm>({
     resolver: zodResolver(customerSchema),
+    mode: 'onTouched',
   });
 
   const orderMutation = useMutation({
@@ -264,9 +268,7 @@ function CheckoutContent() {
         <SiteHeader />
         <div className="flex-1 mx-auto max-w-xl px-4 py-16 text-center space-y-4">
           <p className="text-slate-600">Seleccioná un combo desde una campaña activa primero.</p>
-          <Link href="/" className="text-blue-600 font-semibold hover:underline">
-            Ir al inicio
-          </Link>
+          <NavChip href="/" label="Ir al inicio" />
         </div>
         <SiteFooter />
       </div>
@@ -342,6 +344,7 @@ function CheckoutContent() {
                       Nombre <span className="text-red-500">*</span>
                     </label>
                     <input
+                      autoComplete="given-name"
                       {...register('firstName')}
                       className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                       placeholder="Ej. María"
@@ -355,6 +358,7 @@ function CheckoutContent() {
                       Apellidos <span className="text-red-500">*</span>
                     </label>
                     <input
+                      autoComplete="family-name"
                       {...register('lastName')}
                       className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                       placeholder="Ej. Rojas Brenes"
@@ -370,6 +374,9 @@ function CheckoutContent() {
                     Teléfono (SINPE / WhatsApp) <span className="text-red-500">*</span>
                   </label>
                   <input
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     {...register('phone')}
                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                     placeholder="88887777"
@@ -385,6 +392,7 @@ function CheckoutContent() {
                   </label>
                   <input
                     type="email"
+                    autoComplete="email"
                     {...register('email')}
                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                     placeholder="maria@ejemplo.com"
@@ -532,25 +540,39 @@ function CheckoutContent() {
               </div>
 
               {session && !isSessionExpired ? (
-                <div className="text-center">
+                <div className="pt-2 text-center space-y-1">
                   <button
                     type="button"
                     disabled={cancelReservationMutation.isPending || orderMutation.isPending}
-                    onClick={() =>
-                      cancelReservationMutation.mutate({
-                        sessionId: session.sessionId,
-                        sessionToken: session.sessionToken,
-                      })
-                    }
-                    className="text-xs font-bold text-red-600 hover:text-red-700 hover:underline disabled:opacity-50"
+                    onClick={() => setConfirmCancelOpen(true)}
+                    className="inline-flex items-center justify-center rounded-full border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 hover:border-red-300 disabled:opacity-50 active:scale-95 transition"
                   >
                     {cancelReservationMutation.isPending
                       ? 'Liberando fichas...'
                       : 'Cancelar compra'}
                   </button>
-                  <p className="mt-0.5 text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-400">
                     Libera tus fichas y vuelve al inicio.
                   </p>
+                  <ConfirmDialog
+                    open={confirmCancelOpen}
+                    title="¿Cancelar compra?"
+                    description="Se liberarán las fichas reservadas para que queden disponibles para otros participantes y volverás al inicio."
+                    confirmLabel="Sí, cancelar compra"
+                    cancelLabel="Seguir comprando"
+                    variant="danger"
+                    isPending={cancelReservationMutation.isPending}
+                    onCancel={() => setConfirmCancelOpen(false)}
+                    onConfirm={() => {
+                      cancelReservationMutation.mutate(
+                        {
+                          sessionId: session.sessionId,
+                          sessionToken: session.sessionToken,
+                        },
+                        { onSettled: () => setConfirmCancelOpen(false) },
+                      );
+                    }}
+                  />
                 </div>
               ) : null}
             </aside>

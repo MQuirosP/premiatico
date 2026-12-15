@@ -613,7 +613,7 @@ function ConfiguracionContent() {
                 <button
                   type="button"
                   onClick={() => selectTab('pagos')}
-                  className="shrink-0 text-xs font-semibold text-blue-600 hover:underline"
+                  className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 active:scale-95 transition dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-200"
                 >
                   Cambiar
                 </button>

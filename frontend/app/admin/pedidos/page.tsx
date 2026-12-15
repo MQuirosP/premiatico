@@ -39,6 +39,7 @@ const VALID_STATUS_FILTERS = new Set([
 export default function AdminPedidosPage() {
   const queryClient = useQueryClient();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('UNDER_REVIEW');
 
   useEffect(() => {
@@ -177,6 +178,7 @@ export default function AdminPedidosPage() {
     mutationFn: (paymentId: string) => approveAdminPaymentRequest(paymentId),
     onSuccess: () => {
       setErrorMsg(null);
+      setActionFeedback('Pago aprobado y fichas confirmadas.');
       setSelectedProof(null);
       void queryClient.invalidateQueries({ queryKey: ['admin-payments'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
@@ -191,6 +193,7 @@ export default function AdminPedidosPage() {
       approveAdminPaymentRequest(paymentId, reviewNotes),
     onSuccess: () => {
       setErrorMsg(null);
+      setActionFeedback('Pago aprobado con nota y fichas confirmadas.');
       setPendingToApprove(null);
       setPendingApproveNote('');
       setPendingApproveError(null);
@@ -207,6 +210,7 @@ export default function AdminPedidosPage() {
       uploadAdminPaymentProofRequest(paymentId, file),
     onSuccess: () => {
       setErrorMsg(null);
+      setActionFeedback('Comprobante adjuntado correctamente.');
       setUploadProofTargetId(null);
       void queryClient.invalidateQueries({ queryKey: ['admin-payments'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
@@ -222,6 +226,7 @@ export default function AdminPedidosPage() {
       rejectAdminPaymentRequest(paymentId, reason),
     onSuccess: () => {
       setErrorMsg(null);
+      setActionFeedback('Pago rechazado y fichas liberadas.');
       setSelectedProof(null);
       setPaymentToReject(null);
       setRejectModalError(null);
@@ -271,7 +276,7 @@ export default function AdminPedidosPage() {
                 setUploadProofTargetId(p.id);
                 proofFileInputRef.current?.click();
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60 active:scale-95 transition"
+              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 py-2 sm:py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60 active:scale-95 transition"
             >
               {isAttachingProof ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -294,7 +299,7 @@ export default function AdminPedidosPage() {
                   amount: p.amount,
                 });
               }}
-              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:border-emerald-400 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
+              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 sm:py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:border-emerald-400 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
             >
               <Check className="h-3.5 w-3.5" />
               Aprobar con nota
@@ -309,7 +314,7 @@ export default function AdminPedidosPage() {
               title="Aprobar pago"
               disabled={rowBusy}
               onClick={() => approveMutation.mutate(p.id)}
-              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:border-emerald-400 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
+              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 sm:py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:border-emerald-400 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
             >
               {isApprovingRow ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -444,12 +449,44 @@ export default function AdminPedidosPage() {
         </div>
       </div>
 
+      {actionFeedback ? (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200">
+          <span>{actionFeedback}</span>
+          <button
+            type="button"
+            onClick={() => setActionFeedback(null)}
+            className="rounded-full px-2 py-0.5 text-[11px] hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+          >
+            Cerrar
+          </button>
+        </div>
+      ) : null}
+
       <div className="rounded-xl border bg-white shadow-sm overflow-hidden">
         {isLoading ? (
           <TableSkeleton rows={6} columns={7} />
         ) : filteredPayments.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
-            No hay pagos que coincidan con los filtros seleccionados.
+          <div className="p-8 text-center space-y-3">
+            <p className="text-sm text-slate-500">
+              No hay pagos que coincidan con los filtros seleccionados.
+            </p>
+            {statusFilter !== 'ALL' ||
+            campaignFilter !== 'ALL' ||
+            channelFilter !== 'ALL' ||
+            searchTerm ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('ALL');
+                  setCampaignFilter('ALL');
+                  setChannelFilter('ALL');
+                  setSearchTerm('');
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 active:scale-95 transition"
+              >
+                Limpiar filtros
+              </button>
+            ) : null}
           </div>
         ) : (
           <>
