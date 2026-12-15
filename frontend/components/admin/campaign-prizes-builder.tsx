@@ -5,6 +5,7 @@ import { ArrowRight, Award, Calendar, HelpCircle, Loader2, Pencil, Plus, Trash2 
 import Link from 'next/link';
 import { useState } from 'react';
 import { DrawModeTutorialModal, type TutorialTab } from '@/components/admin/draw-mode-tutorial-modal';
+import { AppSelect } from '@/components/ui/app-select';
 import {
   PremiumDatePicker,
   PremiumDateTimePicker,
@@ -569,16 +570,18 @@ export function CampaignPrizesBuilder({
                     <label className="block text-xs font-semibold text-slate-600 mb-1">
                       Alcance del monto / fichas mínimas
                     </label>
-                    <select
+                    <AppSelect
                       value={amountScope}
-                      onChange={(e) => setAmountScope(e.target.value as PrizeAmountScope)}
-                      className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
-                    >
-                      <option value={PRIZE_AMOUNT_SCOPE.PER_ORDER}>Por pedido individual</option>
-                      <option value={PRIZE_AMOUNT_SCOPE.CUSTOMER_TOTAL}>
-                        Acumulado por cliente en la campaña
-                      </option>
-                    </select>
+                      onChange={(val) => setAmountScope(val as PrizeAmountScope)}
+                      ariaLabel="Alcance del monto"
+                      options={[
+                        { value: PRIZE_AMOUNT_SCOPE.PER_ORDER, label: 'Por pedido individual' },
+                        {
+                          value: PRIZE_AMOUNT_SCOPE.CUSTOMER_TOTAL,
+                          label: 'Acumulado por cliente en la campaña',
+                        },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">
@@ -597,18 +600,21 @@ export function CampaignPrizesBuilder({
                     <label className="block text-xs font-semibold text-slate-600 mb-1">
                       Peso en tómbola aleatoria
                     </label>
-                    <select
+                    <AppSelect
                       value={drawWeightMode}
-                      onChange={(e) => setDrawWeightMode(e.target.value as PrizeDrawWeightMode)}
-                      className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
-                    >
-                      <option value={PRIZE_DRAW_WEIGHT_MODE.PER_TICKET}>
-                        1 oportunidad por ficha
-                      </option>
-                      <option value={PRIZE_DRAW_WEIGHT_MODE.PER_CUSTOMER}>
-                        1 oportunidad por cliente único
-                      </option>
-                    </select>
+                      onChange={(val) => setDrawWeightMode(val as PrizeDrawWeightMode)}
+                      ariaLabel="Peso en tómbola aleatoria"
+                      options={[
+                        {
+                          value: PRIZE_DRAW_WEIGHT_MODE.PER_TICKET,
+                          label: '1 oportunidad por ficha',
+                        },
+                        {
+                          value: PRIZE_DRAW_WEIGHT_MODE.PER_CUSTOMER,
+                          label: '1 oportunidad por cliente único',
+                        },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">
@@ -634,33 +640,34 @@ export function CampaignPrizesBuilder({
                     <label className="block text-xs font-semibold text-slate-600 mb-1">
                       Canal de compra (opcional)
                     </label>
-                    <select
+                    <AppSelect
                       value={orderChannel}
-                      onChange={(e) => setOrderChannel(e.target.value as OrderChannel | '')}
-                      className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
-                    >
-                      <option value="">Todos los canales</option>
-                      <option value={ORDER_CHANNEL.WEB}>Solo Web</option>
-                      <option value={ORDER_CHANNEL.PARTNER}>Solo Vendedores / POS</option>
-                    </select>
+                      onChange={(val) => setOrderChannel(val as OrderChannel | '')}
+                      ariaLabel="Canal de compra"
+                      options={[
+                        { value: '', label: 'Todos los canales' },
+                        { value: ORDER_CHANNEL.WEB, label: 'Solo Web' },
+                        { value: ORDER_CHANNEL.PARTNER, label: 'Solo Vendedores / POS' },
+                      ]}
+                    />
                   </div>
                   {combos.length > 0 ? (
                     <div className="sm:col-span-2 lg:col-span-3">
                       <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Combo específico requerido (opcional)
                       </label>
-                      <select
+                      <AppSelect
                         value={requiredComboId}
-                        onChange={(e) => setRequiredComboId(e.target.value)}
-                        className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
-                      >
-                        <option value="">Cualquier combo</option>
-                        {combos.map((combo) => (
-                          <option key={combo.id} value={combo.id}>
-                            {combo.name}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setRequiredComboId}
+                        ariaLabel="Combo específico requerido"
+                        options={[
+                          { value: '', label: 'Cualquier combo' },
+                          ...combos.map((combo) => ({
+                            value: combo.id,
+                            label: combo.name,
+                          })),
+                        ]}
+                      />
                     </div>
                   ) : null}
                 </div>

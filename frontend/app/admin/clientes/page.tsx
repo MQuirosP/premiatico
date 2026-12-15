@@ -17,6 +17,7 @@ import { useEffect, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { FichasModal, type FichasModalEntry } from '@/components/shared/fichas-modal';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
+import { AppSelect } from '@/components/ui/app-select';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ViewChip } from '@/components/ui/view-chip';
 import { ApiError } from '@/lib/api';
@@ -215,51 +216,62 @@ export default function AdminClientesPage() {
             <Filter className="h-3.5 w-3.5" />
             Filtros:
           </span>
-          <select
+          <AppSelect
+            size="sm"
             value={orderFilter}
-            onChange={(e) => setOrderFilter(e.target.value as OrderFilter)}
-            className="rounded-lg border bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <option value="ALL">Todos los estados</option>
-            <option value="WITH_CONFIRMED">Con compras confirmadas</option>
-            <option value="WITH_PENDING">Con pagos pendientes</option>
-            <option value="NO_ORDERS">Sin pedidos</option>
-          </select>
+            onChange={(val) => setOrderFilter(val as OrderFilter)}
+            ariaLabel="Filtrar por estado de pedidos"
+            className="w-auto min-w-[160px]"
+            options={[
+              { value: 'ALL', label: 'Todos los estados' },
+              { value: 'WITH_CONFIRMED', label: 'Con compras confirmadas' },
+              { value: 'WITH_PENDING', label: 'Con pagos pendientes' },
+              { value: 'NO_ORDERS', label: 'Sin pedidos' },
+            ]}
+          />
 
-          <select
+          <AppSelect
+            size="sm"
             value={campaignId}
-            onChange={(e) => setCampaignId(e.target.value)}
-            className="rounded-lg border bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 max-w-[200px] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <option value="">Todas las campañas</option>
-            {(campaigns ?? []).map((camp) => (
-              <option key={camp.id} value={camp.id}>
-                {camp.title}
-              </option>
-            ))}
-          </select>
+            onChange={setCampaignId}
+            ariaLabel="Filtrar por campaña"
+            className="w-auto min-w-[165px] max-w-[220px]"
+            options={[
+              { value: '', label: 'Todas las campañas' },
+              ...(campaigns ?? []).map((camp) => ({
+                value: camp.id,
+                label: camp.title,
+              })),
+            ]}
+          />
 
-          <select
+          <AppSelect
+            size="sm"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as CustomerSortBy)}
-            className="rounded-lg border bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <option value="recent">Orden: Más recientes</option>
-            <option value="oldest">Orden: Más antiguos</option>
-            <option value="name_asc">Nombre: A → Z</option>
-            <option value="name_desc">Nombre: Z → A</option>
-            <option value="most_orders">Más pedidos</option>
-          </select>
+            onChange={(val) => setSortBy(val as CustomerSortBy)}
+            ariaLabel="Ordenar clientes"
+            className="w-auto min-w-[160px]"
+            options={[
+              { value: 'recent', label: 'Orden: Más recientes' },
+              { value: 'oldest', label: 'Orden: Más antiguos' },
+              { value: 'name_asc', label: 'Nombre: A → Z' },
+              { value: 'name_desc', label: 'Nombre: Z → A' },
+              { value: 'most_orders', label: 'Más pedidos' },
+            ]}
+          />
 
-          <select
+          <AppSelect
+            size="sm"
             value={pageSize}
-            onChange={(e) => setPageSize(e.target.value as '20' | '50' | '100')}
-            className="rounded-lg border bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <option value="20">20 por página</option>
-            <option value="50">50 por página</option>
-            <option value="100">100 por página</option>
-          </select>
+            onChange={(val) => setPageSize(val as '20' | '50' | '100')}
+            ariaLabel="Clientes por página"
+            className="w-auto min-w-[130px]"
+            options={[
+              { value: '20', label: '20 por página' },
+              { value: '50', label: '50 por página' },
+              { value: '100', label: '100 por página' },
+            ]}
+          />
         </div>
 
         <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">

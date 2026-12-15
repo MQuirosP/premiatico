@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, RefreshCw, Sparkles, Wand2, X } from 'lucide-react';
 import { useState } from 'react';
+import { AppSelect } from '@/components/ui/app-select';
 import { ApiError } from '@/lib/api';
 import {
   generateAdminPassPreview,
@@ -146,15 +147,16 @@ export function PassAiGeneratorPanel({ onClose, onSaved }: PassAiGeneratorPanelP
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Tipo</label>
-            <select
+            <AppSelect
               value={tipo}
-              onChange={(e) => setTipo(e.target.value as 'PASS' | 'FICHA' | 'BOTH')}
-              className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
-            >
-              <option value="BOTH">Ambos (Tu Pase + Tu Ficha)</option>
-              <option value="PASS">Solo Tu Pase</option>
-              <option value="FICHA">Solo Tu Ficha</option>
-            </select>
+              onChange={(val) => setTipo(val as 'PASS' | 'FICHA' | 'BOTH')}
+              ariaLabel="Tipo de diseño"
+              options={[
+                { value: 'BOTH', label: 'Ambos (Tu Pase + Tu Ficha)' },
+                { value: 'PASS', label: 'Solo Tu Pase' },
+                { value: 'FICHA', label: 'Solo Tu Ficha' },
+              ]}
+            />
           </div>
 
           <div className="sm:col-span-2">
@@ -287,18 +289,18 @@ export function PassAiGeneratorPanel({ onClose, onSaved }: PassAiGeneratorPanelP
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Asociar a combo (opcional)
               </label>
-              <select
+              <AppSelect
                 value={selectedComboId}
-                onChange={(e) => setSelectedComboId(e.target.value)}
-                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
-              >
-                <option value="">Solo guardar en catálogo</option>
-                {editableCombos.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedComboId}
+                ariaLabel="Asociar a combo"
+                options={[
+                  { value: '', label: 'Solo guardar en catálogo' },
+                  ...editableCombos.map((c) => ({
+                    value: c.id,
+                    label: c.label,
+                  })),
+                ]}
+              />
             </div>
           </div>
 

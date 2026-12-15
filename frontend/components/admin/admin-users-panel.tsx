@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
+import { AppSelect } from '@/components/ui/app-select';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ApiError } from '@/lib/api';
 import { getAdminRoleLabel } from '@/lib/domain-constants';
@@ -197,15 +198,16 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
           </div>
           <div className="space-y-1">
             <label className="block text-xs font-semibold text-slate-700">Rol</label>
-            <select
+            <AppSelect
               value={role}
-              onChange={(e) => setRole(e.target.value as AdminRole)}
-              className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
-            >
-              <option value="OPERATOR">Operador (operación diaria)</option>
-              <option value="SELLER">Vendedor (POS / comisiones)</option>
-              <option value="SUPER_ADMIN">Super Admin (acceso total)</option>
-            </select>
+              onChange={(val) => setRole(val as AdminRole)}
+              ariaLabel="Rol del usuario"
+              options={[
+                { value: 'OPERATOR', label: 'Operador (operación diaria)' },
+                { value: 'SELLER', label: 'Vendedor (POS / comisiones)' },
+                { value: 'SUPER_ADMIN', label: 'Super Admin (acceso total)' },
+              ]}
+            />
           </div>
           {role === 'SELLER' ? (
             <div className="space-y-1 sm:col-span-2">
@@ -300,22 +302,24 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label={`Rol de ${u.name}`}
+                  <AppSelect
+                    size="sm"
+                    ariaLabel={`Rol de ${u.name}`}
                     disabled={isSelf || updateMutation.isPending}
                     value={u.role}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       updateMutation.mutate({
                         id: u.id,
-                        input: { role: e.target.value as AdminRole },
+                        input: { role: val as AdminRole },
                       })
                     }
-                    className="rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50"
-                  >
-                    <option value="OPERATOR">Operador</option>
-                    <option value="SELLER">Vendedor</option>
-                    <option value="SUPER_ADMIN">Super Admin</option>
-                  </select>
+                    className="w-auto min-w-[130px]"
+                    options={[
+                      { value: 'OPERATOR', label: 'Operador' },
+                      { value: 'SELLER', label: 'Vendedor' },
+                      { value: 'SUPER_ADMIN', label: 'Super Admin' },
+                    ]}
+                  />
 
                   <button
                     type="button"

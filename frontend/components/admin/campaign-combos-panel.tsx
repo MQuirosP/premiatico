@@ -2,6 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { AppSelect } from '@/components/ui/app-select';
 import { getGroupVariantLabel, groupDigitalPasses } from '@/lib/pass-groups';
 import type { AdminCampaign, DigitalPass } from '@/types/campaign';
 
@@ -211,18 +212,19 @@ export function CampaignCombosPanel({
           <label className="block text-xs font-semibold text-slate-600 mb-1">
             Diseño digital vinculado (Pase + Ficha)
           </label>
-          <select
+          <AppSelect
             value={selectedGroupKey}
-            onChange={(e) => setSelectedGroupKey(e.target.value)}
-            className="w-full rounded-lg border px-3 py-2 text-sm bg-white"
-          >
-            <option value="">Sin diseño vinculado (usa plantilla por defecto)</option>
-            {passGroups.map((group) => (
-              <option key={group.key} value={group.key}>
-                {group.baseName} ({getGroupVariantLabel(group)})
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedGroupKey}
+            ariaLabel="Diseño digital vinculado"
+            options={[
+              { value: '', label: 'Sin diseño vinculado (usa plantilla por defecto)' },
+              ...passGroups.map((group) => ({
+                value: group.key,
+                label: group.baseName,
+                hint: getGroupVariantLabel(group),
+              })),
+            ]}
+          />
         </div>
       </div>
       <div className="flex justify-end gap-2">

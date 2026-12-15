@@ -17,6 +17,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
+import { AppSelect } from '@/components/ui/app-select';
 import { PremiumDatePicker } from '@/components/ui/premium-date-time-picker';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
@@ -371,35 +372,29 @@ function AdminVendedoresInner() {
               <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
                 Campaña
               </label>
-              <select
+              <AppSelect
                 value={campaignFilter}
-                onChange={(e) => setCampaignFilter(e.target.value)}
-                className="w-full rounded-lg border px-3 py-2 text-sm bg-white"
-              >
-                <option value="">Todas las campañas</option>
-                {campaigns.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                  </option>
-                ))}
-              </select>
+                onChange={setCampaignFilter}
+                ariaLabel="Filtrar por campaña"
+                options={[
+                  { value: '', label: 'Todas las campañas' },
+                  ...campaigns.map((c) => ({ value: c.id, label: c.title })),
+                ]}
+              />
             </div>
             <div>
               <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
                 Vendedor
               </label>
-              <select
+              <AppSelect
                 value={sellerFilter}
-                onChange={(e) => setSellerFilter(e.target.value)}
-                className="w-full rounded-lg border px-3 py-2 text-sm bg-white"
-              >
-                <option value="">Todos los vendedores</option>
-                {sellers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setSellerFilter}
+                ariaLabel="Filtrar por vendedor"
+                options={[
+                  { value: '', label: 'Todos los vendedores' },
+                  ...sellers.map((s) => ({ value: s.id, label: s.name })),
+                ]}
+              />
             </div>
             <div>
               <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
@@ -602,17 +597,16 @@ function AdminVendedoresInner() {
               <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Vendedor
               </label>
-              <select
+              <AppSelect
                 value={selectedSellerId}
-                onChange={(e) => setSelectedSellerId(e.target.value)}
-                className="h-10 min-w-[220px] rounded-xl border px-3 text-sm font-semibold bg-white"
-              >
-                {sellers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedSellerId}
+                ariaLabel="Vendedor seleccionado"
+                className="min-w-[220px] sm:w-auto"
+                options={sellers.map((s) => ({
+                  value: s.id,
+                  label: s.name,
+                }))}
+              />
             </div>
             {selectedAccount ? (
               <span className="text-xs text-slate-500">
@@ -735,11 +729,11 @@ function AdminVendedoresInner() {
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
                   Tipo de movimiento
                 </label>
-                <select
+                <AppSelect
                   value={movementType}
-                  onChange={(e) =>
+                  onChange={(val) =>
                     setMovementType(
-                      e.target.value as
+                      val as
                         | 'COLLECTION'
                         | 'PAYOUT'
                         | 'OPENING_FUND'
@@ -747,14 +741,15 @@ function AdminVendedoresInner() {
                         | 'ADJUSTMENT',
                     )
                   }
-                  className="h-10 w-full rounded-xl border px-3 text-sm bg-white"
-                >
-                  <option value="COLLECTION">Cobro al vendedor (entrega efectivo)</option>
-                  <option value="PAYOUT">Pago / giro al vendedor (comisión)</option>
-                  <option value="OPENING_FUND">Asignar fondo de caja</option>
-                  <option value="FUND_RETURN">Devolución de fondo de caja</option>
-                  <option value="ADJUSTMENT">Ajuste manual (+/-)</option>
-                </select>
+                  ariaLabel="Tipo de movimiento"
+                  options={[
+                    { value: 'COLLECTION', label: 'Cobro al vendedor (entrega efectivo)' },
+                    { value: 'PAYOUT', label: 'Pago / giro al vendedor (comisión)' },
+                    { value: 'OPENING_FUND', label: 'Asignar fondo de caja' },
+                    { value: 'FUND_RETURN', label: 'Devolución de fondo de caja' },
+                    { value: 'ADJUSTMENT', label: 'Ajuste manual (+/-)' },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
@@ -991,33 +986,29 @@ function AdminVendedoresInner() {
                     <label className="block text-xs font-semibold text-slate-600 mb-1">
                       Vendedor
                     </label>
-                    <select
+                    <AppSelect
                       value={overrideSellerId}
-                      onChange={(e) => setOverrideSellerId(e.target.value)}
-                      className="w-full rounded-xl border px-3 py-2 text-sm bg-white"
-                    >
-                      {sellers.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setOverrideSellerId}
+                      ariaLabel="Vendedor para comisión"
+                      options={sellers.map((s) => ({
+                        value: s.id,
+                        label: s.name,
+                      }))}
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">
                       Campaña
                     </label>
-                    <select
+                    <AppSelect
                       value={overrideCampaignId}
-                      onChange={(e) => setOverrideCampaignId(e.target.value)}
-                      className="w-full rounded-xl border px-3 py-2 text-sm bg-white"
-                    >
-                      {campaigns.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.title}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setOverrideCampaignId}
+                      ariaLabel="Campaña para comisión"
+                      options={campaigns.map((c) => ({
+                        value: c.id,
+                        label: c.title,
+                      }))}
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">

@@ -6,5 +6,6 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatCRC(amount: number): string {
+  if (amount < 0) return `-₡${Math.abs(amount).toLocaleString('es-CR')}`;
   return `₡${amount.toLocaleString('es-CR')}`;
 }

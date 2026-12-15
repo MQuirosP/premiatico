@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { AppSelect } from '@/components/ui/app-select';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
@@ -204,16 +205,17 @@ export default function AdminFinanzasPage() {
                         <label className="block text-xs font-semibold text-slate-600 mb-1">
                           Categoría
                         </label>
-                        <select
+                        <AppSelect
                           value={category}
-                          onChange={(e) => setCategory(e.target.value as CampaignExpenseCategory)}
-                          className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
-                        >
-                          <option value="PRIZE">Premio</option>
-                          <option value="MARKETING">Publicidad / Marketing</option>
-                          <option value="OPERATIONAL">Operativo / Plataforma</option>
-                          <option value="OTHER">Otro gasto</option>
-                        </select>
+                          onChange={(val) => setCategory(val as CampaignExpenseCategory)}
+                          ariaLabel="Categoría de gasto"
+                          options={[
+                            { value: 'PRIZE', label: 'Premio' },
+                            { value: 'MARKETING', label: 'Publicidad / Marketing' },
+                            { value: 'OPERATIONAL', label: 'Operativo / Plataforma' },
+                            { value: 'OTHER', label: 'Otro gasto' },
+                          ]}
+                        />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-slate-600 mb-1">

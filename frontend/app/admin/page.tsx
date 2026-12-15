@@ -260,7 +260,7 @@ export default function AdminDashboardPage() {
 
               {alerts.overduePrizesCount > 0 ? (
                 <Link
-                  href="/admin/sorteos"
+                  href="/admin/sorteos?tab=PENDING"
                   className="flex items-center gap-3 rounded-xl border border-red-300 bg-red-50/90 p-3.5 hover:bg-red-100/80 active:scale-[0.99] transition dark:border-red-800/70 dark:bg-red-950/40"
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-600 text-white">
@@ -282,7 +282,7 @@ export default function AdminDashboardPage() {
 
               {alerts.pendingDeliveriesCount > 0 ? (
                 <Link
-                  href="/admin/sorteos"
+                  href="/admin/sorteos?tab=DELIVERIES&scope=all&delivery=pending"
                   className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 hover:bg-emerald-100/70 active:scale-[0.99] transition dark:border-emerald-800/60 dark:bg-emerald-950/30"
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
@@ -304,7 +304,7 @@ export default function AdminDashboardPage() {
 
               {alerts.nextDraw ? (
                 <Link
-                  href={`/admin/sorteos?campaignId=${encodeURIComponent(alerts.nextDraw.campaignId)}`}
+                  href={`/admin/sorteos?campaignId=${encodeURIComponent(alerts.nextDraw.campaignId)}&tab=PENDING`}
                   className="flex items-center gap-3 rounded-xl border border-purple-200 bg-purple-50/80 p-3.5 hover:bg-purple-100/70 active:scale-[0.99] transition dark:border-purple-800/60 dark:bg-purple-950/30"
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-purple-600 text-white">

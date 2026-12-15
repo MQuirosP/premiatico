@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, CheckCircle2, Loader2, MessageCircle, Save } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AppSelect } from '@/components/ui/app-select';
 import { ApiError } from '@/lib/api';
 import {
   WINNER_DELIVERY_META,
@@ -26,26 +27,59 @@ const EDITABLE_DELIVERY_OPTIONS: WinnerDeliveryStatus[] = [
   WINNER_DELIVERY_STATUS.UNCLAIMED,
 ];
 
+const PENDING_DELIVERY_STATUSES: ReadonlySet<WinnerDeliveryStatus> = new Set([
+  WINNER_DELIVERY_STATUS.PENDING_CONTACT,
+  WINNER_DELIVERY_STATUS.CONTACTED,
+  WINNER_DELIVERY_STATUS.SCHEDULED,
+]);
+
+type DeliveryFilterValue = WinnerDeliveryStatus | 'ALL' | 'PENDING_ONLY';
+
 interface WinnerDeliveryPanelProps {
   campaignId?: string;
+  scope?: 'campaign' | 'all';
+  onScopeChange?: (scope: 'campaign' | 'all') => void;
+  initialPendingOnly?: boolean;
 }
 
-export function WinnerDeliveryPanel({ campaignId }: WinnerDeliveryPanelProps) {
+export function WinnerDeliveryPanel({
+  campaignId,
+  scope = 'campaign',
+  onScopeChange,
+  initialPendingOnly = false,
+}: WinnerDeliveryPanelProps) {
   const queryClient = useQueryClient();
-  const [statusFilter, setStatusFilter] = useState<WinnerDeliveryStatus | 'ALL'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<DeliveryFilterValue>(
+    initialPendingOnly ? 'PENDING_ONLY' : 'ALL',
+  );
   const [notesDraftById, setNotesDraftById] = useState<Record<string, string>>({});
   const [statusDraftById, setStatusDraftById] = useState<Record<string, WinnerDeliveryStatus>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const { data: winners = [], isLoading } = useQuery({
-    queryKey: ['admin-draw-winners', campaignId ?? 'all', statusFilter],
+  useEffect(() => {
+    if (initialPendingOnly) {
+      setStatusFilter('PENDING_ONLY');
+    }
+  }, [initialPendingOnly]);
+
+  const effectiveCampaignId = scope === 'all' ? undefined : campaignId;
+  const apiStatusFilter =
+    statusFilter === 'ALL' || statusFilter === 'PENDING_ONLY' ? undefined : statusFilter;
+
+  const { data: rawWinners = [], isLoading } = useQuery({
+    queryKey: ['admin-draw-winners', effectiveCampaignId ?? 'all', statusFilter],
     queryFn: () =>
       listAdminDrawWinners({
-        ...(campaignId ? { campaignId } : {}),
-        ...(statusFilter !== 'ALL' ? { deliveryStatus: statusFilter } : {}),
+        ...(effectiveCampaignId ? { campaignId: effectiveCampaignId } : {}),
+        ...(apiStatusFilter ? { deliveryStatus: apiStatusFilter } : {}),
       }),
   });
+
+  const winners =
+    statusFilter === 'PENDING_ONLY'
+      ? rawWinners.filter((w) => PENDING_DELIVERY_STATUSES.has(w.deliveryStatus))
+      : rawWinners;
 
   const updateMutation = useMutation({
     mutationFn: ({
@@ -61,6 +95,7 @@ export function WinnerDeliveryPanel({ campaignId }: WinnerDeliveryPanelProps) {
       setErrorMsg(null);
       setFeedback('Seguimiento de entrega actualizado.');
       void queryClient.invalidateQueries({ queryKey: ['admin-draw-winners'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
     },
     onError: (err) => {
       setFeedback(null);
@@ -79,6 +114,7 @@ export function WinnerDeliveryPanel({ campaignId }: WinnerDeliveryPanelProps) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
           {[
+            { value: 'PENDING_ONLY' as const, label: 'Pendientes' },
             { value: 'ALL' as const, label: 'Todos' },
             ...EDITABLE_DELIVERY_OPTIONS.map((status) => ({
               value: status,
@@ -99,6 +135,33 @@ export function WinnerDeliveryPanel({ campaignId }: WinnerDeliveryPanelProps) {
             </button>
           ))}
         </div>
+
+        {onScopeChange && campaignId ? (
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => onScopeChange('campaign')}
+              className={`rounded-md px-2.5 py-1 font-semibold transition ${
+                scope === 'campaign'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Esta campaña
+            </button>
+            <button
+              type="button"
+              onClick={() => onScopeChange('all')}
+              className={`rounded-md px-2.5 py-1 font-semibold transition ${
+                scope === 'all'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Todas las campañas
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {errorMsg ? (
@@ -192,22 +255,21 @@ export function WinnerDeliveryPanel({ campaignId }: WinnerDeliveryPanelProps) {
                 )}
 
                 <div className="grid gap-2 sm:grid-cols-[220px_1fr_auto] items-center pt-1">
-                  <select
+                  <AppSelect
+                    size="sm"
                     value={currentStatus}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setStatusDraftById((prev) => ({
                         ...prev,
-                        [w.id]: e.target.value as WinnerDeliveryStatus,
+                        [w.id]: val as WinnerDeliveryStatus,
                       }))
                     }
-                    className="rounded-lg border bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
-                  >
-                    {EDITABLE_DELIVERY_OPTIONS.map((status) => (
-                      <option key={status} value={status}>
-                        {WINNER_DELIVERY_META[status].label}
-                      </option>
-                    ))}
-                  </select>
+                    ariaLabel="Estado de entrega"
+                    options={EDITABLE_DELIVERY_OPTIONS.map((status) => ({
+                      value: status,
+                      label: WINNER_DELIVERY_META[status].label,
+                    }))}
+                  />
 
                   <input
                     type="text"

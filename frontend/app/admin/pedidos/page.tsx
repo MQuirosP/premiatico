@@ -7,6 +7,7 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { ProofReviewModal } from '@/components/admin/proof-review-modal';
 import { FichasModal, type FichasModalEntry } from '@/components/shared/fichas-modal';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
+import { AppSelect } from '@/components/ui/app-select';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ViewChip } from '@/components/ui/view-chip';
 import { ApiError } from '@/lib/api';
@@ -393,35 +394,38 @@ export default function AdminPedidosPage() {
               className="w-full rounded-lg border pl-9 pr-3 py-1.5 text-xs"
             />
           </div>
-          <select
+          <AppSelect
+            size="sm"
             value={campaignFilter}
-            onChange={(e) => setCampaignFilter(e.target.value)}
-            className="rounded-lg border bg-white px-3 py-1.5 text-xs text-slate-700"
-          >
-            <option value="ACTIVE_ONLY">Campañas activas</option>
-            <option value="ALL">Todas las campañas</option>
-            {campaignOptions.map(([slug, title]) => (
-              <option key={slug} value={slug}>
-                {title}
-              </option>
-            ))}
-          </select>
-          <select
+            onChange={setCampaignFilter}
+            ariaLabel="Filtrar por campaña"
+            className="sm:w-52"
+            options={[
+              { value: 'ACTIVE_ONLY', label: 'Campañas activas' },
+              { value: 'ALL', label: 'Todas las campañas' },
+              ...campaignOptions.map(([slug, title]) => ({
+                value: slug,
+                label: title,
+              })),
+            ]}
+          />
+          <AppSelect
+            size="sm"
             value={channelFilter}
-            onChange={(e) => setChannelFilter(e.target.value)}
-            aria-label="Filtrar por canal o vendedor"
-            className="rounded-lg border bg-white px-3 py-1.5 text-xs text-slate-700"
-          >
-            <option value="ALL">Todos los canales</option>
-            <option value="WEB">Solo Web</option>
-            <option value="ALL_SELLERS">Todos los vendedores</option>
-            {sellerOptions.map(([id, name]) => (
-              <option key={id} value={`SELLER:${id}`}>
-                Vendedor: {name}
-              </option>
-            ))}
-            <option value="PARTNER">Bancas / Partner</option>
-          </select>
+            onChange={setChannelFilter}
+            ariaLabel="Filtrar por canal o vendedor"
+            className="sm:w-52"
+            options={[
+              { value: 'ALL', label: 'Todos los canales' },
+              { value: 'WEB', label: 'Solo Web' },
+              { value: 'ALL_SELLERS', label: 'Todos los vendedores' },
+              ...sellerOptions.map(([id, name]) => ({
+                value: `SELLER:${id}`,
+                label: `Vendedor: ${name}`,
+              })),
+              { value: 'PARTNER', label: 'Bancas / Partner' },
+            ]}
+          />
         </div>
 
         <div className="flex flex-wrap gap-1.5">

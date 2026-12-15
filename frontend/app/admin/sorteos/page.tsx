@@ -12,6 +12,7 @@ import { PrizeEvaluationCard } from '@/components/admin/prize-evaluation-card';
 import { SingleWinnerEvaluationCard } from '@/components/admin/single-winner-evaluation-card';
 import { WinnerDeliveryPanel } from '@/components/admin/winner-delivery-panel';
 import { DrawsCenterSkeleton } from '@/components/ui/skeleton';
+import { AppSelect } from '@/components/ui/app-select';
 import { ViewModeToggle, usePersistedViewMode } from '@/components/ui/view-mode-toggle';
 import {
   CAMPAIGN_DRAW_MODE,
@@ -46,7 +47,15 @@ function AdminDrawsCenterInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const campaignIdParam = searchParams.get('campaignId') ?? '';
-  const [activeTab, setActiveTab] = useState<SorteosTab>(SORTEOS_TAB.PENDING);
+  const tabParam = searchParams.get('tab');
+  const activeTab: SorteosTab =
+    tabParam === SORTEOS_TAB.EVALUATED || tabParam === SORTEOS_TAB.DELIVERIES
+      ? tabParam
+      : SORTEOS_TAB.PENDING;
+  const scopeParam: 'campaign' | 'all' = searchParams.get('scope') === 'all' ? 'all' : 'campaign';
+  const deliveryParam: 'pending' | 'all' =
+    searchParams.get('delivery') === 'pending' ? 'pending' : 'all';
+
   const [pendingFilter, setPendingFilter] = useState<'ALL' | 'MAIN' | 'FLASH'>('ALL');
   const [showFutureFlash, setShowFutureFlash] = useState(false);
   const [viewMode, setViewMode] = usePersistedViewMode('premiatico-sorteos-view', 'list');
@@ -70,10 +79,35 @@ function AdminDrawsCenterInner() {
     return preferred?.id ?? '';
   }, [campaigns, campaignIdParam]);
 
+  const buildSorteosUrl = (overrides: {
+    campaignId?: string;
+    tab?: SorteosTab;
+    scope?: 'campaign' | 'all';
+    delivery?: 'pending' | 'all';
+  }) => {
+    const params = new URLSearchParams();
+    const nextCampaignId = overrides.campaignId ?? selectedCampaignId;
+    const nextTab = overrides.tab ?? activeTab;
+    const nextScope = overrides.scope ?? scopeParam;
+    const nextDelivery = overrides.delivery ?? deliveryParam;
+
+    if (nextCampaignId) params.set('campaignId', nextCampaignId);
+    if (nextTab !== SORTEOS_TAB.PENDING) params.set('tab', nextTab);
+    if (nextTab === SORTEOS_TAB.DELIVERIES && nextScope === 'all') {
+      params.set('scope', 'all');
+    }
+    if (nextTab === SORTEOS_TAB.DELIVERIES && nextDelivery === 'pending') {
+      params.set('delivery', 'pending');
+    }
+    const qs = params.toString();
+    return qs ? `/admin/sorteos?${qs}` : '/admin/sorteos';
+  };
+
   useEffect(() => {
     if (selectedCampaignId && selectedCampaignId !== campaignIdParam) {
-      router.replace(`/admin/sorteos?campaignId=${encodeURIComponent(selectedCampaignId)}`);
+      router.replace(buildSorteosUrl({ campaignId: selectedCampaignId }));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCampaignId, campaignIdParam, router]);
 
   const { data: campaign, isLoading: loadingDetail } = useQuery({
@@ -214,22 +248,21 @@ function AdminDrawsCenterInner() {
             <label className="block text-xs font-semibold text-slate-600 mb-1">
               Campaña seleccionada
             </label>
-            <select
+            <AppSelect
               value={selectedCampaignId}
-              onChange={(e) =>
-                router.replace(`/admin/sorteos?campaignId=${encodeURIComponent(e.target.value)}`)
+              onChange={(val) =>
+                router.replace(buildSorteosUrl({ campaignId: val }))
               }
-              className="w-full rounded-lg border bg-white px-3 py-2 text-sm font-medium text-slate-900"
-            >
-              {campaigns.map((c) => {
+              ariaLabel="Campaña seleccionada"
+              options={campaigns.map((c) => {
                 const badge = getCampaignStatusBadge(c.status);
-                return (
-                  <option key={c.id} value={c.id}>
-                    {c.title} ({badge.label})
-                  </option>
-                );
+                return {
+                  value: c.id,
+                  label: c.title,
+                  hint: badge.label,
+                };
               })}
-            </select>
+            />
           </div>
 
           {campaign ? (
@@ -262,7 +295,7 @@ function AdminDrawsCenterInner() {
         <div className="flex items-center gap-2 overflow-x-auto pb-0.5 sm:pb-0">
           <button
             type="button"
-            onClick={() => setActiveTab(SORTEOS_TAB.PENDING)}
+            onClick={() => router.replace(buildSorteosUrl({ tab: SORTEOS_TAB.PENDING }))}
             className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
               activeTab === SORTEOS_TAB.PENDING
                 ? 'bg-amber-500 text-slate-900 shadow-sm'
@@ -273,7 +306,7 @@ function AdminDrawsCenterInner() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab(SORTEOS_TAB.EVALUATED)}
+            onClick={() => router.replace(buildSorteosUrl({ tab: SORTEOS_TAB.EVALUATED }))}
             className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
               activeTab === SORTEOS_TAB.EVALUATED
                 ? 'bg-emerald-600 text-white shadow-sm'
@@ -284,7 +317,7 @@ function AdminDrawsCenterInner() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab(SORTEOS_TAB.DELIVERIES)}
+            onClick={() => router.replace(buildSorteosUrl({ tab: SORTEOS_TAB.DELIVERIES }))}
             className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
               activeTab === SORTEOS_TAB.DELIVERIES
                 ? 'bg-blue-600 text-white shadow-sm'
@@ -303,7 +336,14 @@ function AdminDrawsCenterInner() {
       </div>
 
       {activeTab === SORTEOS_TAB.DELIVERIES ? (
-        <WinnerDeliveryPanel campaignId={selectedCampaignId || undefined} />
+        <WinnerDeliveryPanel
+          campaignId={selectedCampaignId || undefined}
+          scope={scopeParam}
+          onScopeChange={(nextScope) =>
+            router.replace(buildSorteosUrl({ tab: SORTEOS_TAB.DELIVERIES, scope: nextScope }))
+          }
+          initialPendingOnly={deliveryParam === 'pending'}
+        />
       ) : loadingDetail || !campaign ? (
         <DrawsCenterSkeleton />
       ) : activeTab === SORTEOS_TAB.PENDING ? (

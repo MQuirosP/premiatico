@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { AppSelect } from '@/components/ui/app-select';
 import { NumberPicker } from '@/components/shared/number-picker';
 import { SellerSinpeQrCard } from '@/components/seller/seller-sinpe-qr-card';
 import { ApiError } from '@/lib/api';
@@ -263,34 +264,32 @@ export default function SellerPosPage() {
               <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5">
                 Campaña
               </label>
-              <select
+              <AppSelect
                 value={campaignId}
-                onChange={(e) => setCampaignId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white"
-              >
-                {campaigns.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title} ({c.remainingFichas} disp.)
-                  </option>
-                ))}
-              </select>
+                onChange={setCampaignId}
+                ariaLabel="Campaña"
+                options={campaigns.map((c) => ({
+                  value: c.id,
+                  label: c.title,
+                  hint: `${c.remainingFichas} disp.`,
+                }))}
+              />
             </div>
 
             <div>
               <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5">
                 Combo / Paquete
               </label>
-              <select
+              <AppSelect
                 value={comboId}
-                onChange={(e) => setComboId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white"
-              >
-                {selectedCampaign?.combos.map((combo) => (
-                  <option key={combo.id} value={combo.id}>
-                    {combo.name} — {formatCRC(combo.price)} ({combo.fichaQuantity} fichas)
-                  </option>
-                ))}
-              </select>
+                onChange={setComboId}
+                ariaLabel="Combo o paquete"
+                options={(selectedCampaign?.combos ?? []).map((combo) => ({
+                  value: combo.id,
+                  label: `${combo.name} — ${formatCRC(combo.price)}`,
+                  hint: `${combo.fichaQuantity} fichas`,
+                }))}
+              />
             </div>
           </div>
 
@@ -313,20 +312,21 @@ export default function SellerPosPage() {
               <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5">
                 Selección de números
               </label>
-              <select
+              <AppSelect
                 value={selectionMode}
-                onChange={(e) => {
-                  setSelectionMode(e.target.value as 'RANDOM' | 'MANUAL');
+                onChange={(val) => {
+                  setSelectionMode(val as 'RANDOM' | 'MANUAL');
                   setManualNumbers([]);
                 }}
                 disabled={selectedCampaign?.allowManualSelection === false}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white disabled:opacity-60"
-              >
-                <option value="RANDOM">Aleatorios (Automático)</option>
-                {selectedCampaign?.allowManualSelection !== false ? (
-                  <option value="MANUAL">Elegir números (Manual / Híbrido)</option>
-                ) : null}
-              </select>
+                ariaLabel="Selección de números"
+                options={[
+                  { value: 'RANDOM', label: 'Aleatorios (Automático)' },
+                  ...(selectedCampaign?.allowManualSelection !== false
+                    ? [{ value: 'MANUAL', label: 'Elegir números (Manual / Híbrido)' }]
+                    : []),
+                ]}
+              />
             </div>
 
             <div className="flex items-end">

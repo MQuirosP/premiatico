@@ -18,6 +18,7 @@ import { CampaignImagesCarouselEditor } from '@/components/admin/campaign-images
 import { CampaignPrizesBuilder } from '@/components/admin/campaign-prizes-builder';
 import { CampaignThemePicker } from '@/components/admin/campaign-theme-picker';
 import { DrawModeTutorialModal } from '@/components/admin/draw-mode-tutorial-modal';
+import { AppSelect } from '@/components/ui/app-select';
 import { PremiumDateTimePicker } from '@/components/ui/premium-date-time-picker';
 import { ApiError } from '@/lib/api';
 import type { CampaignThemeColor } from '@/lib/campaign-themes';
@@ -508,26 +509,23 @@ export function CampaignWizard({
                   </button>
                 </div>
               ) : (
-                <select
+                <AppSelect
                   disabled={isReadOnly}
                   value={categoryId}
-                  onChange={(e) => {
-                    const selectedId = e.target.value;
+                  onChange={(selectedId) => {
                     setCategoryId(selectedId);
                     const matched = categories.find((c) => c.id === selectedId);
                     if (matched) setCategory(matched.name);
                   }}
-                  className="w-full rounded-lg border bg-white px-3 py-2 text-sm disabled:opacity-60"
-                >
-                  {!categoryId && category ? (
-                    <option value="">{category}</option>
-                  ) : null}
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
+                  ariaLabel="Categoría de campaña"
+                  options={[
+                    ...(!categoryId && category ? [{ value: '', label: category }] : []),
+                    ...categories.map((cat) => ({
+                      value: cat.id,
+                      label: cat.name,
+                    })),
+                  ]}
+                />
               )}
             </div>
 
