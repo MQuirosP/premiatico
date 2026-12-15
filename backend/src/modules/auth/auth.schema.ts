@@ -27,3 +27,9 @@ export const changePasswordSchema = z
   });
 
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+export const updateThemePreferenceSchema = z.object({
+  themePreference: z.enum(['light', 'dark', 'system']),
+});
+
+export type UpdateThemePreferenceInput = z.infer<typeof updateThemePreferenceSchema>;

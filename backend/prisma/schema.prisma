@@ -146,6 +146,7 @@ model AdminUser {
   role                     AdminRole @default(OPERATOR)
   isActive                 Boolean   @default(true)
   hasCompletedCampaignTour Boolean   @default(false)
+  themePreference          String    @default("system")
   defaultCommissionBps     Int       @default(0)
   cashFundAmount           Int       @default(0)
   createdAt                DateTime  @default(now())

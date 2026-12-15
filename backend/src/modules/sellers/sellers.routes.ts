@@ -21,6 +21,7 @@ import {
   createSellerOrder,
   deleteCampaignCommission,
   getSellerAccountSummary,
+  getSellerOrderStatus,
   getSellersReport,
   listActivePosCampaigns,
   listCommissionMatrix,
@@ -95,10 +96,45 @@ sellerPortalRouter.post(
   },
 );
 
+sellerPortalRouter.get(
+  '/orders/:publicReference/status',
+  validate({ params: publicReferenceParamSchema }),
+  async (req: Request<{ publicReference: string }>, res: Response, next: NextFunction) => {
+    try {
+      const result = await getSellerOrderStatus({
+        publicReference: req.params.publicReference,
+        actorId: req.admin!.id,
+        actorRole: req.admin!.role,
+      });
+      res.status(200).json({ success: true, data: result });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 sellerPortalRouter.get('/orders', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { limit, cursor } = parseCursorPagination(req.query, 20, 100);
-    const data = await listSellerOrders(req.admin!.id, { limit, cursor });
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : undefined;
+    const status = typeof req.query.status === 'string' ? req.query.status.trim() : undefined;
+    const paymentMethod =
+      typeof req.query.paymentMethod === 'string' ? req.query.paymentMethod.trim() : undefined;
+    const campaignId =
+      typeof req.query.campaignId === 'string' ? req.query.campaignId.trim() : undefined;
+    const from = typeof req.query.from === 'string' ? req.query.from.trim() : undefined;
+    const to = typeof req.query.to === 'string' ? req.query.to.trim() : undefined;
+
+    const data = await listSellerOrders(req.admin!.id, {
+      limit,
+      cursor,
+      q,
+      status,
+      paymentMethod,
+      campaignId,
+      from,
+      to,
+    });
     res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
@@ -108,7 +144,17 @@ sellerPortalRouter.get('/orders', async (req: Request, res: Response, next: Next
 sellerPortalRouter.get('/account', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { limit, cursor } = parseCursorPagination(req.query, 20, 100);
-    const summary = await getSellerAccountSummary(req.admin!.id, { limit, cursor });
+    const type = typeof req.query.type === 'string' ? req.query.type.trim() : undefined;
+    const from = typeof req.query.from === 'string' ? req.query.from.trim() : undefined;
+    const to = typeof req.query.to === 'string' ? req.query.to.trim() : undefined;
+
+    const summary = await getSellerAccountSummary(req.admin!.id, {
+      limit,
+      cursor,
+      type,
+      from,
+      to,
+    });
     res.status(200).json({ success: true, data: summary });
   } catch (error) {
     next(error);

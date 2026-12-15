@@ -6,8 +6,11 @@ import {
   ArrowUpCircle,
   BarChart3,
   CheckCircle2,
+  Info,
+  Loader2,
   Percent,
   RotateCcw,
+  Search,
   Trash2,
   UserCheck,
   Wallet,
@@ -129,6 +132,7 @@ function AdminVendedoresInner() {
   const [overrideSellerId, setOverrideSellerId] = useState('');
   const [overrideCampaignId, setOverrideCampaignId] = useState('');
   const [overridePercent, setOverridePercent] = useState('12');
+  const [commissionSearch, setCommissionSearch] = useState('');
 
   const { data: matrix, isLoading: matrixLoading } = useQuery({
     queryKey: ['admin-sellers-commissions'],
@@ -948,124 +952,272 @@ function AdminVendedoresInner() {
 
       {/* TAB 3: COMMISSIONS */}
       {activeTab === 'commissions' ? (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {matrixLoading ? (
             <TableSkeleton rows={4} />
           ) : (
             <>
-              <div className="rounded-2xl border bg-white p-5 shadow-sm space-y-4">
-                <h2 className="text-base font-bold text-slate-900">
-                  Comisión base por vendedor
-                </h2>
-                <div className="divide-y">
-                  {sellers.map((s) => (
-                    <SellerDefaultCommissionRow
-                      key={s.id}
-                      seller={s}
-                      onSave={(bps) =>
-                        updateDefaultCommissionMutation.mutate({ id: s.id, bps })
-                      }
-                      isSaving={updateDefaultCommissionMutation.isPending}
-                    />
-                  ))}
-                </div>
+              <div className="flex items-start gap-2.5 rounded-xl border border-blue-200/80 bg-blue-50/70 px-4 py-3 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
+                <Info className="h-4 w-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
+                <p>
+                  <strong>Prioridad de cálculo:</strong> si un vendedor tiene una{' '}
+                  <strong>excepción por campaña</strong> configurada, esa tasa reemplaza su{' '}
+                  <strong>comisión base</strong> en los pedidos de dicha campaña.
+                </p>
               </div>
 
-              <div className="rounded-2xl border bg-white p-5 shadow-sm space-y-4">
-                <h2 className="text-base font-bold text-slate-900">
-                  Excepción de comisión por campaña y vendedor
-                </h2>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    upsertOverrideMutation.mutate();
-                  }}
-                  className="grid gap-3 sm:grid-cols-4 items-end"
-                >
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">
-                      Vendedor
-                    </label>
-                    <AppSelect
-                      value={overrideSellerId}
-                      onChange={setOverrideSellerId}
-                      ariaLabel="Vendedor para comisión"
-                      options={sellers.map((s) => ({
-                        value: s.id,
-                        label: s.name,
-                      }))}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">
-                      Campaña
-                    </label>
-                    <AppSelect
-                      value={overrideCampaignId}
-                      onChange={setOverrideCampaignId}
-                      ariaLabel="Campaña para comisión"
-                      options={campaigns.map((c) => ({
-                        value: c.id,
-                        label: c.title,
-                      }))}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">
-                      Comisión (%)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      step="0.5"
-                      value={overridePercent}
-                      onChange={(e) => setOverridePercent(e.target.value)}
-                      className="w-full rounded-xl border px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={upsertOverrideMutation.isPending}
-                    className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700"
-                  >
-                    Guardar regla
-                  </button>
-                </form>
-
-                {matrix && matrix.overrides.length > 0 ? (
-                  <div className="divide-y rounded-xl border">
-                    {matrix.overrides.map((ov) => (
-                      <div
-                        key={ov.id}
-                        className="flex items-center justify-between px-4 py-3 text-sm"
-                      >
-                        <div>
-                          <span className="font-bold text-slate-900">{ov.seller.name}</span>
-                          <span className="text-slate-400 mx-2">·</span>
-                          <span className="text-slate-700">{ov.campaign.title}</span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="font-bold text-emerald-700">
-                            {(ov.commissionBps / 100).toFixed(2)}%
-                          </span>
+              <div className="grid gap-5 xl:grid-cols-2 items-start">
+                {/* Columna 1: Comisión base por vendedor */}
+                <div className="rounded-2xl border bg-white p-5 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                        Comisión base por vendedor
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {sellers.length} {sellers.length === 1 ? 'vendedor' : 'vendedores'} en el
+                        sistema
+                      </p>
+                    </div>
+                    {sellers.length > 3 ? (
+                      <div className="relative w-full sm:w-56">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type="text"
+                          value={commissionSearch}
+                          onChange={(e) => setCommissionSearch(e.target.value)}
+                          placeholder="Filtrar vendedor..."
+                          className="h-9 w-full rounded-xl border border-slate-300 bg-white pl-8 pr-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                        />
+                        {commissionSearch ? (
                           <button
                             type="button"
-                            onClick={() =>
-                              deleteOverrideMutation.mutate({
-                                sId: ov.sellerId,
-                                cId: ov.campaignId,
-                              })
-                            }
-                            className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                            onClick={() => setCommissionSearch('')}
+                            aria-label="Limpiar búsqueda"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-600"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {(() => {
+                    const query = commissionSearch.trim().toLowerCase();
+                    const filteredSellers = query
+                      ? sellers.filter(
+                          (s) =>
+                            s.name.toLowerCase().includes(query) ||
+                            s.email.toLowerCase().includes(query),
+                        )
+                      : sellers;
+
+                    if (filteredSellers.length === 0) {
+                      return (
+                        <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500 dark:border-slate-800">
+                          No hay vendedores que coincidan con &ldquo;{commissionSearch}&rdquo;.
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {filteredSellers.map((s) => {
+                          const overridesCount = (matrix?.overrides ?? []).filter(
+                            (ov) => ov.sellerId === s.id,
+                          ).length;
+                          const isSavingThis =
+                            updateDefaultCommissionMutation.isPending &&
+                            updateDefaultCommissionMutation.variables?.id === s.id;
+                          return (
+                            <SellerDefaultCommissionRow
+                              key={s.id}
+                              seller={s}
+                              overridesCount={overridesCount}
+                              onSave={(bps) =>
+                                updateDefaultCommissionMutation.mutate({ id: s.id, bps })
+                              }
+                              isSaving={isSavingThis}
+                            />
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* Columna 2: Excepción por campaña y vendedor */}
+                <div className="rounded-2xl border bg-white p-5 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                      Excepciones por campaña
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Define una tasa específica para un vendedor en una campaña puntual.
+                    </p>
+                  </div>
+
+                  {(() => {
+                    const selectedSellerForOverride = sellers.find(
+                      (s) => s.id === overrideSellerId,
+                    );
+                    const parsedOverridePct = Number.parseFloat(overridePercent);
+                    const overrideBps = Number.isFinite(parsedOverridePct)
+                      ? Math.max(0, Math.min(10000, Math.round(parsedOverridePct * 100)))
+                      : null;
+                    const matchesBaseCommission = Boolean(
+                      selectedSellerForOverride &&
+                        overrideBps !== null &&
+                        overrideBps === selectedSellerForOverride.defaultCommissionBps,
+                    );
+
+                    return (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (matchesBaseCommission) return;
+                          upsertOverrideMutation.mutate();
+                        }}
+                        className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950/50"
+                      >
+                        <div className="grid gap-3 sm:grid-cols-2 items-end">
+                          <div>
+                            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                              Vendedor
+                            </label>
+                            <AppSelect
+                              value={overrideSellerId}
+                              onChange={setOverrideSellerId}
+                              ariaLabel="Vendedor para comisión"
+                              options={sellers.map((s) => ({
+                                value: s.id,
+                                label: s.name,
+                                hint: `${(s.defaultCommissionBps / 100).toFixed(2)}% base`,
+                              }))}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                              Campaña
+                            </label>
+                            <AppSelect
+                              value={overrideCampaignId}
+                              onChange={setOverrideCampaignId}
+                              ariaLabel="Campaña para comisión"
+                              options={campaigns.map((c) => ({
+                                value: c.id,
+                                label: c.title,
+                              }))}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                              Comisión (%)
+                            </label>
+                            <div className="relative">
+                              <input
+                                type="number"
+                                min={0}
+                                max={100}
+                                step="0.5"
+                                value={overridePercent}
+                                onChange={(e) => setOverridePercent(e.target.value)}
+                                className="h-10 w-full rounded-xl border border-slate-300 bg-white pl-3 pr-8 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                              />
+                              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                                %
+                              </span>
+                            </div>
+                          </div>
+                          <button
+                            type="submit"
+                            disabled={
+                              upsertOverrideMutation.isPending ||
+                              !overrideSellerId ||
+                              !overrideCampaignId ||
+                              overrideBps === null ||
+                              matchesBaseCommission
+                            }
+                            className="h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50 active:scale-95 transition"
+                          >
+                            {upsertOverrideMutation.isPending ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                Guardando...
+                              </>
+                            ) : (
+                              'Guardar regla'
+                            )}
                           </button>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
+
+                        {matchesBaseCommission && selectedSellerForOverride ? (
+                          <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                            Este porcentaje ya coincide con la comisión base de{' '}
+                            {selectedSellerForOverride.name} (
+                            {(selectedSellerForOverride.defaultCommissionBps / 100).toFixed(2)}%).
+                            Ingresá una tasa distinta para crear una excepción.
+                          </p>
+                        ) : null}
+                      </form>
+                    );
+                  })()}
+
+                  {matrix && matrix.overrides.length > 0 ? (
+                    <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                      {matrix.overrides.map((ov) => {
+                        const baseSeller = sellers.find((s) => s.id === ov.sellerId);
+                        const basePct = baseSeller
+                          ? (baseSeller.defaultCommissionBps / 100).toFixed(2)
+                          : null;
+                        return (
+                          <div
+                            key={ov.id}
+                            className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-bold text-slate-900 dark:text-slate-100 truncate">
+                                {ov.seller.name}
+                              </p>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                                {ov.campaign.title}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2.5 shrink-0">
+                              {basePct !== null &&
+                              baseSeller?.defaultCommissionBps !== ov.commissionBps ? (
+                                <span className="text-[11px] text-slate-400 line-through tabular-nums">
+                                  {basePct}%
+                                </span>
+                              ) : null}
+                              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 tabular-nums dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                {(ov.commissionBps / 100).toFixed(2)}%
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`Eliminar regla de ${ov.seller.name} en ${ov.campaign.title}`}
+                                onClick={() =>
+                                  deleteOverrideMutation.mutate({
+                                    sId: ov.sellerId,
+                                    cId: ov.campaignId,
+                                  })
+                                }
+                                className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 active:scale-95 transition dark:hover:bg-red-950/40"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                      Sin excepciones activas. Todos los vendedores aplican su comisión base.
+                    </div>
+                  )}
+                </div>
               </div>
             </>
           )}
@@ -1142,42 +1294,115 @@ function AdminVendedoresInner() {
 
 function SellerDefaultCommissionRow({
   seller,
+  overridesCount,
   onSave,
   isSaving,
 }: {
-  seller: { id: string; name: string; defaultCommissionBps: number };
+  seller: {
+    id: string;
+    name: string;
+    email: string;
+    isActive: boolean;
+    defaultCommissionBps: number;
+  };
+  overridesCount: number;
   onSave: (bps: number) => void;
   isSaving: boolean;
 }) {
-  const [pct, setPct] = useState(String((seller.defaultCommissionBps / 100).toFixed(2)));
+  const savedPctStr = (seller.defaultCommissionBps / 100).toFixed(2);
+  const [pct, setPct] = useState(savedPctStr);
+
+  useEffect(() => {
+    setPct((seller.defaultCommissionBps / 100).toFixed(2));
+  }, [seller.defaultCommissionBps]);
+
+  const parsed = Number.parseFloat(pct);
+  const draftBps = Number.isFinite(parsed)
+    ? Math.max(0, Math.min(10000, Math.round(parsed * 100)))
+    : seller.defaultCommissionBps;
+  const isDirty = draftBps !== seller.defaultCommissionBps;
+
+  const initials = seller.name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-      <span className="font-semibold text-sm text-slate-900">{seller.name}</span>
-      <div className="flex items-center gap-2">
-        <input
-          type="number"
-          min={0}
-          max={100}
-          step="0.5"
-          value={pct}
-          onChange={(e) => setPct(e.target.value)}
-          className="w-24 rounded-lg border px-2.5 py-1.5 text-sm"
-        />
-        <span className="text-xs text-slate-500">%</span>
-        <button
-          type="button"
-          disabled={isSaving}
-          onClick={() => {
-            const parsed = Number.parseFloat(pct);
-            const bps = Number.isFinite(parsed)
-              ? Math.max(0, Math.min(10000, Math.round(parsed * 100)))
-              : 0;
-            onSave(bps);
-          }}
-          className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
-        >
-          Actualizar
-        </button>
+    <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+          {initials || 'V'}
+        </span>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
+              {seller.name}
+            </span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                seller.isActive
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+              }`}
+            >
+              {seller.isActive ? 'Activo' : 'Inactivo'}
+            </span>
+            {overridesCount > 0 ? (
+              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+                {overridesCount} {overridesCount === 1 ? 'excepción' : 'excepciones'}
+              </span>
+            ) : null}
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{seller.email}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="relative">
+          <input
+            type="number"
+            min={0}
+            max={100}
+            step="0.5"
+            value={pct}
+            onChange={(e) => setPct(e.target.value)}
+            aria-label={`Comisión base de ${seller.name}`}
+            className="h-9 w-24 rounded-xl border border-slate-300 bg-white pl-2.5 pr-7 text-sm font-semibold text-slate-900 tabular-nums focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          />
+          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+            %
+          </span>
+        </div>
+        {isDirty || isSaving ? (
+          <>
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => setPct(savedPctStr)}
+              title="Descartar cambio"
+              aria-label={`Descartar cambio de ${seller.name}`}
+              className="h-9 w-9 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:opacity-50 active:scale-95 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => onSave(draftBps)}
+              className="h-9 min-w-[88px] inline-flex items-center justify-center gap-1 rounded-xl bg-blue-600 px-3 text-xs font-bold text-white hover:bg-blue-700 shadow-sm disabled:opacity-60 active:scale-95 transition"
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Guardando
+                </>
+              ) : (
+                'Guardar'
+              )}
+            </button>
+          </>
+        ) : null}
       </div>
     </div>
   );

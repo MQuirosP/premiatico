@@ -8,8 +8,13 @@ import {
   loginController,
   logoutController,
   meController,
+  updateThemePreferenceController,
 } from './auth.controller.js';
-import { changePasswordSchema, loginSchema } from './auth.schema.js';
+import {
+  changePasswordSchema,
+  loginSchema,
+  updateThemePreferenceSchema,
+} from './auth.schema.js';
 
 export const authRouter = Router();
 
@@ -28,3 +33,9 @@ authRouter.post(
   changePasswordController,
 );
 authRouter.post('/complete-tour', requireAdminAuth, completeCampaignTourController);
+authRouter.patch(
+  '/theme',
+  requireAdminAuth,
+  validate({ body: updateThemePreferenceSchema }),
+  updateThemePreferenceController,
+);

@@ -1,5 +1,26 @@
 import { apiRequest } from '@/lib/api';
 
+export interface ChannelBreakdownBucket {
+  webRevenue: number;
+  webOrders: number;
+  webSinpeRevenue: number;
+  webSinpeOrders: number;
+  sellerRevenue: number;
+  sellerOrders: number;
+  sellerCashRevenue: number;
+  sellerCashOrders: number;
+  sellerSinpeRevenue: number;
+  sellerSinpeOrders: number;
+  partnerRevenue: number;
+  partnerOrders: number;
+  totalSinpe?: number;
+  totalCash?: number;
+  totalRevenue?: number;
+  totalSinpeToday: number;
+  totalCashToday: number;
+  totalTodayRevenue: number;
+}
+
 export interface DashboardStats {
   activeCampaigns: number;
   todayOrders: number;
@@ -38,22 +59,12 @@ export interface DashboardStats {
       todaySalesCount: number;
     }>;
   };
-  salesBreakdownToday?: {
-    webRevenue: number;
-    webOrders: number;
-    webSinpeRevenue: number;
-    webSinpeOrders: number;
-    sellerRevenue: number;
-    sellerOrders: number;
-    sellerCashRevenue: number;
-    sellerCashOrders: number;
-    sellerSinpeRevenue: number;
-    sellerSinpeOrders: number;
-    partnerRevenue: number;
-    partnerOrders: number;
-    totalSinpeToday: number;
-    totalCashToday: number;
-    totalTodayRevenue: number;
+  salesBreakdownToday?: ChannelBreakdownBucket;
+  salesBreakdownByPeriod?: {
+    today: ChannelBreakdownBucket;
+    week: ChannelBreakdownBucket;
+    month: ChannelBreakdownBucket;
+    all: ChannelBreakdownBucket;
   };
   activeCampaignsOverview?: Array<{
     id: string;
@@ -164,18 +175,161 @@ export interface AuditRow {
   action: string;
   entityType: string;
   entityId: string;
+  metadata?: Record<string, unknown> | null;
   createdAt: string;
-  actor: { name: string; email: string } | null;
+  actor: { id?: string; name: string; email: string; role?: string } | null;
+}
+
+export interface AuditFacets {
+  actors: Array<{ id: string; name: string; email: string; role: string }>;
+  entityTypes: string[];
+  actions: string[];
 }
 
 export interface AuditResponse {
   logs: AuditRow[];
   nextCursor: string | null;
   hasMore: boolean;
+  facets?: AuditFacets;
 }
 
-export function listAdminAuditLogsRequest(params?: { limit?: number; cursor?: string | null }) {
+export interface AuditLogQueryParams {
+  limit?: number;
+  cursor?: string | null;
+  q?: string;
+  actorId?: string;
+  entityType?: string;
+  action?: string;
+  from?: string;
+  to?: string;
+  includeFacets?: boolean;
+}
+
+export function listAdminAuditLogsRequest(params?: AuditLogQueryParams) {
   const search = new URLSearchParams({ limit: String(params?.limit ?? 20) });
   if (params?.cursor) search.set('cursor', params.cursor);
+  if (params?.q?.trim()) search.set('q', params.q.trim());
+  if (params?.actorId) search.set('actorId', params.actorId);
+  if (params?.entityType) search.set('entityType', params.entityType);
+  if (params?.action) search.set('action', params.action);
+  if (params?.from) search.set('from', params.from);
+  if (params?.to) search.set('to', params.to);
+  if (params?.includeFacets) search.set('includeFacets', '1');
   return apiRequest<AuditResponse>(`/admin/audit?${search.toString()}`);
+}
+
+export interface SellerLedgerEntry {
+  id: string;
+  createdAt: string;
+  type:
+    | 'OPENING_FUND'
+    | 'FUND_RETURN'
+    | 'CASH_SALE'
+    | 'SINPE_COMMISSION'
+    | 'COLLECTION'
+    | 'PAYOUT'
+    | 'ORDER_REVERSAL'
+    | 'ADJUSTMENT';
+  amount: number;
+  balanceAfter: number;
+  notes: string | null;
+  orderReference: string | null;
+  campaignTitle: string | null;
+  paymentMethod: string | null;
+  orderTotalAmount: number | null;
+  commissionAmount: number | null;
+  createdByName: string | null;
+}
+
+export interface SellerLedgerReport {
+  seller: {
+    id: string;
+    name: string;
+    email: string;
+    isActive: boolean;
+    defaultCommissionBps: number;
+    cashFundAmount: number;
+    globalCurrentBalance: number;
+  };
+  isCampaignFiltered: boolean;
+  openingBalance: number;
+  closingBalance: number;
+  summary: {
+    totalCashSales: number;
+    totalSinpeSales: number;
+    totalCommission: number;
+    totalCollections: number;
+    totalPayouts: number;
+    netPeriodImpact: number;
+    entriesCount: number;
+  };
+  entries: SellerLedgerEntry[];
+}
+
+export function getSellerLedgerReportRequest(params: {
+  sellerId: string;
+  campaignId?: string;
+  from?: string;
+  to?: string;
+}) {
+  const search = new URLSearchParams({ sellerId: params.sellerId });
+  if (params.campaignId) search.set('campaignId', params.campaignId);
+  if (params.from) search.set('from', params.from);
+  if (params.to) search.set('to', params.to);
+  return apiRequest<SellerLedgerReport>(`/admin/reports/seller-ledger?${search.toString()}`);
+}
+
+export interface AccountingSummaryReport {
+  summary: {
+    ordersCount: number;
+    totalGross: number;
+    totalCommissions: number;
+    totalExpenses: number;
+    netProfit: number;
+  };
+  channelBreakdown: {
+    webSinpe: { count: number; gross: number };
+    sellerCash: { count: number; gross: number; commission: number };
+    sellerSinpe: { count: number; gross: number; commission: number };
+    partner: { count: number; gross: number };
+  };
+  expensesByCategory: Record<string, { count: number; total: number }>;
+  expenses: Array<{
+    id: string;
+    category: string;
+    description: string;
+    amount: number;
+    createdAt: string;
+    campaign: { id: string; title: string };
+  }>;
+  orders: Array<{
+    id: string;
+    reference: string;
+    createdAt: string;
+    campaignTitle: string;
+    customerName: string;
+    customerPhone: string;
+    channel: string;
+    paymentMethod: string;
+    sellerName: string | null;
+    sinpeReference: string | null;
+    totalAmount: number;
+    sellerCommissionAmount: number;
+    netCompanyAmount: number;
+  }>;
+}
+
+export function getAccountingSummaryReportRequest(params?: {
+  campaignId?: string;
+  from?: string;
+  to?: string;
+}) {
+  const search = new URLSearchParams();
+  if (params?.campaignId) search.set('campaignId', params.campaignId);
+  if (params?.from) search.set('from', params.from);
+  if (params?.to) search.set('to', params.to);
+  const qs = search.toString();
+  return apiRequest<AccountingSummaryReport>(
+    `/admin/reports/accounting-summary${qs ? `?${qs}` : ''}`,
+  );
 }

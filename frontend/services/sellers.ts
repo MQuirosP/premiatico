@@ -84,7 +84,13 @@ export interface SellerAccountMovementRecord {
   balanceAfter: number;
   notes: string | null;
   createdAt: string;
-  order?: { publicReference: string; totalAmount: number } | null;
+  order?: {
+    publicReference: string;
+    totalAmount: number;
+    commissionAmount?: number;
+    campaign?: { title: string } | null;
+    payments?: Array<{ method: string }>;
+  } | null;
   createdBy?: { name: string } | null;
 }
 
@@ -103,7 +109,11 @@ export interface SellerAccountSummary {
   operationalBalance: number;
   confirmedSalesCount: number;
   confirmedSalesTotal: number;
+  confirmedCashTotal?: number;
+  confirmedSinpeTotal?: number;
   confirmedCommissionTotal: number;
+  totalCollections?: number;
+  totalPayouts?: number;
   movements: SellerAccountMovementRecord[];
   nextCursor: string | null;
   hasMore: boolean;
@@ -186,29 +196,65 @@ export async function uploadSellerProofRequest(payload: {
   );
 }
 
-export async function listSellerOrdersRequest(params?: {
-  limit?: number;
-  cursor?: string | null;
-}): Promise<{
+export interface SellerOrdersListResponse {
   orders: SellerOrderRecord[];
   nextCursor: string | null;
   hasMore: boolean;
+  summary?: {
+    ordersCount: number;
+    totalAmount: number;
+    totalCommission: number;
+  };
+  campaigns?: Array<{ id: string; title: string }>;
+}
+
+export async function getSellerOrderStatusRequest(publicReference: string): Promise<{
+  publicReference: string;
+  status: string;
+  paymentStatus: string;
+  hasProof: boolean;
 }> {
+  return apiRequest<{
+    publicReference: string;
+    status: string;
+    paymentStatus: string;
+    hasProof: boolean;
+  }>(`/admin/seller/orders/${encodeURIComponent(publicReference)}/status`);
+}
+
+export async function listSellerOrdersRequest(params?: {
+  limit?: number;
+  cursor?: string | null;
+  q?: string;
+  status?: string;
+  paymentMethod?: string;
+  campaignId?: string;
+  from?: string;
+  to?: string;
+}): Promise<SellerOrdersListResponse> {
   const qs = new URLSearchParams({ limit: String(params?.limit ?? 20) });
   if (params?.cursor) qs.set('cursor', params.cursor);
-  return apiRequest<{
-    orders: SellerOrderRecord[];
-    nextCursor: string | null;
-    hasMore: boolean;
-  }>(`/admin/seller/orders?${qs.toString()}`);
+  if (params?.q?.trim()) qs.set('q', params.q.trim());
+  if (params?.status) qs.set('status', params.status);
+  if (params?.paymentMethod) qs.set('paymentMethod', params.paymentMethod);
+  if (params?.campaignId) qs.set('campaignId', params.campaignId);
+  if (params?.from) qs.set('from', params.from);
+  if (params?.to) qs.set('to', params.to);
+  return apiRequest<SellerOrdersListResponse>(`/admin/seller/orders?${qs.toString()}`);
 }
 
 export async function getSellerAccountRequest(params?: {
   limit?: number;
   cursor?: string | null;
+  type?: SellerMovementType | '';
+  from?: string;
+  to?: string;
 }): Promise<SellerAccountSummary> {
   const qs = new URLSearchParams({ limit: String(params?.limit ?? 20) });
   if (params?.cursor) qs.set('cursor', params.cursor);
+  if (params?.type) qs.set('type', params.type);
+  if (params?.from) qs.set('from', params.from);
+  if (params?.to) qs.set('to', params.to);
   return apiRequest<SellerAccountSummary>(`/admin/seller/account?${qs.toString()}`);
 }
 

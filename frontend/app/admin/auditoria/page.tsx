@@ -1,128 +1,68 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, ShieldAlert } from 'lucide-react';
-import { useState } from 'react';
+import { FileSpreadsheet, ShieldAlert } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
-import { TableSkeleton } from '@/components/ui/skeleton';
-import { listAdminAuditLogsRequest } from '@/services/admin';
+import { AuditLogPanel } from '@/components/admin/audit-log-panel';
+import { ReportsPanel } from '@/components/admin/reports-panel';
 
-export default function AdminAuditoriaPage() {
-  const [cursorHistory, setCursorHistory] = useState<Array<string | null>>([]);
-  const [currentCursor, setCurrentCursor] = useState<string | null>(null);
+type AuditSectionTab = 'AUDIT' | 'REPORTS';
 
-  const { data, isLoading, isFetching } = useQuery({
-    queryKey: ['admin-audit', currentCursor],
-    queryFn: () => listAdminAuditLogsRequest({ limit: 20, cursor: currentCursor }),
-  });
+function AdminAuditoriaInner() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const activeTab: AuditSectionTab =
+    searchParams.get('tab') === 'AUDIT' ? 'AUDIT' : 'REPORTS';
+
+  const setTab = (tab: AuditSectionTab) => {
+    router.replace(tab === 'AUDIT' ? '/admin/auditoria?tab=AUDIT' : '/admin/auditoria');
+  };
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
         icon={ShieldAlert}
-        title="Auditoría"
-        subtitle="Registro de acciones críticas ejecutadas en el panel administrativo."
+        title="Auditoría y Reportes"
+        subtitle="Reportes contables, conciliación, estado de cuenta de vendedores y bitácora de auditoría."
       />
 
-      <div className="rounded-xl border bg-white shadow-sm overflow-hidden">
-        {isLoading ? (
-          <TableSkeleton rows={6} columns={5} />
-        ) : !data || data.logs.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
-            Sin registros de auditoría aún.
-          </div>
-        ) : (
-          <>
-            <div className="divide-y sm:hidden">
-              {data.logs.map((log) => (
-                <div key={log.id} className="p-4 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold text-slate-900 break-all">
-                      {log.action}
-                    </span>
-                    <span className="text-[11px] text-slate-500 whitespace-nowrap shrink-0">
-                      {new Date(log.createdAt).toLocaleString('es-CR')}
-                    </span>
-                  </div>
-                  <div className="text-xs text-slate-600 break-all">
-                    <span className="font-medium text-slate-700">Entidad:</span>{' '}
-                    {log.entityType} ({log.entityId})
-                  </div>
-                  <div className="text-xs text-slate-600 break-words">
-                    <span className="font-medium text-slate-700">Actor:</span>{' '}
-                    {log.actor ? `${log.actor.name} (${log.actor.email})` : 'Sistema'}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="hidden sm:block overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 border-b text-xs uppercase text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3">Fecha</th>
-                    <th className="px-4 py-3">Acción</th>
-                    <th className="px-4 py-3">Entidad</th>
-                    <th className="px-4 py-3">Actor</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {data.logs.map((log) => (
-                    <tr key={log.id}>
-                      <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
-                        {new Date(log.createdAt).toLocaleString('es-CR')}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-900">
-                        {log.action}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-600">
-                        {log.entityType} ({log.entityId})
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-600">
-                        {log.actor ? `${log.actor.name} (${log.actor.email})` : 'Sistema'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
+      <div className="flex items-center gap-2 border-b border-slate-200 pb-2.5 dark:border-slate-800">
+        <button
+          type="button"
+          onClick={() => setTab('REPORTS')}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
+            activeTab === 'REPORTS'
+              ? 'bg-blue-600 text-white shadow-sm'
+              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+          }`}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" />
+          Reportes Contables y Vendedores
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('AUDIT')}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
+            activeTab === 'AUDIT'
+              ? 'bg-slate-900 text-white shadow-sm dark:bg-blue-600'
+              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+          }`}
+        >
+          <ShieldAlert className="h-3.5 w-3.5" />
+          Auditoría
+        </button>
       </div>
 
-      {data && (cursorHistory.length > 0 || data.hasMore) ? (
-        <div className="flex items-center justify-between text-xs text-slate-600">
-          <span>
-            Página {cursorHistory.length + 1} · {data.logs.length} registros
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={cursorHistory.length === 0 || isFetching}
-              onClick={() => {
-                const prev = cursorHistory[cursorHistory.length - 1] ?? null;
-                setCursorHistory((hist) => hist.slice(0, -1));
-                setCurrentCursor(prev);
-              }}
-              className="inline-flex items-center gap-1 rounded-lg border bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              <ChevronLeft className="h-4 w-4" /> Anterior
-            </button>
-            <button
-              type="button"
-              disabled={!data.hasMore || !data.nextCursor || isFetching}
-              onClick={() => {
-                if (!data.nextCursor) return;
-                setCursorHistory((hist) => [...hist, currentCursor]);
-                setCurrentCursor(data.nextCursor);
-              }}
-              className="inline-flex items-center gap-1 rounded-lg border bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              Siguiente <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {activeTab === 'AUDIT' ? <AuditLogPanel /> : <ReportsPanel />}
     </div>
+  );
+}
+
+export default function AdminAuditoriaPage() {
+  return (
+    <Suspense fallback={null}>
+      <AdminAuditoriaInner />
+    </Suspense>
   );
 }

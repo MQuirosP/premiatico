@@ -22,6 +22,7 @@ import {
   Zap,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { DashboardSkeleton } from '@/components/ui/skeleton';
 import { NavChip } from '@/components/ui/view-chip';
@@ -39,8 +40,41 @@ function formatSignedCRC(amount: number): string {
   return formatCRC(0);
 }
 
+type ChannelPeriod = 'today' | 'week' | 'month' | 'all';
+
+const CHANNEL_PERIOD_META: Record<
+  ChannelPeriod,
+  { label: string; donutLabel: string; subtitle: string; chipSuffix: string }
+> = {
+  today: {
+    label: 'Hoy',
+    donutLabel: 'Confirmado hoy',
+    subtitle: 'Campañas activas · efectivo vs SINPE aprobados hoy',
+    chipSuffix: 'hoy',
+  },
+  week: {
+    label: 'Esta semana',
+    donutLabel: 'Esta semana',
+    subtitle: 'Campañas activas · efectivo vs SINPE de la semana',
+    chipSuffix: 'semana',
+  },
+  month: {
+    label: 'Este mes',
+    donutLabel: 'Este mes',
+    subtitle: 'Campañas activas · efectivo vs SINPE del mes',
+    chipSuffix: 'mes',
+  },
+  all: {
+    label: 'Todo',
+    donutLabel: 'Total activo',
+    subtitle: 'Campañas activas · acumulado histórico por canal',
+    chipSuffix: 'activo',
+  },
+};
+
 export default function AdminDashboardPage() {
   const queryClient = useQueryClient();
+  const [channelPeriod, setChannelPeriod] = useState<ChannelPeriod>('today');
   const { data: meData } = useQuery({
     queryKey: ['admin-me'],
     queryFn: getAdminMeRequest,
@@ -55,7 +89,9 @@ export default function AdminDashboardPage() {
 
   const kpis = data?.executiveKpis;
   const cash = data?.cashAndSellers;
-  const salesToday = data?.salesBreakdownToday;
+  const salesPeriodData =
+    data?.salesBreakdownByPeriod?.[channelPeriod] ?? data?.salesBreakdownToday;
+  const periodMeta = CHANNEL_PERIOD_META[channelPeriod];
   const alerts = data?.operationsAlerts;
   const campaignsOverview = data?.activeCampaignsOverview ?? [];
 
@@ -454,57 +490,76 @@ export default function AdminDashboardPage() {
               )}
             </section>
 
-            {/* Ventas Confirmadas Hoy por Canal y Medio */}
+            {/* Ventas Confirmadas por Canal y Medio */}
             <section className="rounded-2xl border bg-white p-5 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                     <TrendingUp className="h-4 w-4" />
                   </span>
                   <div>
                     <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                      Ingresos Confirmados Hoy por Canal y Medio
+                      Ingresos Confirmados por Canal y Medio
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Desglose de efectivo vs SINPE ya aprobados hoy
+                      {periodMeta.subtitle}
                     </p>
                   </div>
                 </div>
-                <NavChip href="/admin/finanzas" label="Ver Finanzas" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-800">
+                    {(['today', 'week', 'month', 'all'] as const).map((period) => (
+                      <button
+                        key={period}
+                        type="button"
+                        onClick={() => setChannelPeriod(period)}
+                        className={`rounded-md px-2.5 py-1 font-semibold transition ${
+                          channelPeriod === period
+                            ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-100'
+                            : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        {CHANNEL_PERIOD_META[period].label}
+                      </button>
+                    ))}
+                  </div>
+                  <NavChip href="/admin/auditoria" label="Ver Reportes" />
+                </div>
               </div>
 
               {(() => {
-                const total = salesToday?.totalTodayRevenue ?? 0;
+                const total =
+                  salesPeriodData?.totalRevenue ?? salesPeriodData?.totalTodayRevenue ?? 0;
                 const channels = [
                   {
                     label: 'Web · SINPE Móvil',
                     icon: Globe,
-                    amount: salesToday?.webSinpeRevenue ?? salesToday?.webRevenue ?? 0,
-                    orders: salesToday?.webSinpeOrders ?? salesToday?.webOrders ?? 0,
+                    amount: salesPeriodData?.webSinpeRevenue ?? salesPeriodData?.webRevenue ?? 0,
+                    orders: salesPeriodData?.webSinpeOrders ?? salesPeriodData?.webOrders ?? 0,
                     dotClass: 'bg-blue-500',
                     strokeColor: '#3b82f6',
                   },
                   {
                     label: 'Vendedores · Efectivo',
                     icon: Banknote,
-                    amount: salesToday?.sellerCashRevenue ?? 0,
-                    orders: salesToday?.sellerCashOrders ?? 0,
+                    amount: salesPeriodData?.sellerCashRevenue ?? 0,
+                    orders: salesPeriodData?.sellerCashOrders ?? 0,
                     dotClass: 'bg-emerald-500',
                     strokeColor: '#10b981',
                   },
                   {
                     label: 'Vendedores · SINPE',
                     icon: UserCheck,
-                    amount: salesToday?.sellerSinpeRevenue ?? 0,
-                    orders: salesToday?.sellerSinpeOrders ?? 0,
+                    amount: salesPeriodData?.sellerSinpeRevenue ?? 0,
+                    orders: salesPeriodData?.sellerSinpeOrders ?? 0,
                     dotClass: 'bg-cyan-500',
                     strokeColor: '#06b6d4',
                   },
                   {
                     label: 'Aliados / Partner',
                     icon: Store,
-                    amount: salesToday?.partnerRevenue ?? 0,
-                    orders: salesToday?.partnerOrders ?? 0,
+                    amount: salesPeriodData?.partnerRevenue ?? 0,
+                    orders: salesPeriodData?.partnerOrders ?? 0,
                     dotClass: 'bg-violet-500',
                     strokeColor: '#8b5cf6',
                   },
@@ -518,44 +573,42 @@ export default function AdminDashboardPage() {
                   <div className="space-y-3 pt-1">
                     <div className="flex flex-col sm:flex-row items-center gap-5">
                       {/* Gráfico de dona */}
-                      <div className="relative h-36 w-36 shrink-0">
+                      <div className="relative h-40 w-40 shrink-0">
                         <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
                           <circle
                             cx="60"
                             cy="60"
                             r={radius}
                             fill="transparent"
-                            strokeWidth="16"
+                            strokeWidth="13"
                             className="stroke-slate-100 dark:stroke-slate-800"
                           />
-                          {total > 0
-                            ? channels.map((channel) => {
-                                if (channel.amount <= 0) return null;
-                                const ratio = channel.amount / total;
-                                const dashLength = ratio * circumference;
-                                const dashOffset = -cumulativeRatio * circumference;
-                                cumulativeRatio += ratio;
-                                return (
-                                  <circle
-                                    key={channel.label}
-                                    cx="60"
-                                    cy="60"
-                                    r={radius}
-                                    fill="transparent"
-                                    stroke={channel.strokeColor}
-                                    strokeWidth="16"
-                                    strokeDasharray={`${dashLength} ${circumference}`}
-                                    strokeDashoffset={dashOffset}
-                                  />
-                                );
-                              })
-                            : null}
+                          {channels.map((channel) => {
+                            const ratio = total > 0 && channel.amount > 0 ? channel.amount / total : 0;
+                            const dashLength = ratio * circumference;
+                            const dashOffset = -cumulativeRatio * circumference;
+                            cumulativeRatio += ratio;
+                            return (
+                              <circle
+                                key={channel.label}
+                                cx="60"
+                                cy="60"
+                                r={radius}
+                                fill="transparent"
+                                stroke={channel.strokeColor}
+                                strokeWidth="13"
+                                strokeDasharray={`${dashLength} ${circumference}`}
+                                strokeDashoffset={dashOffset}
+                                className="transition-all duration-500 ease-out"
+                              />
+                            );
+                          })}
                         </svg>
-                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
-                          <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                            Confirmado hoy
+                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+                          <span className="text-[9px] font-bold uppercase tracking-wide leading-tight text-slate-600 dark:text-slate-300">
+                            {periodMeta.donutLabel}
                           </span>
-                          <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
+                          <span className="mt-0.5 text-xs font-extrabold text-slate-900 dark:text-slate-100 tabular-nums transition-opacity duration-300">
                             {formatCRC(total)}
                           </span>
                         </div>
@@ -602,10 +655,16 @@ export default function AdminDashboardPage() {
                     {/* Resumen rápido por medio de pago + contexto de pendientes hoy */}
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-blue-50/70 px-2.5 py-1 font-semibold text-blue-800 dark:border-blue-800/60 dark:bg-blue-950/30 dark:text-blue-200 tabular-nums">
-                        Total SINPE hoy: {formatCRC(salesToday?.totalSinpeToday ?? 0)}
+                        Total SINPE:{' '}
+                        {formatCRC(
+                          salesPeriodData?.totalSinpe ?? salesPeriodData?.totalSinpeToday ?? 0,
+                        )}
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-1 font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200 tabular-nums">
-                        Total Efectivo hoy: {formatCRC(salesToday?.totalCashToday ?? 0)}
+                        Total Efectivo:{' '}
+                        {formatCRC(
+                          salesPeriodData?.totalCash ?? salesPeriodData?.totalCashToday ?? 0,
+                        )}
                       </span>
                       {todayPendingTotal > 0 ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50/80 px-2.5 py-1 font-semibold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200 tabular-nums">

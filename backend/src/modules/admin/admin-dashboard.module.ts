@@ -53,6 +53,12 @@ adminDashboardRouter.get(
     const startOfToday = new Date(
       Date.UTC(nowCr.getUTCFullYear(), nowCr.getUTCMonth(), nowCr.getUTCDate()) + crOffsetMs,
     );
+    const dayOfWeek = nowCr.getUTCDay();
+    const daysSinceMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    const startOfWeek = new Date(startOfToday.getTime() - daysSinceMonday * 86_400_000);
+    const startOfMonth = new Date(
+      Date.UTC(nowCr.getUTCFullYear(), nowCr.getUTCMonth(), 1) + crOffsetMs,
+    );
 
     const [
       activeCampaigns,
@@ -139,8 +145,14 @@ adminDashboardRouter.get(
         Array<{
           channel: string;
           method: string;
-          amount: bigint | number;
-          orders: number;
+          todayAmount: bigint | number;
+          todayOrders: number;
+          weekAmount: bigint | number;
+          weekOrders: number;
+          monthAmount: bigint | number;
+          monthOrders: number;
+          allAmount: bigint | number;
+          allOrders: number;
         }>
       >`
         SELECT
@@ -149,9 +161,16 @@ adminDashboardRouter.get(
             p."method"::text,
             CASE WHEN o."channel" = 'PARTNER' THEN 'PARTNER_POS' ELSE 'SINPE_MOVIL' END
           ) AS "method",
-          COALESCE(SUM(o."totalAmount"), 0)::bigint AS "amount",
-          COUNT(*)::int AS "orders"
+          COALESCE(SUM(o."totalAmount") FILTER (WHERE o."confirmedAt" >= ${startOfToday}), 0)::bigint AS "todayAmount",
+          COUNT(*) FILTER (WHERE o."confirmedAt" >= ${startOfToday})::int AS "todayOrders",
+          COALESCE(SUM(o."totalAmount") FILTER (WHERE o."confirmedAt" >= ${startOfWeek}), 0)::bigint AS "weekAmount",
+          COUNT(*) FILTER (WHERE o."confirmedAt" >= ${startOfWeek})::int AS "weekOrders",
+          COALESCE(SUM(o."totalAmount") FILTER (WHERE o."confirmedAt" >= ${startOfMonth}), 0)::bigint AS "monthAmount",
+          COUNT(*) FILTER (WHERE o."confirmedAt" >= ${startOfMonth})::int AS "monthOrders",
+          COALESCE(SUM(o."totalAmount"), 0)::bigint AS "allAmount",
+          COUNT(*)::int AS "allOrders"
         FROM "Order" o
+        INNER JOIN "Campaign" c ON c."id" = o."campaignId"
         LEFT JOIN LATERAL (
           SELECT pay."method"
           FROM "Payment" pay
@@ -160,7 +179,7 @@ adminDashboardRouter.get(
           LIMIT 1
         ) p ON true
         WHERE o."status" = 'CONFIRMED'
-          AND o."confirmedAt" >= ${startOfToday}
+          AND c."status" = 'ACTIVE'
         GROUP BY 1, 2
       `,
       prisma.$queryRaw<
@@ -328,37 +347,83 @@ adminDashboardRouter.get(
       };
     });
 
-    let webSinpeRevenue = 0;
-    let webSinpeOrders = 0;
-    let sellerCashRevenue = 0;
-    let sellerCashOrders = 0;
-    let sellerSinpeRevenue = 0;
-    let sellerSinpeOrders = 0;
-    let partnerRevenueToday = 0;
-    let partnerOrdersToday = 0;
+    const buildChannelBucket = (
+      pick: (row: (typeof todaySalesGrouped)[number]) => { amount: number; orders: number },
+    ) => {
+      let webSinpeRevenue = 0;
+      let webSinpeOrders = 0;
+      let sellerCashRevenue = 0;
+      let sellerCashOrders = 0;
+      let sellerSinpeRevenue = 0;
+      let sellerSinpeOrders = 0;
+      let partnerRevenue = 0;
+      let partnerOrders = 0;
 
-    for (const g of todaySalesGrouped) {
-      const amt = Number(g.amount ?? 0);
-      const cnt = Number(g.orders ?? 0);
-      if (g.channel === 'WEB') {
-        webSinpeRevenue += amt;
-        webSinpeOrders += cnt;
-      } else if (g.channel === 'SELLER') {
-        if (g.method === 'CASH') {
-          sellerCashRevenue += amt;
-          sellerCashOrders += cnt;
-        } else {
-          sellerSinpeRevenue += amt;
-          sellerSinpeOrders += cnt;
+      for (const g of todaySalesGrouped) {
+        const { amount, orders } = pick(g);
+        if (g.channel === 'WEB') {
+          webSinpeRevenue += amount;
+          webSinpeOrders += orders;
+        } else if (g.channel === 'SELLER') {
+          if (g.method === 'CASH') {
+            sellerCashRevenue += amount;
+            sellerCashOrders += orders;
+          } else {
+            sellerSinpeRevenue += amount;
+            sellerSinpeOrders += orders;
+          }
+        } else if (g.channel === 'PARTNER') {
+          partnerRevenue += amount;
+          partnerOrders += orders;
         }
-      } else if (g.channel === 'PARTNER') {
-        partnerRevenueToday += amt;
-        partnerOrdersToday += cnt;
       }
-    }
 
-    const sellerRevenueToday = sellerCashRevenue + sellerSinpeRevenue;
-    const sellerOrdersToday = sellerCashOrders + sellerSinpeOrders;
+      const sellerRevenue = sellerCashRevenue + sellerSinpeRevenue;
+      const sellerOrders = sellerCashOrders + sellerSinpeOrders;
+      const totalSinpe = webSinpeRevenue + sellerSinpeRevenue;
+      const totalCash = sellerCashRevenue;
+      const totalRevenue = webSinpeRevenue + sellerRevenue + partnerRevenue;
+
+      return {
+        webRevenue: webSinpeRevenue,
+        webOrders: webSinpeOrders,
+        webSinpeRevenue,
+        webSinpeOrders,
+        sellerRevenue,
+        sellerOrders,
+        sellerCashRevenue,
+        sellerCashOrders,
+        sellerSinpeRevenue,
+        sellerSinpeOrders,
+        partnerRevenue,
+        partnerOrders,
+        totalSinpe,
+        totalCash,
+        totalRevenue,
+        totalSinpeToday: totalSinpe,
+        totalCashToday: totalCash,
+        totalTodayRevenue: totalRevenue,
+      };
+    };
+
+    const salesBreakdownByPeriod = {
+      today: buildChannelBucket((g) => ({
+        amount: Number(g.todayAmount ?? 0),
+        orders: Number(g.todayOrders ?? 0),
+      })),
+      week: buildChannelBucket((g) => ({
+        amount: Number(g.weekAmount ?? 0),
+        orders: Number(g.weekOrders ?? 0),
+      })),
+      month: buildChannelBucket((g) => ({
+        amount: Number(g.monthAmount ?? 0),
+        orders: Number(g.monthOrders ?? 0),
+      })),
+      all: buildChannelBucket((g) => ({
+        amount: Number(g.allAmount ?? 0),
+        orders: Number(g.allOrders ?? 0),
+      })),
+    };
 
     const cashSummary = sellerCashAggRows[0];
     const settlementSummary = sellerSettlementAggRows[0];
@@ -440,23 +505,8 @@ adminDashboardRouter.get(
           settledSellersCount: Number(cashSummary?.settledSellersCount ?? 0),
           topSellers,
         },
-        salesBreakdownToday: {
-          webRevenue: webSinpeRevenue,
-          webOrders: webSinpeOrders,
-          webSinpeRevenue,
-          webSinpeOrders,
-          sellerRevenue: sellerRevenueToday,
-          sellerOrders: sellerOrdersToday,
-          sellerCashRevenue,
-          sellerCashOrders,
-          sellerSinpeRevenue,
-          sellerSinpeOrders,
-          partnerRevenue: partnerRevenueToday,
-          partnerOrders: partnerOrdersToday,
-          totalSinpeToday: webSinpeRevenue + sellerSinpeRevenue,
-          totalCashToday: sellerCashRevenue,
-          totalTodayRevenue: webSinpeRevenue + sellerRevenueToday + partnerRevenueToday,
-        },
+        salesBreakdownToday: salesBreakdownByPeriod.today,
+        salesBreakdownByPeriod,
         activeCampaignsOverview,
         operationsAlerts: {
           pendingSinpeCount: pendingPayments,
@@ -757,39 +807,128 @@ adminDashboardRouter.get(
   '/audit',
   requireAdminAuth,
   async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const rawLimit = Number(req.query.limit ?? 20);
-    const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, Math.trunc(rawLimit))) : 20;
-    const cursor = typeof req.query.cursor === 'string' && req.query.cursor.trim()
-      ? req.query.cursor.trim()
-      : undefined;
+    try {
+      const rawLimit = Number(req.query.limit ?? 20);
+      const limit = Number.isFinite(rawLimit)
+        ? Math.min(100, Math.max(1, Math.trunc(rawLimit)))
+        : 20;
+      const cursor =
+        typeof req.query.cursor === 'string' && req.query.cursor.trim()
+          ? req.query.cursor.trim()
+          : undefined;
 
-    if (cursor && !/^[a-zA-Z0-9_-]{8,64}$/.test(cursor)) {
-      res.status(400).json({
-        success: false,
-        error: { code: 'VALIDATION_ERROR', message: 'Cursor inválido' },
+      if (cursor && !/^[a-zA-Z0-9_-]{8,64}$/.test(cursor)) {
+        res.status(400).json({
+          success: false,
+          error: { code: 'VALIDATION_ERROR', message: 'Cursor inválido' },
+        });
+        return;
+      }
+
+      const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+      const actorId = typeof req.query.actorId === 'string' ? req.query.actorId.trim() : '';
+      const entityType =
+        typeof req.query.entityType === 'string' ? req.query.entityType.trim() : '';
+      const action = typeof req.query.action === 'string' ? req.query.action.trim() : '';
+      const fromRaw = typeof req.query.from === 'string' ? req.query.from.trim() : '';
+      const toRaw = typeof req.query.to === 'string' ? req.query.to.trim() : '';
+      const includeFacets = req.query.includeFacets === '1' || req.query.includeFacets === 'true';
+
+      const where: Prisma.AuditLogWhereInput = {};
+
+      if (actorId === 'SYSTEM') {
+        where.actorId = null;
+      } else if (actorId) {
+        where.actorId = actorId;
+      }
+
+      if (entityType) {
+        where.entityType = entityType;
+      }
+
+      if (action) {
+        where.action = action.endsWith('_') ? { startsWith: action } : action;
+      }
+
+      if (fromRaw || toRaw) {
+        const createdAt: Prisma.DateTimeFilter = {};
+        if (fromRaw) {
+          const parsedFrom = /^\d{4}-\d{2}-\d{2}$/.test(fromRaw)
+            ? new Date(`${fromRaw}T00:00:00.000-06:00`)
+            : new Date(fromRaw);
+          if (!Number.isNaN(parsedFrom.getTime())) createdAt.gte = parsedFrom;
+        }
+        if (toRaw) {
+          const parsedTo = /^\d{4}-\d{2}-\d{2}$/.test(toRaw)
+            ? new Date(`${toRaw}T23:59:59.999-06:00`)
+            : new Date(toRaw);
+          if (!Number.isNaN(parsedTo.getTime())) createdAt.lte = parsedTo;
+        }
+        if (createdAt.gte || createdAt.lte) {
+          where.createdAt = createdAt;
+        }
+      }
+
+      if (q) {
+        where.OR = [
+          { action: { contains: q, mode: 'insensitive' } },
+          { entityType: { contains: q, mode: 'insensitive' } },
+          { entityId: { contains: q, mode: 'insensitive' } },
+          { actor: { name: { contains: q, mode: 'insensitive' } } },
+          { actor: { email: { contains: q, mode: 'insensitive' } } },
+        ];
+      }
+
+      const [rows, facets] = await Promise.all([
+        prisma.auditLog.findMany({
+          where,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: limit + 1,
+          ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+          include: {
+            actor: { select: { id: true, name: true, email: true, role: true } },
+          },
+        }),
+        includeFacets
+          ? Promise.all([
+              prisma.adminUser.findMany({
+                select: { id: true, name: true, email: true, role: true },
+                orderBy: { name: 'asc' },
+              }),
+              prisma.auditLog.groupBy({
+                by: ['entityType'],
+                orderBy: { entityType: 'asc' },
+              }),
+              prisma.auditLog.groupBy({
+                by: ['action'],
+                orderBy: { action: 'asc' },
+              }),
+            ]).then(([actors, entityGroups, actionGroups]) => ({
+              actors,
+              entityTypes: entityGroups.map((g) => g.entityType),
+              actions: actionGroups.map((g) => g.action),
+            }))
+          : Promise.resolve(undefined),
+      ]);
+
+      const hasMore = rows.length > limit;
+      const logs = hasMore ? rows.slice(0, limit) : rows;
+      const nextCursor = hasMore ? (logs[logs.length - 1]?.id ?? null) : null;
+
+      res.status(200).json({
+        success: true,
+        data: {
+          logs,
+          nextCursor,
+          hasMore,
+          ...(facets ? { facets } : {}),
+        },
       });
-      return;
+    } catch (error) {
+      next(error);
     }
-
-    const rows = await prisma.auditLog.findMany({
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: limit + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      include: {
-        actor: { select: { name: true, email: true } },
-      },
-    });
-
-    const hasMore = rows.length > limit;
-    const logs = hasMore ? rows.slice(0, limit) : rows;
-    const nextCursor = hasMore ? (logs[logs.length - 1]?.id ?? null) : null;
-
-    res.status(200).json({ success: true, data: { logs, nextCursor, hasMore } });
-  } catch (error) {
-    next(error);
-  }
-});
+  },
+);
 
 adminDashboardRouter.post(
   '/orders/:id/cancel',

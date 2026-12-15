@@ -1,4 +1,5 @@
 import { apiRequest, clearAdminSessionToken, setAdminSessionToken } from '@/lib/api';
+import type { ThemePreference } from '@/lib/theme';
 
 export interface AdminUser {
   id: string;
@@ -6,6 +7,7 @@ export interface AdminUser {
   email: string;
   role: 'SUPER_ADMIN' | 'OPERATOR' | 'SELLER';
   hasCompletedCampaignTour?: boolean;
+  themePreference?: ThemePreference;
   defaultCommissionBps?: number;
   cashFundAmount?: number;
 }
@@ -53,5 +55,14 @@ export async function completeCampaignTourRequest(): Promise<{
 }> {
   return apiRequest<{ hasCompletedCampaignTour: boolean }>('/admin/auth/complete-tour', {
     method: 'POST',
+  });
+}
+
+export async function updateAdminThemePreferenceRequest(
+  themePreference: ThemePreference,
+): Promise<{ themePreference: ThemePreference }> {
+  return apiRequest<{ themePreference: ThemePreference }>('/admin/auth/theme', {
+    method: 'PATCH',
+    body: JSON.stringify({ themePreference }),
   });
 }

@@ -23,7 +23,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTheme } from '@/components/theme-provider';
 import { getAdminRoleLabel } from '@/lib/domain-constants';
 import { getAdminDashboardRequest } from '@/services/admin';
 import { getAdminMeRequest, logoutAdminRequest } from '@/services/auth';
@@ -37,7 +38,7 @@ const staffNavItems = [
   { href: '/admin/vendedores', label: 'Vendedores y Caja', icon: UserCheck },
   { href: '/admin/finanzas', label: 'Finanzas', icon: TrendingUp },
   { href: '/admin/clientes', label: 'Clientes', icon: Users },
-  { href: '/admin/auditoria', label: 'Auditoría', icon: ShieldAlert },
+  { href: '/admin/auditoria', label: 'Auditoría y Reportes', icon: ShieldAlert },
   { href: '/admin/configuracion', label: 'Configuración', icon: Settings },
 ];
 
@@ -45,9 +46,15 @@ const sellerNavItems = [
   { href: '/admin/vender', label: 'Punto de Venta', icon: ShoppingBag },
   { href: '/admin/mis-ventas', label: 'Mis Ventas', icon: ClipboardList },
   { href: '/admin/mi-caja', label: 'Mi Caja y Comisiones', icon: Wallet },
+  { href: '/admin/configuracion', label: 'Configuración', icon: Settings },
 ];
 
-const SELLER_ALLOWED_PREFIXES = ['/admin/vender', '/admin/mis-ventas', '/admin/mi-caja'];
+const SELLER_ALLOWED_PREFIXES = [
+  '/admin/vender',
+  '/admin/mis-ventas',
+  '/admin/mi-caja',
+  '/admin/configuracion',
+];
 
 const formatRoleLabel = getAdminRoleLabel;
 
@@ -67,6 +74,17 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   });
 
   const isSeller = data?.admin.role === 'SELLER';
+  const { setTheme } = useTheme();
+  const syncedThemeUserRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!data?.admin) return;
+    if (syncedThemeUserRef.current === data.admin.id) return;
+    syncedThemeUserRef.current = data.admin.id;
+    if (data.admin.themePreference) {
+      setTheme(data.admin.themePreference);
+    }
+  }, [data?.admin, setTheme]);
 
   const { data: dashboardStats } = useQuery({
     queryKey: ['admin-dashboard'],

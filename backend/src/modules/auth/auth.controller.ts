@@ -1,12 +1,17 @@
 import type { Request, Response, NextFunction } from 'express';
 import { env } from '../../core/env.js';
 import { extractAdminToken } from '../../middlewares/authAdmin.js';
-import type { ChangePasswordInput, LoginInput } from './auth.schema.js';
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  UpdateThemePreferenceInput,
+} from './auth.schema.js';
 import {
   changeOwnAdminPassword,
   completeAdminCampaignTour,
   loginAdmin,
   logoutAdmin,
+  updateAdminThemePreference,
 } from './auth.service.js';
 
 export async function loginController(
@@ -76,6 +81,25 @@ export async function completeCampaignTourController(
     res.status(200).json({
       success: true,
       data: { hasCompletedCampaignTour: true },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateThemePreferenceController(
+  req: Request<unknown, unknown, UpdateThemePreferenceInput>,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const themePreference = await updateAdminThemePreference(
+      req.admin!.id,
+      req.body.themePreference,
+    );
+    res.status(200).json({
+      success: true,
+      data: { themePreference },
     });
   } catch (error) {
     next(error);

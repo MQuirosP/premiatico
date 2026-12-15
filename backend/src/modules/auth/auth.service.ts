@@ -21,6 +21,7 @@ export interface AuthenticatedAdmin {
   email: string;
   role: AdminRole;
   hasCompletedCampaignTour?: boolean;
+  themePreference?: 'light' | 'dark' | 'system';
   defaultCommissionBps?: number;
   cashFundAmount?: number;
 }
@@ -117,6 +118,7 @@ export async function loginAdmin(input: LoginInput): Promise<{
       email: adminUser.email,
       role: adminUser.role,
       hasCompletedCampaignTour: adminUser.hasCompletedCampaignTour ?? false,
+      themePreference: (adminUser.themePreference as 'light' | 'dark' | 'system') ?? 'system',
       defaultCommissionBps: adminUser.defaultCommissionBps,
       cashFundAmount: adminUser.cashFundAmount,
     },
@@ -172,6 +174,7 @@ export async function resolveAdminFromToken(token: string): Promise<Authenticate
       role: true,
       isActive: true,
       hasCompletedCampaignTour: true,
+      themePreference: true,
       defaultCommissionBps: true,
       cashFundAmount: true,
     },
@@ -187,6 +190,7 @@ export async function resolveAdminFromToken(token: string): Promise<Authenticate
     email: adminUser.email,
     role: adminUser.role,
     hasCompletedCampaignTour: adminUser.hasCompletedCampaignTour ?? false,
+    themePreference: (adminUser.themePreference as 'light' | 'dark' | 'system') ?? 'system',
     defaultCommissionBps: adminUser.defaultCommissionBps,
     cashFundAmount: adminUser.cashFundAmount,
   };
@@ -197,6 +201,17 @@ export async function completeAdminCampaignTour(adminId: string): Promise<void> 
     where: { id: adminId },
     data: { hasCompletedCampaignTour: true },
   });
+}
+
+export async function updateAdminThemePreference(
+  adminId: string,
+  themePreference: 'light' | 'dark' | 'system',
+): Promise<'light' | 'dark' | 'system'> {
+  await prisma.adminUser.update({
+    where: { id: adminId },
+    data: { themePreference },
+  });
+  return themePreference;
 }
 
 export async function changeOwnAdminPassword(

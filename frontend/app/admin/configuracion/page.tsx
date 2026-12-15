@@ -31,7 +31,11 @@ import { useTheme } from '@/components/theme-provider';
 import { FormSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import type { ThemePreference } from '@/lib/theme';
-import { getAdminMeRequest } from '@/services/auth';
+import {
+  getAdminMeRequest,
+  updateAdminThemePreferenceRequest,
+  type AdminUser,
+} from '@/services/auth';
 import {
   getAdminPaymentSettingsRequest,
   updateAdminPaymentSettingsRequest,
@@ -112,10 +116,19 @@ function ConfiguracionContent() {
     queryFn: getAdminMeRequest,
   });
   const isSuperAdmin = meData?.admin.role === 'SUPER_ADMIN';
+  const isSeller = meData?.admin.role === 'SELLER';
+  const visibleTabs = isSeller
+    ? SETTINGS_TABS.filter((t) => t.id === 'apariencia' || t.id === 'seguridad').map((t) =>
+        t.id === 'seguridad' ? { ...t, label: 'Seguridad' } : t,
+      )
+    : SETTINGS_TABS;
+  const effectiveActiveTab: SettingsTabId =
+    isSeller && activeTab !== 'apariencia' && activeTab !== 'seguridad' ? 'apariencia' : activeTab;
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-payment-settings'],
     queryFn: getAdminPaymentSettingsRequest,
+    enabled: Boolean(meData) && !isSeller,
   });
 
   useEffect(() => {
@@ -183,7 +196,11 @@ function ConfiguracionContent() {
       <AdminPageHeader
         icon={Settings}
         title="Configuración"
-        subtitle="Administrá la apariencia, pagos SINPE, redes sociales, catálogo de campañas, seguridad y equipo."
+        subtitle={
+          isSeller
+            ? 'Ajustá la apariencia visual y la seguridad de tu cuenta.'
+            : 'Administrá la apariencia, pagos SINPE, redes sociales, catálogo de campañas, seguridad y equipo.'
+        }
       />
 
       {/* Category tabs */}
@@ -191,9 +208,9 @@ function ConfiguracionContent() {
         aria-label="Categorías de configuración"
         className="flex gap-2 overflow-x-auto rounded-2xl border bg-white p-2 shadow-sm"
       >
-        {SETTINGS_TABS.map((tab) => {
+        {visibleTabs.map((tab) => {
           const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
+          const isActive = effectiveActiveTab === tab.id;
           return (
             <button
               key={tab.id}
@@ -226,7 +243,7 @@ function ConfiguracionContent() {
       ) : null}
 
       {/* TAB 1: Apariencia */}
-      {activeTab === 'apariencia' ? (
+      {effectiveActiveTab === 'apariencia' ? (
         <section className="rounded-2xl border bg-white p-6 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
             <div>
@@ -248,7 +265,15 @@ function ConfiguracionContent() {
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => setTheme(opt.value)}
+                  onClick={() => {
+                    setTheme(opt.value);
+                    queryClient.setQueryData<{ admin: AdminUser } | undefined>(
+                      ['admin-me'],
+                      (prev) =>
+                        prev ? { admin: { ...prev.admin, themePreference: opt.value } } : prev,
+                    );
+                    void updateAdminThemePreferenceRequest(opt.value).catch(() => {});
+                  }}
                   aria-pressed={selected}
                   className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     selected
@@ -277,7 +302,7 @@ function ConfiguracionContent() {
       ) : null}
 
       {/* TAB 2: Pagos SINPE */}
-      {activeTab === 'pagos' ? (
+      {!isSeller && effectiveActiveTab === 'pagos' ? (
         <div className="space-y-4">
           {readOnlyNotice}
           <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] items-start">
@@ -546,7 +571,7 @@ function ConfiguracionContent() {
       ) : null}
 
       {/* TAB 3: Redes y Soporte */}
-      {activeTab === 'redes' ? (
+      {!isSeller && effectiveActiveTab === 'redes' ? (
         <div className="space-y-4">
           {readOnlyNotice}
           <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] items-start">
@@ -690,10 +715,10 @@ function ConfiguracionContent() {
       ) : null}
 
       {/* TAB 4: Catálogo */}
-      {activeTab === 'catalogo' ? <CategoryCatalogPanel /> : null}
+      {!isSeller && effectiveActiveTab === 'catalogo' ? <CategoryCatalogPanel /> : null}
 
       {/* TAB 5: Seguridad y Equipo */}
-      {activeTab === 'seguridad' ? (
+      {effectiveActiveTab === 'seguridad' ? (
         <div className="space-y-6">
           <ChangePasswordCard />
           {isSuperAdmin && meData?.admin.id ? (

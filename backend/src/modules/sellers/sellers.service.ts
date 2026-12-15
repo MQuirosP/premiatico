@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { Prisma, SellerMovementType } from '@prisma/client';
+import { AdminRole, Prisma, SellerMovementType } from '@prisma/client';
 import { env } from '../../core/env.js';
 import {
   ConflictError,
@@ -569,46 +569,178 @@ export async function uploadSellerOrderProof(params: {
   }
 }
 
-export async function listSellerOrders(
-  sellerId: string,
-  pagination: { limit?: number; cursor?: string } = {},
-) {
-  const limit = pagination.limit ?? 20;
-  const rows = await prisma.order.findMany({
-    where: { sellerId, channel: 'SELLER' },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: limit + 1,
-    ...(pagination.cursor ? { cursor: { id: pagination.cursor }, skip: 1 } : {}),
-    include: {
-      customer: { select: { fullName: true, phone: true, email: true } },
-      campaign: { select: { id: true, title: true, slug: true, status: true } },
-      items: { select: { comboNameSnapshot: true, quantity: true, fichaQuantitySnapshot: true } },
-      participations: {
-        where: { status: { in: ['RESERVED', 'CONFIRMED'] } },
-        orderBy: { number: 'asc' },
-        select: { number: true, status: true },
-      },
+function parseCrDateBoundary(raw: string | undefined, boundary: 'start' | 'end'): Date | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+    ? new Date(`${trimmed}T${boundary === 'start' ? '00:00:00.000' : '23:59:59.999'}-06:00`)
+    : new Date(trimmed);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+const VALID_SELLER_ORDER_STATUSES = new Set([
+  'CONFIRMED',
+  'UNDER_REVIEW',
+  'PENDING_PAYMENT',
+  'CANCELLED',
+]);
+const VALID_PAYMENT_METHODS = new Set(['CASH', 'SINPE_MOVIL']);
+const VALID_MOVEMENT_TYPES = new Set<SellerMovementType>([
+  'OPENING_FUND',
+  'FUND_RETURN',
+  'CASH_SALE',
+  'SINPE_COMMISSION',
+  'COLLECTION',
+  'PAYOUT',
+  'ORDER_REVERSAL',
+  'ADJUSTMENT',
+]);
+
+export async function getSellerOrderStatus(params: {
+  publicReference: string;
+  actorId: string;
+  actorRole: AdminRole;
+}) {
+  const order = await prisma.order.findFirst({
+    where: {
+      publicReference: params.publicReference,
+      ...(params.actorRole === AdminRole.SELLER ? { sellerId: params.actorId } : {}),
+    },
+    select: {
+      publicReference: true,
+      status: true,
       payments: {
         orderBy: { createdAt: 'desc' },
         take: 1,
-        select: { id: true, method: true, status: true, amount: true },
+        select: {
+          status: true,
+          _count: { select: { proofs: true } },
+        },
       },
     },
   });
+
+  if (!order) {
+    throw new NotFoundError('Pedido no encontrado');
+  }
+
+  const latestPayment = order.payments[0];
+  return {
+    publicReference: order.publicReference,
+    status: order.status,
+    paymentStatus: latestPayment?.status ?? 'PENDING',
+    hasProof: (latestPayment?._count.proofs ?? 0) > 0,
+  };
+}
+
+export async function listSellerOrders(
+  sellerId: string,
+  options: {
+    limit?: number;
+    cursor?: string;
+    q?: string;
+    status?: string;
+    paymentMethod?: string;
+    campaignId?: string;
+    from?: string;
+    to?: string;
+  } = {},
+) {
+  const limit = options.limit ?? 20;
+  const fromDate = parseCrDateBoundary(options.from, 'start');
+  const toDate = parseCrDateBoundary(options.to, 'end');
+
+  const where: Prisma.OrderWhereInput = {
+    sellerId,
+    channel: 'SELLER',
+    ...(options.status && VALID_SELLER_ORDER_STATUSES.has(options.status)
+      ? { status: options.status as Prisma.EnumOrderStatusFilter['equals'] }
+      : {}),
+    ...(options.campaignId ? { campaignId: options.campaignId } : {}),
+    ...(options.paymentMethod && VALID_PAYMENT_METHODS.has(options.paymentMethod)
+      ? { payments: { some: { method: options.paymentMethod as 'CASH' | 'SINPE_MOVIL' } } }
+      : {}),
+    ...(fromDate || toDate
+      ? {
+          createdAt: {
+            ...(fromDate ? { gte: fromDate } : {}),
+            ...(toDate ? { lte: toDate } : {}),
+          },
+        }
+      : {}),
+    ...(options.q
+      ? {
+          OR: [
+            { publicReference: { contains: options.q, mode: 'insensitive' } },
+            { customer: { fullName: { contains: options.q, mode: 'insensitive' } } },
+            { customer: { phone: { contains: options.q } } },
+          ],
+        }
+      : {}),
+  };
+
+  const [rows, summaryAgg, campaignRows] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(options.cursor ? { cursor: { id: options.cursor }, skip: 1 } : {}),
+      include: {
+        customer: { select: { fullName: true, phone: true, email: true } },
+        campaign: { select: { id: true, title: true, slug: true, status: true } },
+        items: { select: { comboNameSnapshot: true, quantity: true, fichaQuantitySnapshot: true } },
+        participations: {
+          where: { status: { in: ['RESERVED', 'CONFIRMED'] } },
+          orderBy: { number: 'asc' },
+          select: { number: true, status: true },
+        },
+        payments: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { id: true, method: true, status: true, amount: true },
+        },
+      },
+    }),
+    prisma.order.aggregate({
+      where,
+      _count: { id: true },
+      _sum: { totalAmount: true, commissionAmount: true },
+    }),
+    prisma.order.findMany({
+      where: { sellerId, channel: 'SELLER' },
+      distinct: ['campaignId'],
+      select: {
+        campaign: { select: { id: true, title: true } },
+      },
+    }),
+  ]);
 
   const page = sliceCursorPage(rows, limit);
   return {
     orders: page.items,
     nextCursor: page.nextCursor,
     hasMore: page.hasMore,
+    summary: {
+      ordersCount: summaryAgg._count.id ?? 0,
+      totalAmount: summaryAgg._sum.totalAmount ?? 0,
+      totalCommission: summaryAgg._sum.commissionAmount ?? 0,
+    },
+    campaigns: campaignRows.map((c) => c.campaign),
   };
 }
 
 export async function getSellerAccountSummary(
   sellerId: string,
-  pagination: { limit?: number; cursor?: string } = {},
+  options: {
+    limit?: number;
+    cursor?: string;
+    type?: string;
+    from?: string;
+    to?: string;
+  } = {},
 ) {
-  const limit = pagination.limit ?? 20;
+  const limit = options.limit ?? 20;
   const seller = await prisma.adminUser.findUnique({
     where: { id: sellerId },
     select: {
@@ -627,19 +759,55 @@ export async function getSellerAccountSummary(
     throw new NotFoundError('Vendedor no encontrado');
   }
 
-  const [latestMovement, movementRows, confirmedOrdersAgg] = await Promise.all([
+  const fromDate = parseCrDateBoundary(options.from, 'start');
+  const toDate = parseCrDateBoundary(options.to, 'end');
+
+  const movementWhere: Prisma.SellerAccountMovementWhereInput = {
+    sellerId,
+    ...(options.type && VALID_MOVEMENT_TYPES.has(options.type as SellerMovementType)
+      ? { type: options.type as SellerMovementType }
+      : {}),
+    ...(fromDate || toDate
+      ? {
+          createdAt: {
+            ...(fromDate ? { gte: fromDate } : {}),
+            ...(toDate ? { lte: toDate } : {}),
+          },
+        }
+      : {}),
+  };
+
+  const [
+    latestMovement,
+    movementRows,
+    confirmedOrdersAgg,
+    confirmedCashAgg,
+    settlementGroups,
+  ] = await Promise.all([
     prisma.sellerAccountMovement.findFirst({
       where: { sellerId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: { balanceAfter: true },
     }),
     prisma.sellerAccountMovement.findMany({
-      where: { sellerId },
+      where: movementWhere,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
-      ...(pagination.cursor ? { cursor: { id: pagination.cursor }, skip: 1 } : {}),
+      ...(options.cursor ? { cursor: { id: options.cursor }, skip: 1 } : {}),
       include: {
-        order: { select: { publicReference: true, totalAmount: true } },
+        order: {
+          select: {
+            publicReference: true,
+            totalAmount: true,
+            commissionAmount: true,
+            campaign: { select: { title: true } },
+            payments: {
+              orderBy: { createdAt: 'desc' },
+              take: 1,
+              select: { method: true },
+            },
+          },
+        },
         createdBy: { select: { name: true } },
       },
     }),
@@ -653,19 +821,47 @@ export async function getSellerAccountSummary(
       },
       _count: { id: true },
     }),
+    prisma.order.aggregate({
+      where: {
+        sellerId,
+        channel: 'SELLER',
+        status: 'CONFIRMED',
+        payments: { some: { method: 'CASH' } },
+      },
+      _sum: { totalAmount: true },
+    }),
+    prisma.sellerAccountMovement.groupBy({
+      by: ['type'],
+      where: { sellerId, type: { in: ['COLLECTION', 'PAYOUT'] } },
+      _sum: { amount: true },
+    }),
   ]);
 
   const page = sliceCursorPage(movementRows, limit);
   const currentBalance = latestMovement?.balanceAfter ?? 0;
   const confirmedSummary = confirmedOrdersAgg[0];
+  const confirmedSalesTotal = confirmedSummary?._sum.totalAmount ?? 0;
+  const confirmedCashTotal = confirmedCashAgg._sum.totalAmount ?? 0;
+  const confirmedSinpeTotal = Math.max(0, confirmedSalesTotal - confirmedCashTotal);
+
+  let totalCollections = 0;
+  let totalPayouts = 0;
+  for (const row of settlementGroups) {
+    if (row.type === 'COLLECTION') totalCollections = Math.abs(row._sum.amount ?? 0);
+    if (row.type === 'PAYOUT') totalPayouts = Math.abs(row._sum.amount ?? 0);
+  }
 
   return {
     seller,
     currentBalance,
     operationalBalance: currentBalance - seller.cashFundAmount,
     confirmedSalesCount: confirmedSummary?._count.id ?? 0,
-    confirmedSalesTotal: confirmedSummary?._sum.totalAmount ?? 0,
+    confirmedSalesTotal,
+    confirmedCashTotal,
+    confirmedSinpeTotal,
     confirmedCommissionTotal: confirmedSummary?._sum.commissionAmount ?? 0,
+    totalCollections,
+    totalPayouts,
     movements: page.items,
     nextCursor: page.nextCursor,
     hasMore: page.hasMore,
