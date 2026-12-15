@@ -5,7 +5,7 @@ import { Check, Eye, Loader2, Receipt, Search, Upload, X, XCircle } from 'lucide
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { ProofReviewModal } from '@/components/admin/proof-review-modal';
-import { FichasModal, type FichasModalEntry } from '@/components/fichas-modal';
+import { FichasModal, type FichasModalEntry } from '@/components/shared/fichas-modal';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ViewChip } from '@/components/ui/view-chip';

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
-import { NumberPicker } from '@/components/number-picker';
+import { NumberPicker } from '@/components/shared/number-picker';
 import { SellerSinpeQrCard } from '@/components/seller/seller-sinpe-qr-card';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';

@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Calendar, Ticket, Zap } from 'lucide-react';
 import Link from 'next/link';
-import { CampaignProgressBar } from '@/components/campaign-progress';
+import { CampaignProgressBar } from '@/components/shared/campaign-progress';
 import { CampaignWaitOverlay } from '@/components/public/campaign-wait-overlay';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';

@@ -67,7 +67,7 @@ export default function AdminLoginPage() {
           </div>
         ) : null}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form method="post" autoComplete="on" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
             <label htmlFor="identifier" className="block text-sm font-medium text-slate-700 mb-1">
               Usuario o correo electrónico

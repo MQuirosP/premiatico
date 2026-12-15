@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { ArrowRightLeft, Clock, RefreshCw, Sparkles, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { NumberPicker } from '@/components/number-picker';
+import { NumberPicker } from '@/components/shared/number-picker';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
 import {
