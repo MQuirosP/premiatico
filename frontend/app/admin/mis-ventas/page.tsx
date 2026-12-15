@@ -1,12 +1,26 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList, MessageCircle } from 'lucide-react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { formatCRC } from '@/lib/utils';
 import { listSellerOrdersRequest } from '@/services/sellers';
+
+function buildPendingWhatsappHref(order: {
+  publicReference: string;
+  totalAmount: number;
+  campaign: { title: string };
+  customer: { fullName: string; phone: string };
+}): string {
+  const digits = order.customer.phone.replace(/\D/g, '');
+  const phone = digits.length === 8 ? `506${digits}` : digits;
+  const text = encodeURIComponent(
+    `Hola ${order.customer.fullName}, te comparto los datos de tu pedido ${order.publicReference} (${order.campaign.title}) por ${formatCRC(order.totalAmount)}. Recordá colocar ${order.publicReference} en el detalle del SINPE.`,
+  );
+  return phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+}
 
 function formatStatusBadge(status: string) {
   switch (status) {
@@ -67,13 +81,26 @@ export default function MisVentasPage() {
                     {order.customer.fullName} ({order.customer.phone}) · {method}
                   </p>
                   <div className="flex items-center justify-between text-xs pt-1">
-                    <span className="font-bold text-slate-900">
+                    <span className="font-bold text-slate-900 dark:text-slate-100">
                       Total: {formatCRC(order.totalAmount)}
                     </span>
-                    <span className="font-semibold text-emerald-700">
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                       Comisión: {formatCRC(order.commissionAmount)}
                     </span>
                   </div>
+                  {order.status === 'PENDING_PAYMENT' ? (
+                    <div className="pt-1">
+                      <a
+                        href={buildPendingWhatsappHref(order)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 active:scale-95 transition dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        Enviar WhatsApp
+                      </a>
+                    </div>
+                  ) : null}
                 </div>
               );
             })}
@@ -117,11 +144,25 @@ export default function MisVentasPage() {
                         {formatCRC(order.commissionAmount)}
                       </td>
                       <td className="px-4 py-3">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${badge.className}`}
-                        >
-                          {badge.label}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${badge.className}`}
+                          >
+                            {badge.label}
+                          </span>
+                          {order.status === 'PENDING_PAYMENT' ? (
+                            <a
+                              href={buildPendingWhatsappHref(order)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Reenviar por WhatsApp"
+                              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 active:scale-95 transition dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
+                            >
+                              <MessageCircle className="h-3 w-3" />
+                              WhatsApp
+                            </a>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-500">
                         {new Date(order.createdAt).toLocaleString('es-CR')}

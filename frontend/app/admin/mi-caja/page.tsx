@@ -62,20 +62,42 @@ export default function MiCajaPage() {
         subtitle={`Comisión base: ${(data.seller.defaultCommissionBps / 100).toFixed(2)}%`}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border bg-white p-4 shadow-sm">
-          <p className="text-xs font-bold uppercase text-slate-400">Fondo de caja</p>
-          <p className="mt-1 text-2xl font-extrabold text-slate-900">
-            {formatCRC(data.seller.cashFundAmount)}
+      <div className="grid gap-3.5 sm:grid-cols-3">
+        <div
+          className={`rounded-2xl border p-4 shadow-sm ${
+            data.currentBalance < 0
+              ? 'border-amber-200 bg-amber-50/60 dark:border-amber-800/60 dark:bg-amber-950/40'
+              : 'border-blue-200 bg-blue-50/50 dark:border-blue-800/60 dark:bg-blue-950/40'
+          }`}
+        >
+          <p
+            className={`text-xs font-bold uppercase ${
+              data.currentBalance < 0
+                ? 'text-amber-700 dark:text-amber-300'
+                : 'text-blue-700 dark:text-blue-400'
+            }`}
+          >
+            {balanceLabel}
+          </p>
+          <p
+            className={`mt-1 text-2xl font-extrabold ${
+              data.currentBalance < 0
+                ? 'text-amber-800 dark:text-amber-200'
+                : 'text-blue-800 dark:text-blue-300'
+            }`}
+          >
+            {formatCRC(Math.abs(data.currentBalance))}
           </p>
         </div>
 
-        <div className="rounded-2xl border bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border bg-white dark:border-slate-800 dark:bg-slate-900 p-4 shadow-sm">
           <p className="text-xs font-bold uppercase text-slate-400">Ventas confirmadas</p>
-          <p className="mt-1 text-2xl font-extrabold text-slate-900">
+          <p className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">
             {formatCRC(data.confirmedSalesTotal)}
           </p>
-          <p className="text-xs text-slate-500">{data.confirmedSalesCount} órdenes</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {data.confirmedSalesCount} {data.confirmedSalesCount === 1 ? 'pedido' : 'pedidos'}
+          </p>
         </div>
 
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 dark:border-emerald-800/60 dark:bg-emerald-950/40 p-4 shadow-sm">
@@ -84,15 +106,6 @@ export default function MiCajaPage() {
           </p>
           <p className="mt-1 text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">
             {formatCRC(data.confirmedCommissionTotal)}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/50 dark:border-blue-800/60 dark:bg-blue-950/40 p-4 shadow-sm">
-          <p className="text-xs font-bold uppercase text-blue-700 dark:text-blue-400">
-            {balanceLabel}
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-blue-800 dark:text-blue-300">
-            {formatCRC(Math.abs(data.currentBalance))}
           </p>
         </div>
       </div>
