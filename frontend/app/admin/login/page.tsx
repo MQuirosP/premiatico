@@ -67,7 +67,7 @@ export default function AdminLoginPage() {
           </div>
         ) : null}
 
-        <form method="post" autoComplete="on" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
             <label htmlFor="identifier" className="block text-sm font-medium text-slate-700 mb-1">
               Usuario o correo electrónico
@@ -101,16 +101,16 @@ export default function AdminLoginPage() {
                 placeholder="••••••••"
                 {...register('password')}
               />
-              <button
-                type="button"
+              <span
+                role="button"
                 tabIndex={-1}
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 title={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition"
+                className="cursor-pointer select-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
+              </span>
             </div>
             {errors.password ? (
               <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>
