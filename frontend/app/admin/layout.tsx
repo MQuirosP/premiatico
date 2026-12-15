@@ -24,8 +24,8 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { apiRequest } from '@/lib/api';
 import { getAdminRoleLabel } from '@/lib/domain-constants';
+import { getAdminDashboardRequest } from '@/services/admin';
 import { getAdminMeRequest, logoutAdminRequest } from '@/services/auth';
 
 const staffNavItems = [
@@ -70,7 +70,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const { data: dashboardStats } = useQuery({
     queryKey: ['admin-dashboard'],
-    queryFn: () => apiRequest<{ pendingPayments: number }>('/admin/dashboard'),
+    queryFn: getAdminDashboardRequest,
     enabled: !isLoginPage && Boolean(data) && !isSeller,
     staleTime: 30_000,
   });

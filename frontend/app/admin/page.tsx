@@ -29,85 +29,13 @@ import Link from 'next/link';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { DashboardSkeleton } from '@/components/ui/skeleton';
 import { NavChip } from '@/components/ui/view-chip';
-import { apiRequest } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
+import { getAdminDashboardRequest, type DashboardStats } from '@/services/admin';
 import {
   completeCampaignTourRequest,
   getAdminMeRequest,
   type AdminUser,
 } from '@/services/auth';
-
-interface DashboardStats {
-  activeCampaigns: number;
-  todayOrders: number;
-  confirmedSalesTotal: number;
-  pendingPayments: number;
-  confirmedFichas: number;
-  cashAndSellers?: {
-    activeSellersCount: number;
-    totalCashFundAssigned: number;
-    totalCollected: number;
-    totalPaidOut: number;
-    totalPendingCollection: number;
-    pendingCollectionSellersCount: number;
-    totalOwedToSellers: number;
-    owedToSellersCount: number;
-    settledSellersCount: number;
-    topSellers: Array<{
-      id: string;
-      name: string;
-      cashFundAmount: number;
-      currentBalance: number;
-      todaySalesAmount: number;
-      todaySalesCount: number;
-    }>;
-  };
-  salesBreakdownToday?: {
-    webRevenue: number;
-    webOrders: number;
-    webSinpeRevenue: number;
-    webSinpeOrders: number;
-    sellerRevenue: number;
-    sellerOrders: number;
-    sellerCashRevenue: number;
-    sellerCashOrders: number;
-    sellerSinpeRevenue: number;
-    sellerSinpeOrders: number;
-    partnerRevenue: number;
-    partnerOrders: number;
-    totalSinpeToday: number;
-    totalCashToday: number;
-    totalTodayRevenue: number;
-  };
-  activeCampaignsOverview?: Array<{
-    id: string;
-    title: string;
-    slug: string;
-    totalFichas: number;
-    confirmedFichas: number;
-    reservedFichas: number;
-    confirmedRevenue: number;
-    sellerCommissions: number;
-    totalExpenses: number;
-    drawAt: string | null;
-    endAt: string;
-    drawMode: string;
-    pendingPrizesCount: number;
-  }>;
-  operationsAlerts?: {
-    pendingSinpeCount: number;
-    pendingDeliveriesCount: number;
-    overduePrizesCount: number;
-    nextDraw: {
-      id: string;
-      campaignId: string;
-      campaignTitle: string;
-      name: string;
-      prizeType: string;
-      drawAt: string | null;
-    } | null;
-  };
-}
 
 export default function AdminDashboardPage() {
   const queryClient = useQueryClient();
@@ -119,7 +47,7 @@ export default function AdminDashboardPage() {
 
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['admin-dashboard'],
-    queryFn: () => apiRequest<DashboardStats>('/admin/dashboard'),
+    queryFn: getAdminDashboardRequest,
     refetchInterval: 60_000,
   });
 

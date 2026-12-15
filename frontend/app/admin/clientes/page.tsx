@@ -19,29 +19,16 @@ import { FichasModal, type FichasModalEntry } from '@/components/shared/fichas-m
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ViewChip } from '@/components/ui/view-chip';
-import { ApiError, apiRequest } from '@/lib/api';
+import { ApiError } from '@/lib/api';
+import {
+  getAdminCustomerOrdersRequest,
+  listAdminCustomersRequest,
+  updateAdminCustomerRequest,
+  type CustomerRow,
+  type CustomerSortBy,
+  type OrderFilter,
+} from '@/services/admin';
 import { listAdminCampaigns } from '@/services/campaigns';
-
-interface CustomerOrderRow {
-  id: string;
-  publicReference: string;
-  status: string;
-  campaign: { title: string };
-  items: Array<{ comboNameSnapshot: string }>;
-  participations: Array<{ number: string; status: string }>;
-}
-
-interface CustomerRow {
-  id: string;
-  fullName: string;
-  email: string | null;
-  phone: string;
-  createdAt: string;
-  _count: { orders: number };
-}
-
-type OrderFilter = 'ALL' | 'WITH_CONFIRMED' | 'WITH_PENDING' | 'NO_ORDERS';
-type CustomerSortBy = 'recent' | 'oldest' | 'name_asc' | 'name_desc' | 'most_orders';
 
 function escapeCsvCell(value: string): string {
   const safe = value.replace(/"/g, '""');
@@ -98,22 +85,15 @@ export default function AdminClientesPage() {
       pageSize,
       pagination.currentCursor,
     ],
-    queryFn: () => {
-      const params = new URLSearchParams({
+    queryFn: () =>
+      listAdminCustomersRequest({
         limit: pageSize,
         orderFilter,
         sortBy,
-      });
-      if (debouncedSearch) params.set('q', debouncedSearch);
-      if (campaignId) params.set('campaignId', campaignId);
-      if (pagination.currentCursor) params.set('cursor', pagination.currentCursor);
-      return apiRequest<{
-        customers: CustomerRow[];
-        nextCursor: string | null;
-        hasMore: boolean;
-        totalMatching: number;
-      }>(`/admin/customers?${params.toString()}`);
-    },
+        q: debouncedSearch || undefined,
+        campaignId: campaignId || undefined,
+        cursor: pagination.currentCursor,
+      }),
   });
 
   const filteredCustomers = data?.customers ?? [];
@@ -122,9 +102,7 @@ export default function AdminClientesPage() {
   const handleOpenCustomerOrders = async (c: CustomerRow) => {
     setLoadingOrdersId(c.id);
     try {
-      const res = await apiRequest<{ orders: CustomerOrderRow[] }>(
-        `/admin/customers/${encodeURIComponent(c.id)}/orders`,
-      );
+      const res = await getAdminCustomerOrdersRequest(c.id);
       setSelectedCustomer({
         title: c.fullName,
         subtitle: `${c.phone} · ${c.email ?? 'Sin correo'}`,
@@ -173,23 +151,7 @@ export default function AdminClientesPage() {
   };
 
   const updateMutation = useMutation({
-    mutationFn: (payload: {
-      id: string;
-      fullName: string;
-      phone: string;
-      email: string | null;
-    }) =>
-      apiRequest<{ customer: CustomerRow; duplicateWarning: string | null }>(
-        `/admin/customers/${encodeURIComponent(payload.id)}`,
-        {
-          method: 'PATCH',
-          body: JSON.stringify({
-            fullName: payload.fullName,
-            phone: payload.phone,
-            email: payload.email,
-          }),
-        },
-      ),
+    mutationFn: updateAdminCustomerRequest,
     onSuccess: (res) => {
       setEditingCustomer(null);
       setEditError(null);

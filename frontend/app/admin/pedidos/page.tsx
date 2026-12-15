@@ -9,33 +9,18 @@ import { FichasModal, type FichasModalEntry } from '@/components/shared/fichas-m
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ViewChip } from '@/components/ui/view-chip';
-import { apiRequest, ApiError } from '@/lib/api';
+import { ApiError } from '@/lib/api';
 import { PAYMENT_STATUS_BADGES } from '@/lib/domain-constants';
 import { formatCRC } from '@/lib/utils';
+import {
+  approveAdminPaymentRequest,
+  listAdminPaymentsRequest,
+  rejectAdminPaymentRequest,
+  uploadAdminPaymentProofRequest,
+  type AdminPaymentRow,
+} from '@/services/admin-payments';
 import { cancelAdminOrder } from '@/services/campaigns';
 import { listCommissionMatrixRequest } from '@/services/sellers';
-
-interface AdminPaymentRow {
-  id: string;
-  amount: number;
-  status: string;
-  method?: string;
-  rejectionReason?: string | null;
-  createdAt: string;
-  order: {
-    id: string;
-    publicReference: string;
-    status: string;
-    channel?: 'WEB' | 'PARTNER' | 'SELLER';
-    partnerCode?: string | null;
-    seller?: { id: string; name: string } | null;
-    customer: { fullName: string; email: string | null; phone: string };
-    campaign: { title: string; slug: string; status?: string };
-    items?: Array<{ comboNameSnapshot: string; fichaQuantitySnapshot: number }>;
-    participations?: Array<{ number: string; status: string }>;
-  };
-  proofs: Array<{ id: string; mimeType: string; signedUrl: string | null }>;
-}
 
 const STATUS_BADGES = PAYMENT_STATUS_BADGES as Record<
   string,
@@ -130,19 +115,15 @@ export default function AdminPedidosPage() {
       debouncedSearch,
       pagination.currentCursor,
     ],
-    queryFn: () => {
-      const params = new URLSearchParams({ limit: '20' });
-      if (statusFilter && statusFilter !== 'ALL') params.set('status', statusFilter);
-      if (campaignFilter && campaignFilter !== 'ALL') params.set('campaign', campaignFilter);
-      if (channelFilter && channelFilter !== 'ALL') params.set('channel', channelFilter);
-      if (debouncedSearch) params.set('q', debouncedSearch);
-      if (pagination.currentCursor) params.set('cursor', pagination.currentCursor);
-      return apiRequest<{
-        payments: AdminPaymentRow[];
-        nextCursor: string | null;
-        hasMore: boolean;
-      }>(`/admin/payments?${params.toString()}`);
-    },
+    queryFn: () =>
+      listAdminPaymentsRequest({
+        limit: 20,
+        status: statusFilter,
+        campaign: campaignFilter,
+        channel: channelFilter,
+        q: debouncedSearch || undefined,
+        cursor: pagination.currentCursor,
+      }),
   });
 
   const { data: sellersMatrix } = useQuery({
@@ -193,11 +174,7 @@ export default function AdminPedidosPage() {
   });
 
   const approveMutation = useMutation({
-    mutationFn: (paymentId: string) =>
-      apiRequest(`/admin/payments/${paymentId}/approve`, {
-        method: 'POST',
-        body: JSON.stringify({}),
-      }),
+    mutationFn: (paymentId: string) => approveAdminPaymentRequest(paymentId),
     onSuccess: () => {
       setErrorMsg(null);
       setSelectedProof(null);
@@ -211,10 +188,7 @@ export default function AdminPedidosPage() {
 
   const approveWithNoteMutation = useMutation({
     mutationFn: ({ paymentId, reviewNotes }: { paymentId: string; reviewNotes: string }) =>
-      apiRequest(`/admin/payments/${paymentId}/approve`, {
-        method: 'POST',
-        body: JSON.stringify({ reviewNotes }),
-      }),
+      approveAdminPaymentRequest(paymentId, reviewNotes),
     onSuccess: () => {
       setErrorMsg(null);
       setPendingToApprove(null);
@@ -229,14 +203,8 @@ export default function AdminPedidosPage() {
   });
 
   const attachProofMutation = useMutation({
-    mutationFn: ({ paymentId, file }: { paymentId: string; file: File }) => {
-      const formData = new FormData();
-      formData.append('proof', file);
-      return apiRequest(`/admin/payments/${paymentId}/proof`, {
-        method: 'POST',
-        body: formData,
-      });
-    },
+    mutationFn: ({ paymentId, file }: { paymentId: string; file: File }) =>
+      uploadAdminPaymentProofRequest(paymentId, file),
     onSuccess: () => {
       setErrorMsg(null);
       setUploadProofTargetId(null);
@@ -251,10 +219,7 @@ export default function AdminPedidosPage() {
 
   const rejectMutation = useMutation({
     mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) =>
-      apiRequest(`/admin/payments/${paymentId}/reject`, {
-        method: 'POST',
-        body: JSON.stringify({ rejectionReason: reason }),
-      }),
+      rejectAdminPaymentRequest(paymentId, reason),
     onSuccess: () => {
       setErrorMsg(null);
       setSelectedProof(null);

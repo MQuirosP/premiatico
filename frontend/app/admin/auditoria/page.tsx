@@ -5,22 +5,7 @@ import { ChevronLeft, ChevronRight, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { TableSkeleton } from '@/components/ui/skeleton';
-import { apiRequest } from '@/lib/api';
-
-interface AuditRow {
-  id: string;
-  action: string;
-  entityType: string;
-  entityId: string;
-  createdAt: string;
-  actor: { name: string; email: string } | null;
-}
-
-interface AuditResponse {
-  logs: AuditRow[];
-  nextCursor: string | null;
-  hasMore: boolean;
-}
+import { listAdminAuditLogsRequest } from '@/services/admin';
 
 export default function AdminAuditoriaPage() {
   const [cursorHistory, setCursorHistory] = useState<Array<string | null>>([]);
@@ -28,11 +13,7 @@ export default function AdminAuditoriaPage() {
 
   const { data, isLoading, isFetching } = useQuery({
     queryKey: ['admin-audit', currentCursor],
-    queryFn: () => {
-      const params = new URLSearchParams({ limit: '20' });
-      if (currentCursor) params.set('cursor', currentCursor);
-      return apiRequest<AuditResponse>(`/admin/audit?${params.toString()}`);
-    },
+    queryFn: () => listAdminAuditLogsRequest({ limit: 20, cursor: currentCursor }),
   });
 
   return (
