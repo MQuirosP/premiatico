@@ -61,21 +61,16 @@ export default function SellerPosPage() {
   );
 
   useEffect(() => {
-    const firstCombo = selectedCampaign?.combos[0];
-    if (selectedCampaign && firstCombo) {
-      const exists = selectedCampaign.combos.some((c) => c.id === comboId);
-      if (!exists) {
-        setComboId(firstCombo.id);
-      }
-    } else {
-      setComboId('');
-    }
+    setComboId((prev) => {
+      if (!selectedCampaign) return '';
+      return selectedCampaign.combos.some((c) => c.id === prev) ? prev : '';
+    });
     setIncludeInverse(false);
     setManualNumbers([]);
     if (selectedCampaign?.allowManualSelection === false) {
       setSelectionMode('RANDOM');
     }
-  }, [selectedCampaign, comboId]);
+  }, [selectedCampaign]);
 
   const selectedCombo = useMemo(
     () => selectedCampaign?.combos.find((c) => c.id === comboId) ?? null,
@@ -177,7 +172,8 @@ export default function SellerPosPage() {
   const randomPreviewNumbers = randomPreviewData?.numbers ?? [];
 
   const hasDraftChanges = Boolean(
-    manualNumbers.length > 0 ||
+    comboId ||
+      manualNumbers.length > 0 ||
       selectionMode === 'MANUAL' ||
       quantity > 1 ||
       includeInverse ||
@@ -200,6 +196,7 @@ export default function SellerPosPage() {
 
   const handleReset = () => {
     setCreatedOrder(null);
+    setComboId('');
     setFullName('');
     setPhone('');
     setEmail('');
@@ -396,13 +393,20 @@ export default function SellerPosPage() {
               </label>
               <AppSelect
                 value={comboId}
-                onChange={setComboId}
+                onChange={(val) => {
+                  setComboId(val);
+                  setManualNumbers([]);
+                }}
+                placeholder="Seleccioná un combo"
                 ariaLabel="Combo o paquete"
-                options={(selectedCampaign?.combos ?? []).map((combo) => ({
-                  value: combo.id,
-                  label: `${combo.name} — ${formatCRC(combo.price)}`,
-                  hint: `${combo.fichaQuantity} fichas`,
-                }))}
+                options={[
+                  { value: '', label: 'Seleccioná un combo' },
+                  ...(selectedCampaign?.combos ?? []).map((combo) => ({
+                    value: combo.id,
+                    label: `${combo.name} — ${formatCRC(combo.price)}`,
+                    hint: `${combo.fichaQuantity} fichas`,
+                  })),
+                ]}
               />
             </div>
           </div>

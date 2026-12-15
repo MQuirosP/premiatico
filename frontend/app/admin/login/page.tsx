@@ -101,16 +101,16 @@ export default function AdminLoginPage() {
                 placeholder="••••••••"
                 {...register('password')}
               />
-              <span
-                role="button"
+              <button
+                type="button"
                 tabIndex={-1}
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 title={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                className="cursor-pointer select-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded-md p-1.5 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </span>
+              </button>
             </div>
             {errors.password ? (
               <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>
