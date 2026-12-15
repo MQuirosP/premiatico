@@ -36,6 +36,12 @@ function formatSignedCRC(amount: number): string {
   return formatCRC(0);
 }
 
+function getBalanceTextClass(amount: number): string {
+  if (amount < 0) return 'text-red-600 dark:text-red-400';
+  if (amount > 0) return 'text-blue-700 dark:text-blue-400';
+  return 'text-slate-600 dark:text-slate-400';
+}
+
 export default function MiCajaPage() {
   const pagination = useCursorPagination();
   const { data, isLoading, isFetching } = useQuery({
@@ -141,8 +147,10 @@ export default function MiCajaPage() {
                   {m.notes ? <p className="text-xs text-slate-500">{m.notes}</p> : null}
                   <div className="flex items-center justify-between text-xs text-slate-400">
                     <span>{new Date(m.createdAt).toLocaleString('es-CR')}</span>
-                    <span className="tabular-nums font-semibold">
-                      Saldo: {formatCRC(m.balanceAfter)}
+                    <span
+                      className={`tabular-nums font-bold ${getBalanceTextClass(m.balanceAfter)}`}
+                    >
+                      Saldo: {formatSignedCRC(m.balanceAfter)}
                     </span>
                   </div>
                 </div>
@@ -183,8 +191,12 @@ export default function MiCajaPage() {
                       >
                         {formatSignedCRC(m.amount)}
                       </td>
-                      <td className="px-4 py-3 text-right font-bold text-blue-700 dark:text-blue-300 tabular-nums whitespace-nowrap">
-                        {formatCRC(m.balanceAfter)}
+                      <td
+                        className={`px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap ${getBalanceTextClass(
+                          m.balanceAfter,
+                        )}`}
+                      >
+                        {formatSignedCRC(m.balanceAfter)}
                       </td>
                     </tr>
                   ))}

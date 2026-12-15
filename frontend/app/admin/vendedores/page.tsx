@@ -64,6 +64,12 @@ function formatSignedCRC(amount: number): string {
   return formatCRC(0);
 }
 
+function getBalanceTextClass(amount: number): string {
+  if (amount < 0) return 'text-red-600 dark:text-red-400';
+  if (amount > 0) return 'text-blue-700 dark:text-blue-400';
+  return 'text-slate-600 dark:text-slate-400';
+}
+
 function isReversibleManualMovement(
   m: SellerAccountMovementRecord,
   allMovements: SellerAccountMovementRecord[],
@@ -452,8 +458,12 @@ function AdminVendedoresInner() {
                 <p className="text-xs font-bold uppercase text-blue-700 dark:text-blue-400">
                   Saldo neto global
                 </p>
-                <p className="mt-1 text-xl font-extrabold text-blue-800 dark:text-blue-300">
-                  {formatCRC(report.totals.totalBalance)}
+                <p
+                  className={`mt-1 text-xl font-extrabold tabular-nums ${getBalanceTextClass(
+                    report.totals.totalBalance,
+                  )}`}
+                >
+                  {formatSignedCRC(report.totals.totalBalance)}
                 </p>
                 <p className="text-xs text-slate-500">
                   Fondo asignado: {formatCRC(report.totals.totalCashFund)}
@@ -486,7 +496,11 @@ function AdminVendedoresInner() {
                       <span>SINPE: {formatCRC(r.sinpeSales)}</span>
                     </div>
                     <div className="flex items-center justify-between pt-1">
-                      <span className="text-xs font-bold text-blue-700">
+                      <span
+                        className={`text-xs font-bold tabular-nums ${getBalanceTextClass(
+                          r.currentBalance,
+                        )}`}
+                      >
                         Saldo: {formatSignedCRC(r.currentBalance)}
                       </span>
                       <button
@@ -543,7 +557,11 @@ function AdminVendedoresInner() {
                           {formatCRC(r.commissionEarned)}
                         </td>
                         <td className="px-4 py-3">{formatCRC(r.cashFundAmount)}</td>
-                        <td className="px-4 py-3 font-extrabold text-blue-800">
+                        <td
+                          className={`px-4 py-3 font-extrabold tabular-nums whitespace-nowrap ${getBalanceTextClass(
+                            r.currentBalance,
+                          )}`}
+                        >
                           {formatSignedCRC(r.currentBalance)}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -815,8 +833,12 @@ function AdminVendedoresInner() {
                         <div className="flex justify-between items-center text-xs text-slate-400">
                           <span>{new Date(m.createdAt).toLocaleString('es-CR')}</span>
                           <div className="flex items-center gap-3">
-                            <span className="tabular-nums font-semibold">
-                              Saldo: {formatCRC(m.balanceAfter)}
+                            <span
+                              className={`tabular-nums font-bold ${getBalanceTextClass(
+                                m.balanceAfter,
+                              )}`}
+                            >
+                              Saldo: {formatSignedCRC(m.balanceAfter)}
                             </span>
                             {isReversibleManualMovement(m, selectedAccount.movements) ? (
                               <button
@@ -880,8 +902,12 @@ function AdminVendedoresInner() {
                               >
                                 {formatSignedCRC(m.amount)}
                               </td>
-                              <td className="px-4 py-3 text-right font-bold text-blue-700 dark:text-blue-300 tabular-nums whitespace-nowrap">
-                                {formatCRC(m.balanceAfter)}
+                              <td
+                                className={`px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap ${getBalanceTextClass(
+                                  m.balanceAfter,
+                                )}`}
+                              >
+                                {formatSignedCRC(m.balanceAfter)}
                               </td>
                               <td className="px-4 py-3 text-right whitespace-nowrap">
                                 {canReverse ? (
