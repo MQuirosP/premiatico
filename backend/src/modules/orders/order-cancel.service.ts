@@ -9,7 +9,7 @@ export interface CancelOrderParams {
   partnerCode?: string;
   actorId?: string | null;
   reason?: string;
-  auditAction: 'PARTNER_ORDER_CANCELLED' | 'ADMIN_ORDER_CANCELLED';
+  auditAction: 'PARTNER_ORDER_CANCELLED' | 'ADMIN_ORDER_CANCELLED' | 'SELLER_ORDER_CANCELLED';
 }
 
 export interface CancelOrderResult {

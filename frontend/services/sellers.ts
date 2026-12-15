@@ -8,6 +8,7 @@ export interface PosCampaign {
   digits: number;
   enableInverseNumbers: boolean;
   allowManualSelection?: boolean;
+  maxRegenerations?: number;
   endAt: string;
   drawAt: string | null;
   remainingFichas: number;
@@ -83,6 +84,7 @@ export interface SellerAccountMovementRecord {
   amount: number;
   balanceAfter: number;
   notes: string | null;
+  isReversed?: boolean;
   createdAt: string;
   order?: {
     publicReference: string;
@@ -160,6 +162,19 @@ export async function listPosCampaignsRequest(): Promise<PosCampaign[]> {
   return res.campaigns;
 }
 
+export async function previewSellerRandomNumbersRequest(
+  campaignId: string,
+  payload: { fichaQuantity: number; includeInverse: boolean },
+): Promise<{ numbers: string[] }> {
+  return apiRequest<{ numbers: string[] }>(
+    `/admin/seller/campaigns/${encodeURIComponent(campaignId)}/preview-random`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
 export async function createSellerOrderRequest(payload: {
   campaignId: string;
   comboId: string;
@@ -206,6 +221,20 @@ export interface SellerOrdersListResponse {
     totalCommission: number;
   };
   campaigns?: Array<{ id: string; title: string }>;
+}
+
+export async function cancelSellerOrderRequest(publicReference: string): Promise<{
+  orderId: string;
+  publicReference: string;
+  status: 'CANCELLED';
+}> {
+  return apiRequest<{
+    orderId: string;
+    publicReference: string;
+    status: 'CANCELLED';
+  }>(`/admin/seller/orders/${encodeURIComponent(publicReference)}/cancel`, {
+    method: 'POST',
+  });
 }
 
 export async function getSellerOrderStatusRequest(publicReference: string): Promise<{

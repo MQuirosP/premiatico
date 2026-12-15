@@ -362,9 +362,20 @@ export function NumberPicker({
 
       {/* Selected numbers */}
       <div className="space-y-2">
-        <p className="text-xs font-bold text-slate-700">
-          Tus números elegidos ({selectedNumbers.length} / {maxSelectable})
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+            Tus números elegidos ({selectedNumbers.length} / {maxSelectable})
+          </p>
+          {selectedNumbers.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => onChange([])}
+              className="text-xs font-semibold text-red-600 hover:text-red-700 dark:text-red-400"
+            >
+              Quitar todos
+            </button>
+          ) : null}
+        </div>
         {selectedNumbers.length === 0 ? (
           <p className="text-xs text-slate-500">
             Agregá los números que querás con el selector o dejá que se asignen al azar.

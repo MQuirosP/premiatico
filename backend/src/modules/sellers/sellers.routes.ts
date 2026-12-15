@@ -17,6 +17,7 @@ import {
   upsertCampaignCommissionSchema,
 } from './sellers.schema.js';
 import {
+  cancelSellerOrder,
   createManualSellerMovement,
   createSellerOrder,
   deleteCampaignCommission,
@@ -26,6 +27,7 @@ import {
   listActivePosCampaigns,
   listCommissionMatrix,
   listSellerOrders,
+  previewSellerRandomNumbers,
   reverseManualSellerMovement,
   uploadSellerOrderProof,
   upsertCampaignCommission,
@@ -51,6 +53,24 @@ sellerPortalRouter.get('/campaigns', async (_req: Request, res: Response, next: 
     next(error);
   }
 });
+
+sellerPortalRouter.post(
+  '/campaigns/:id/preview-random',
+  async (req: Request<{ id: string }>, res: Response, next: NextFunction) => {
+    try {
+      const fichaQuantity = Number(req.body?.fichaQuantity ?? 1);
+      const includeInverse = Boolean(req.body?.includeInverse);
+      const data = await previewSellerRandomNumbers({
+        campaignId: String(req.params.id ?? '').trim(),
+        fichaQuantity: Number.isFinite(fichaQuantity) ? fichaQuantity : 1,
+        includeInverse,
+      });
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 sellerPortalRouter.post(
   '/orders',
@@ -88,6 +108,23 @@ sellerPortalRouter.post(
           originalname: req.file.originalname,
           size: req.file.size,
         },
+      });
+      res.status(200).json({ success: true, data: result });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+sellerPortalRouter.post(
+  '/orders/:publicReference/cancel',
+  validate({ params: publicReferenceParamSchema }),
+  async (req: Request<{ publicReference: string }>, res: Response, next: NextFunction) => {
+    try {
+      const result = await cancelSellerOrder({
+        publicReference: req.params.publicReference,
+        actorId: req.admin!.id,
+        actorRole: req.admin!.role,
       });
       res.status(200).json({ success: true, data: result });
     } catch (error) {

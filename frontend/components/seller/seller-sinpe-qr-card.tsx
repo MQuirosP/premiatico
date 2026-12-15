@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
 import {
+  cancelSellerOrderRequest,
   getSellerOrderStatusRequest,
   uploadSellerProofRequest,
   type SellerOrderCreated,
@@ -46,6 +47,22 @@ export function SellerSinpeQrCard({ order, onReset }: SellerSinpeQrCardProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [proofUploaded, setProofUploaded] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [autoResetSeconds, setAutoResetSeconds] = useState<number | null>(null);
+  const [autoResetCancelled, setAutoResetCancelled] = useState(false);
+  const [confirmCancelOrder, setConfirmCancelOrder] = useState(false);
+
+  const cancelOrderMutation = useMutation({
+    mutationFn: () => cancelSellerOrderRequest(order.publicReference),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['seller-orders'] });
+      void queryClient.invalidateQueries({ queryKey: ['seller-pos-campaigns'] });
+      onReset();
+    },
+    onError: (err) => {
+      setConfirmCancelOrder(false);
+      setUploadError(err instanceof ApiError ? err.message : 'No se pudo cancelar el pedido');
+    },
+  });
 
   const sinpe = order.sinpeInstructions;
 
@@ -69,6 +86,30 @@ export function SellerSinpeQrCard({ order, onReset }: SellerSinpeQrCardProps) {
       void queryClient.invalidateQueries({ queryKey: ['seller-account'] });
     }
   }, [currentOrderStatus, hasAnyProof, queryClient]);
+
+  const isCompletedState = currentOrderStatus === 'CONFIRMED' || hasAnyProof;
+
+  useEffect(() => {
+    if (!isCompletedState || autoResetCancelled) return;
+    setAutoResetSeconds((prev) => (prev === null ? 8 : prev));
+    const timer = window.setInterval(() => {
+      setAutoResetSeconds((prev) => {
+        if (prev === null) return 7;
+        if (prev <= 1) {
+          window.clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isCompletedState, autoResetCancelled]);
+
+  useEffect(() => {
+    if (autoResetSeconds === 0 && !autoResetCancelled) {
+      onReset();
+    }
+  }, [autoResetSeconds, autoResetCancelled, onReset]);
 
   const uploadMutation = useMutation({
     mutationFn: (file: File) =>
@@ -129,14 +170,50 @@ export function SellerSinpeQrCard({ order, onReset }: SellerSinpeQrCardProps) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onReset}
-          className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Nueva venta
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {currentOrderStatus === 'PENDING_PAYMENT' && !hasAnyProof ? (
+            confirmCancelOrder ? (
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs dark:border-red-900 dark:bg-red-950/40">
+                <span className="font-semibold text-red-700 dark:text-red-300">
+                  ¿Liberar fichas?
+                </span>
+                <button
+                  type="button"
+                  disabled={cancelOrderMutation.isPending}
+                  onClick={() => cancelOrderMutation.mutate()}
+                  className="rounded-full bg-red-600 px-2.5 py-0.5 font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  {cancelOrderMutation.isPending ? 'Cancelando...' : 'Sí, cancelar'}
+                </button>
+                <button
+                  type="button"
+                  disabled={cancelOrderMutation.isPending}
+                  onClick={() => setConfirmCancelOrder(false)}
+                  className="rounded-full px-2 py-0.5 font-semibold text-slate-600 hover:bg-slate-200 dark:text-slate-300"
+                >
+                  No
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmCancelOrder(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 active:scale-95 transition dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+              >
+                Cancelar pedido
+              </button>
+            )
+          ) : null}
+
+          <button
+            type="button"
+            onClick={onReset}
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Nueva venta
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[240px_1fr] items-start">
@@ -284,11 +361,28 @@ export function SellerSinpeQrCard({ order, onReset }: SellerSinpeQrCardProps) {
           </div>
 
           {currentOrderStatus === 'CONFIRMED' ? (
-            <div className="flex items-center gap-2.5 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <span>
-                ¡Pago aprobado y fichas confirmadas! Tu comisión ya fue acreditada.
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span>
+                  ¡Pago aprobado y fichas confirmadas! Tu comisión ya fue acreditada.
+                </span>
+              </div>
+              {autoResetSeconds !== null && !autoResetCancelled ? (
+                <div className="flex items-center gap-2 text-xs font-medium">
+                  <span>Nueva venta en {autoResetSeconds}s</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAutoResetCancelled(true);
+                      setAutoResetSeconds(null);
+                    }}
+                    className="rounded-lg border border-emerald-300 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-100"
+                  >
+                    Quedarme aquí
+                  </button>
+                </div>
+              ) : null}
             </div>
           ) : currentOrderStatus === 'CANCELLED' ? (
             <div className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
@@ -296,11 +390,28 @@ export function SellerSinpeQrCard({ order, onReset }: SellerSinpeQrCardProps) {
               <span>Este pedido fue anulado.</span>
             </div>
           ) : hasAnyProof ? (
-            <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200">
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <span>
-                ¡Comprobante recibido! El pedido ya está en revisión SINPE para aprobación.
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200">
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span>
+                  ¡Comprobante recibido! El pedido ya está en revisión SINPE para aprobación.
+                </span>
+              </div>
+              {autoResetSeconds !== null && !autoResetCancelled ? (
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-semibold">Nueva venta en {autoResetSeconds}s</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAutoResetCancelled(true);
+                      setAutoResetSeconds(null);
+                    }}
+                    className="rounded-lg border border-emerald-300 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-100"
+                  >
+                    Quedarme aquí
+                  </button>
+                </div>
+              ) : null}
             </div>
           ) : (
             <div className="rounded-xl border border-slate-200 p-3.5 sm:p-4 space-y-3 dark:border-slate-800">

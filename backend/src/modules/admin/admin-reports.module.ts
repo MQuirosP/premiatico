@@ -86,6 +86,7 @@ adminReportsRouter.get(
         take: 1000,
         include: {
           createdBy: { select: { name: true, email: true } },
+          reversalMovement: { select: { id: true } },
           order: {
             select: {
               id: true,
@@ -119,9 +120,9 @@ adminReportsRouter.get(
         } else if (m.type === SellerMovementType.SINPE_COMMISSION && m.order) {
           totalSinpeSales += m.order.totalAmount;
           totalCommission += m.order.commissionAmount;
-        } else if (m.type === SellerMovementType.COLLECTION) {
+        } else if (m.type === SellerMovementType.COLLECTION && !m.reversalMovement) {
           totalCollections += Math.abs(m.amount);
-        } else if (m.type === SellerMovementType.PAYOUT) {
+        } else if (m.type === SellerMovementType.PAYOUT && !m.reversalMovement) {
           totalPayouts += Math.abs(m.amount);
         }
 

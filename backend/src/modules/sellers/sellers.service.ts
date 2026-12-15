@@ -17,6 +17,7 @@ import {
   releaseExpiredReservations,
 } from '../fichas/fichas.service.js';
 import { sendRichOrderEmail } from '../notifications/ficha-card.service.js';
+import { cancelOrderTransactional } from '../orders/order-cancel.service.js';
 import { hashToken } from '../reservations/reservations.module.js';
 import { getPaymentSettings } from '../settings/payment-settings.module.js';
 import { deleteObject, r2KeyBuilders, uploadObject } from '../storage/storage.service.js';
@@ -47,6 +48,7 @@ export async function appendSellerMovement(
     type: SellerMovementType;
     amount: number;
     notes?: string | null;
+    reversedMovementId?: string | null;
     createdById?: string | null;
   },
 ) {
@@ -69,6 +71,7 @@ export async function appendSellerMovement(
       amount: params.amount,
       balanceAfter,
       notes: params.notes ?? null,
+      reversedMovementId: params.reversedMovementId ?? null,
       createdById: params.createdById ?? null,
     },
   });
@@ -123,6 +126,7 @@ export async function listActivePosCampaigns() {
     digits: getCampaignNumberDigits(c.totalFichas),
     enableInverseNumbers: c.enableInverseNumbers,
     allowManualSelection: c.allowManualSelection,
+    maxRegenerations: c.maxNumberChanges,
     endAt: c.endAt,
     drawAt: c.drawAt,
     remainingFichas: Math.max(0, c.totalFichas - c._count.participations),
@@ -136,6 +140,66 @@ export async function listActivePosCampaigns() {
       badgeLabel: combo.badgeLabel,
     })),
   }));
+}
+
+export async function previewSellerRandomNumbers(params: {
+  campaignId: string;
+  fichaQuantity: number;
+  includeInverse: boolean;
+}) {
+  const campaign = await prisma.campaign.findUnique({
+    where: { id: params.campaignId },
+    select: {
+      id: true,
+      status: true,
+      totalFichas: true,
+      enableInverseNumbers: true,
+    },
+  });
+  if (!campaign || campaign.status !== 'ACTIVE') {
+    throw new NotFoundError('Campaña activa no encontrada');
+  }
+
+  const baseCount = Math.max(1, Math.min(100, Math.trunc(params.fichaQuantity)));
+  const applyInverse = Boolean(params.includeInverse && campaign.enableInverseNumbers);
+  const targetTotal = applyInverse ? baseCount * 2 : baseCount;
+  const digits = getCampaignNumberDigits(campaign.totalFichas);
+  const maxPool = Math.min(100000, Math.max(10, campaign.totalFichas));
+
+  const takenRows = await prisma.participation.findMany({
+    where: {
+      campaignId: campaign.id,
+      status: { in: ['RESERVED', 'CONFIRMED'] },
+    },
+    select: { number: true },
+  });
+  const taken = new Set(takenRows.map((r) => r.number));
+  const chosen: string[] = [];
+  const chosenSet = new Set<string>();
+  const maxAttempts = Math.min(2500, targetTotal * 80);
+
+  if (applyInverse) {
+    for (let i = 0; i < maxAttempts && chosen.length < baseCount * 2; i += 1) {
+      const num = String(crypto.randomInt(0, maxPool)).padStart(digits, '0');
+      if (taken.has(num) || chosenSet.has(num)) continue;
+      const inv = num.split('').reverse().join('');
+      const invVal = Number.parseInt(inv, 10);
+      if (inv === num || invVal < 0 || invVal >= maxPool) continue;
+      if (taken.has(inv) || chosenSet.has(inv)) continue;
+      chosenSet.add(num);
+      chosenSet.add(inv);
+      chosen.push(num, inv);
+    }
+  }
+
+  for (let i = 0; i < maxAttempts && chosen.length < targetTotal; i += 1) {
+    const num = String(crypto.randomInt(0, maxPool)).padStart(digits, '0');
+    if (taken.has(num) || chosenSet.has(num)) continue;
+    chosenSet.add(num);
+    chosen.push(num);
+  }
+
+  return { numbers: chosen };
 }
 
 export async function createSellerOrder(params: {
@@ -227,14 +291,13 @@ export async function createSellerOrder(params: {
       throw new ValidationError('Esta campaña no tiene habilitada la opción de inversos');
     }
 
-    const inverseUnitPrice = Math.max(100, Math.round(combo.price * 0.5));
-    const totalAmount =
-      combo.price * input.quantity + (input.includeInverse ? inverseUnitPrice * input.quantity : 0);
+    const packageCount = input.includeInverse ? input.quantity * 2 : input.quantity;
+    const totalAmount = combo.price * packageCount;
 
     const commissionAmount = Math.round((totalAmount * commissionRateBps) / 10000);
     const netPlatformAmount = totalAmount - commissionAmount;
 
-    const totalFichasNeeded = input.includeInverse ? baseFichas * 2 : baseFichas;
+    const totalFichasNeeded = combo.fichaQuantity * packageCount;
 
     const now = new Date();
     const isCash = input.paymentMethod === 'CASH';
@@ -301,21 +364,28 @@ export async function createSellerOrder(params: {
               name: pi.digitalPass.name,
               kind: pi.digitalPass.kind,
               fileKey: pi.digitalPass.fileKey,
-              quantity: pi.quantity * input.quantity,
+              quantity: pi.quantity * packageCount,
             })) as Prisma.InputJsonValue,
           },
         },
       },
     });
 
+    if (input.selectionMode === 'MANUAL' && !campaign.allowManualSelection) {
+      throw new ConflictError('Esta campaña solo permite asignación aleatoria de números');
+    }
+
+    if (
+      input.selectionMode === 'MANUAL' &&
+      (!Array.isArray(input.selectedNumbers) || input.selectedNumbers.length === 0)
+    ) {
+      throw new ValidationError('Seleccioná al menos un número o cambiá a modo Aleatorio');
+    }
+
     const useManual =
       input.selectionMode === 'MANUAL' &&
       Array.isArray(input.selectedNumbers) &&
       input.selectedNumbers.length > 0;
-
-    if (input.selectionMode === 'MANUAL' && !campaign.allowManualSelection) {
-      throw new ConflictError('Esta campaña solo permite asignación aleatoria de números');
-    }
 
     let numbers: string[];
     if (useManual) {
@@ -343,6 +413,62 @@ export async function createSellerOrder(params: {
         totalFichas: campaign.totalFichas,
         expectedQuantity: totalFichasNeeded,
         selectedNumbers: combinedSelection,
+        fillRemainingRandom: true,
+        orderId: order.id,
+        status: isCash ? 'CONFIRMED' : 'RESERVED',
+        reservedUntil: isCash ? null : expiresAt,
+        confirmedAt: isCash ? now : null,
+      });
+    } else if (
+      input.selectionMode === 'RANDOM' &&
+      Array.isArray(input.selectedNumbers) &&
+      input.selectedNumbers.length > 0
+    ) {
+      numbers = await allocateManualNumbers({
+        tx,
+        campaignId: campaign.id,
+        totalFichas: campaign.totalFichas,
+        expectedQuantity: totalFichasNeeded,
+        selectedNumbers: input.selectedNumbers.slice(0, totalFichasNeeded),
+        fillRemainingRandom: true,
+        orderId: order.id,
+        status: isCash ? 'CONFIRMED' : 'RESERVED',
+        reservedUntil: isCash ? null : expiresAt,
+        confirmedAt: isCash ? now : null,
+      });
+    } else if (input.includeInverse) {
+      const digits = getCampaignNumberDigits(campaign.totalFichas);
+      const maxPool = Math.min(100000, Math.max(10, campaign.totalFichas));
+      const takenRows = await tx.participation.findMany({
+        where: {
+          campaignId: campaign.id,
+          status: { in: ['RESERVED', 'CONFIRMED'] },
+        },
+        select: { number: true },
+      });
+      const taken = new Set(takenRows.map((r) => r.number));
+      const chosenPairs: string[] = [];
+      const chosenSet = new Set<string>();
+      const maxAttempts = Math.min(2000, baseFichas * 80);
+
+      for (let i = 0; i < maxAttempts && chosenPairs.length < baseFichas * 2; i += 1) {
+        const num = String(crypto.randomInt(0, maxPool)).padStart(digits, '0');
+        if (taken.has(num) || chosenSet.has(num)) continue;
+        const inv = num.split('').reverse().join('');
+        const invVal = Number.parseInt(inv, 10);
+        if (inv === num || invVal < 0 || invVal >= maxPool) continue;
+        if (taken.has(inv) || chosenSet.has(inv)) continue;
+        chosenSet.add(num);
+        chosenSet.add(inv);
+        chosenPairs.push(num, inv);
+      }
+
+      numbers = await allocateManualNumbers({
+        tx,
+        campaignId: campaign.id,
+        totalFichas: campaign.totalFichas,
+        expectedQuantity: totalFichasNeeded,
+        selectedNumbers: chosenPairs,
         fillRemainingRandom: true,
         orderId: order.id,
         status: isCash ? 'CONFIRMED' : 'RESERVED',
@@ -634,6 +760,48 @@ export async function getSellerOrderStatus(params: {
   };
 }
 
+export async function cancelSellerOrder(params: {
+  publicReference: string;
+  actorId: string;
+  actorRole: AdminRole;
+  reason?: string;
+}) {
+  const order = await prisma.order.findFirst({
+    where: {
+      publicReference: params.publicReference,
+      ...(params.actorRole === AdminRole.SELLER ? { sellerId: params.actorId } : {}),
+    },
+    select: {
+      id: true,
+      status: true,
+      payments: {
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+        select: { _count: { select: { proofs: true } } },
+      },
+    },
+  });
+
+  if (!order) {
+    throw new NotFoundError('Pedido no encontrado');
+  }
+
+  if (order.status !== 'PENDING_PAYMENT') {
+    throw new ConflictError('Solo se pueden cancelar pedidos pendientes de pago');
+  }
+
+  if ((order.payments[0]?._count.proofs ?? 0) > 0) {
+    throw new ConflictError('Este pedido ya tiene un comprobante adjunto en revisión');
+  }
+
+  return cancelOrderTransactional({
+    orderId: order.id,
+    actorId: params.actorId,
+    reason: params.reason ?? 'Cancelado por vendedor antes del pago',
+    auditAction: 'SELLER_ORDER_CANCELLED',
+  });
+}
+
 export async function listSellerOrders(
   sellerId: string,
   options: {
@@ -809,6 +977,7 @@ export async function getSellerAccountSummary(
           },
         },
         createdBy: { select: { name: true } },
+        reversalMovement: { select: { id: true } },
       },
     }),
     prisma.order.groupBy({
@@ -832,7 +1001,11 @@ export async function getSellerAccountSummary(
     }),
     prisma.sellerAccountMovement.groupBy({
       by: ['type'],
-      where: { sellerId, type: { in: ['COLLECTION', 'PAYOUT'] } },
+      where: {
+        sellerId,
+        type: { in: ['COLLECTION', 'PAYOUT'] },
+        reversalMovement: { is: null },
+      },
       _sum: { amount: true },
     }),
   ]);
@@ -862,7 +1035,10 @@ export async function getSellerAccountSummary(
     confirmedCommissionTotal: confirmedSummary?._sum.commissionAmount ?? 0,
     totalCollections,
     totalPayouts,
-    movements: page.items,
+    movements: page.items.map((m) => ({
+      ...m,
+      isReversed: Boolean(m.reversalMovement),
+    })),
     nextCursor: page.nextCursor,
     hasMore: page.hasMore,
   };
@@ -945,6 +1121,7 @@ export async function reverseManualSellerMovement(params: {
 
     const movement = await tx.sellerAccountMovement.findFirst({
       where: { id: params.movementId, sellerId: params.sellerId },
+      include: { reversalMovement: { select: { id: true } } },
     });
     if (!movement) {
       throw new NotFoundError('Movimiento no encontrado');
@@ -956,17 +1133,22 @@ export async function reverseManualSellerMovement(params: {
       );
     }
 
-    if (movement.notes?.includes('[REF:')) {
+    if (movement.reversedMovementId || movement.notes?.includes('[REF:')) {
       throw new ConflictError('No se puede reversar un movimiento que ya es un reverso');
     }
 
-    const alreadyReversed = await tx.sellerAccountMovement.findFirst({
-      where: {
-        sellerId: params.sellerId,
-        notes: { contains: `[REF:${movement.id}]` },
-      },
-      select: { id: true },
-    });
+    const alreadyReversed =
+      movement.reversalMovement ??
+      (await tx.sellerAccountMovement.findFirst({
+        where: {
+          sellerId: params.sellerId,
+          OR: [
+            { reversedMovementId: movement.id },
+            { notes: { contains: `[REF:${movement.id}]` } },
+          ],
+        },
+        select: { id: true },
+      }));
     if (alreadyReversed) {
       throw new ConflictError('Este movimiento ya fue reversado anteriormente');
     }
@@ -977,6 +1159,7 @@ export async function reverseManualSellerMovement(params: {
       sellerId: params.sellerId,
       type: 'ADJUSTMENT',
       amount: compensatingAmount,
+      reversedMovementId: movement.id,
       notes: `Reverso (${movement.type})${reasonText} [REF:${movement.id}]`,
       createdById: params.actorId,
     });
@@ -1195,6 +1378,7 @@ export async function getSellersReport(query: SellerReportQuery) {
     where: {
       sellerId: { in: sellerIds },
       type: { in: ['COLLECTION', 'PAYOUT'] },
+      reversalMovement: { is: null },
       ...(hasDateFilter ? { createdAt: dateFilter } : {}),
     },
     select: {

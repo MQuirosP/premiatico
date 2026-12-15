@@ -554,19 +554,22 @@ model SellerCampaignCommission {
 }
 
 model SellerAccountMovement {
-  id           String             @id @default(cuid())
-  sellerId     String
-  orderId      String?
-  type         SellerMovementType
-  amount       Int
-  balanceAfter Int
-  notes        String?
-  createdById  String?
-  createdAt    DateTime           @default(now())
+  id                 String             @id @default(cuid())
+  sellerId           String
+  orderId            String?
+  type               SellerMovementType
+  amount             Int
+  balanceAfter       Int
+  notes              String?
+  reversedMovementId String?            @unique
+  createdById        String?
+  createdAt          DateTime           @default(now())
 
-  seller    AdminUser  @relation("SellerMovements", fields: [sellerId], references: [id], onDelete: Cascade)
-  order     Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  createdBy AdminUser? @relation("SellerMovementCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  seller           AdminUser              @relation("SellerMovements", fields: [sellerId], references: [id], onDelete: Cascade)
+  order            Order?                 @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  createdBy        AdminUser?             @relation("SellerMovementCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  reversedMovement SellerAccountMovement? @relation("MovementReversal", fields: [reversedMovementId], references: [id], onDelete: SetNull)
+  reversalMovement SellerAccountMovement? @relation("MovementReversal")
 
   @@index([sellerId, createdAt, id])
   @@index([orderId])

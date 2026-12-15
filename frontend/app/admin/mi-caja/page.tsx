@@ -343,18 +343,28 @@ export default function MiCajaPage() {
           <>
             <div className="divide-y sm:hidden dark:divide-slate-800">
               {data.movements.map((m) => (
-                <div key={m.id} className="p-4 space-y-1.5 text-sm">
+                <div
+                  key={m.id}
+                  className={`p-4 space-y-1.5 text-sm ${m.isReversed ? 'opacity-65' : ''}`}
+                >
                   <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          MOVEMENT_BADGES[m.type] ??
+                          'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                        }`}
+                      >
+                        {MOVEMENT_LABELS[m.type] ?? m.type}
+                      </span>
+                      {m.isReversed ? (
+                        <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                          Reversado
+                        </span>
+                      ) : null}
+                    </div>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                        MOVEMENT_BADGES[m.type] ??
-                        'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                      }`}
-                    >
-                      {MOVEMENT_LABELS[m.type] ?? m.type}
-                    </span>
-                    <span
-                      className={`font-bold tabular-nums ${getBalanceTextClass(m.amount)}`}
+                      className={`font-bold tabular-nums ${m.isReversed ? 'line-through text-slate-400' : getBalanceTextClass(m.amount)}`}
                     >
                       {formatSignedCRC(m.amount)}
                     </span>
@@ -393,19 +403,29 @@ export default function MiCajaPage() {
                 </thead>
                 <tbody className="divide-y dark:divide-slate-800">
                   {data.movements.map((m) => (
-                    <tr key={m.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <tr
+                      key={m.id}
+                      className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/40 ${m.isReversed ? 'opacity-65' : ''}`}
+                    >
                       <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap dark:text-slate-400">
                         {new Date(m.createdAt).toLocaleString('es-CR')}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                            MOVEMENT_BADGES[m.type] ??
-                            'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                          }`}
-                        >
-                          {MOVEMENT_LABELS[m.type] ?? m.type}
-                        </span>
+                        <div className="inline-flex items-center gap-1.5">
+                          <span
+                            className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                              MOVEMENT_BADGES[m.type] ??
+                              'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                            }`}
+                          >
+                            {MOVEMENT_LABELS[m.type] ?? m.type}
+                          </span>
+                          {m.isReversed ? (
+                            <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                              Reversado
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
                         {m.order?.publicReference ? (
@@ -416,9 +436,11 @@ export default function MiCajaPage() {
                         {m.notes ?? (m.order?.campaign?.title || '—')}
                       </td>
                       <td
-                        className={`px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap ${getBalanceTextClass(
-                          m.amount,
-                        )}`}
+                        className={`px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap ${
+                          m.isReversed
+                            ? 'line-through text-slate-400'
+                            : getBalanceTextClass(m.amount)
+                        }`}
                       >
                         {formatSignedCRC(m.amount)}
                       </td>

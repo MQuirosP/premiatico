@@ -8,6 +8,7 @@ import {
   Loader2,
   QrCode,
   RefreshCw,
+  RotateCcw,
   ShoppingBag,
   Sparkles,
 } from 'lucide-react';
@@ -18,9 +19,11 @@ import { NumberPicker } from '@/components/shared/number-picker';
 import { SellerSinpeQrCard } from '@/components/seller/seller-sinpe-qr-card';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
+import { checkCampaignNumbersRequest } from '@/services/campaigns';
 import {
   createSellerOrderRequest,
   listPosCampaignsRequest,
+  previewSellerRandomNumbersRequest,
   type SellerOrderCreated,
 } from '@/services/sellers';
 
@@ -42,6 +45,8 @@ export default function SellerPosPage() {
   const [email, setEmail] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<SellerOrderCreated | null>(null);
+  const [rotationsUsed, setRotationsUsed] = useState(0);
+  const [previewNonce, setPreviewNonce] = useState(0);
 
   useEffect(() => {
     const firstCampaign = campaigns[0];
@@ -79,8 +84,8 @@ export default function SellerPosPage() {
 
   const estimatedTotal = useMemo(() => {
     if (!selectedCombo) return 0;
-    const inversePrice = Math.max(100, Math.round(selectedCombo.price * 0.5));
-    return selectedCombo.price * quantity + (includeInverse ? inversePrice * quantity : 0);
+    const packageCount = includeInverse ? quantity * 2 : quantity;
+    return selectedCombo.price * packageCount;
   }, [selectedCombo, quantity, includeInverse]);
 
   const totalFichasNeeded = useMemo(() => {
@@ -88,6 +93,99 @@ export default function SellerPosPage() {
     const base = selectedCombo.fichaQuantity * quantity;
     return includeInverse ? base * 2 : base;
   }, [selectedCombo, quantity, includeInverse]);
+
+  const inversePreviewPairs = useMemo(() => {
+    if (selectionMode !== 'MANUAL' || !includeInverse || !selectedCampaign) return [];
+    const digits = Math.max(1, selectedCampaign.digits);
+    const maxPool = Math.min(100000, Math.max(10, selectedCampaign.totalFichas));
+    const baseSet = new Set(manualNumbers);
+    return manualNumbers.map((raw) => {
+      const padded = raw.padStart(digits, '0');
+      const inverse = padded.split('').reverse().join('');
+      const invVal = Number.parseInt(inverse, 10);
+      const isPalindrome = inverse === padded;
+      const outOfRange = Number.isNaN(invVal) || invVal < 0 || invVal >= maxPool;
+      const duplicatesBase = baseSet.has(inverse);
+      return {
+        source: padded,
+        inverse,
+        invalidReason: isPalindrome
+          ? 'Capicúa'
+          : outOfRange
+            ? 'Fuera de rango'
+            : duplicatesBase
+              ? 'Ya elegido'
+              : null,
+      };
+    });
+  }, [selectionMode, includeInverse, selectedCampaign, manualNumbers]);
+
+  const inversesToCheck = useMemo(
+    () =>
+      inversePreviewPairs
+        .filter((p) => !p.invalidReason)
+        .map((p) => p.inverse),
+    [inversePreviewPairs],
+  );
+
+  const { data: inverseCheckData, isFetching: checkingInverses } = useQuery({
+    queryKey: ['pos-inverse-check', selectedCampaign?.id, inversesToCheck.join(',')],
+    queryFn: () => checkCampaignNumbersRequest(selectedCampaign!.id, inversesToCheck),
+    enabled: Boolean(selectedCampaign?.id) && inversesToCheck.length > 0,
+    staleTime: 10_000,
+  });
+
+  const inverseAvailabilityMap = useMemo(() => {
+    const map = new Map<string, boolean>();
+    for (const item of inverseCheckData?.results ?? []) {
+      if (item.normalized) {
+        map.set(item.normalized, item.valid && item.available);
+      }
+    }
+    return map;
+  }, [inverseCheckData]);
+
+  const baseFichasCount = selectedCombo ? selectedCombo.fichaQuantity * quantity : 0;
+  const maxRegenerations = selectedCampaign?.maxRegenerations ?? 0;
+  const remainingRotations = Math.max(0, maxRegenerations - rotationsUsed);
+
+  useEffect(() => {
+    setRotationsUsed(0);
+  }, [campaignId, comboId, quantity, includeInverse, selectionMode]);
+
+  const { data: randomPreviewData, isFetching: loadingRandomPreview } = useQuery({
+    queryKey: [
+      'seller-random-preview',
+      selectedCampaign?.id,
+      baseFichasCount,
+      includeInverse,
+      previewNonce,
+    ],
+    queryFn: () =>
+      previewSellerRandomNumbersRequest(selectedCampaign!.id, {
+        fichaQuantity: baseFichasCount,
+        includeInverse,
+      }),
+    enabled:
+      !createdOrder &&
+      selectionMode === 'RANDOM' &&
+      Boolean(selectedCampaign?.id) &&
+      baseFichasCount > 0,
+    staleTime: 0,
+  });
+
+  const randomPreviewNumbers = randomPreviewData?.numbers ?? [];
+
+  const hasDraftChanges = Boolean(
+    manualNumbers.length > 0 ||
+      selectionMode === 'MANUAL' ||
+      quantity > 1 ||
+      includeInverse ||
+      rotationsUsed > 0 ||
+      fullName.trim() ||
+      phone.trim() ||
+      email.trim(),
+  );
 
   const createMutation = useMutation({
     mutationFn: createSellerOrderRequest,
@@ -106,8 +204,12 @@ export default function SellerPosPage() {
     setPhone('');
     setEmail('');
     setManualNumbers([]);
+    setSelectionMode('RANDOM');
+    setPaymentMethod('CASH');
     setQuantity(1);
     setIncludeInverse(false);
+    setRotationsUsed(0);
+    setPreviewNonce((n) => n + 1);
     setErrorMsg(null);
   };
 
@@ -119,7 +221,12 @@ export default function SellerPosPage() {
       return;
     }
 
-    const baseFichasCount = selectedCombo.fichaQuantity * quantity;
+    if (selectionMode === 'MANUAL' && selectedCampaign.allowManualSelection !== false) {
+      if (manualNumbers.length === 0) {
+        setErrorMsg('Seleccioná al menos un número o cambiá a Aleatorios (Automático).');
+        return;
+      }
+    }
     const useManual =
       selectionMode === 'MANUAL' &&
       selectedCampaign.allowManualSelection !== false &&
@@ -130,7 +237,11 @@ export default function SellerPosPage() {
       comboId: selectedCombo.id,
       quantity,
       selectionMode: useManual ? 'MANUAL' : 'RANDOM',
-      selectedNumbers: useManual ? manualNumbers.slice(0, baseFichasCount) : undefined,
+      selectedNumbers: useManual
+        ? manualNumbers.slice(0, baseFichasCount)
+        : randomPreviewNumbers.length > 0
+          ? randomPreviewNumbers
+          : undefined,
       includeInverse,
       paymentMethod,
       idempotencyKey:
@@ -252,7 +363,10 @@ export default function SellerPosPage() {
           No hay campañas activas disponibles para vender en este momento.
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="rounded-2xl border bg-white p-5 sm:p-6 shadow-sm space-y-5">
+        <form
+          onSubmit={handleSubmit}
+          className="rounded-2xl border bg-white p-5 sm:p-6 shadow-sm space-y-5 dark:border-slate-800 dark:bg-slate-900"
+        >
           {errorMsg ? (
             <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {errorMsg}
@@ -331,32 +445,153 @@ export default function SellerPosPage() {
 
             <div className="flex items-end">
               {selectedCampaign?.enableInverseNumbers ? (
-                <label className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={includeInverse}
-                    onChange={(e) => setIncludeInverse(e.target.checked)}
-                    className="h-4 w-4 rounded text-blue-600"
-                  />
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={includeInverse}
+                  onClick={() => setIncludeInverse((prev) => !prev)}
+                  className={`flex h-10 w-full items-center justify-between gap-2 rounded-xl border px-3.5 text-sm font-medium transition active:scale-[0.99] ${
+                    includeInverse
+                      ? 'border-blue-500 bg-blue-50/70 text-blue-900 dark:border-blue-500/80 dark:bg-blue-950/40 dark:text-blue-100'
+                      : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                  }`}
+                >
                   <span>Incluir inversos</span>
-                </label>
+                  <span
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${
+                      includeInverse ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                        includeInverse ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                      }`}
+                    />
+                  </span>
+                </button>
               ) : (
-                <div className="w-full rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs text-slate-400">
-                  Total fichas: <strong className="text-slate-700">{totalFichasNeeded}</strong>
+                <div className="flex h-10 w-full items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+                  Total fichas:{' '}
+                  <strong className="ml-1 text-slate-800 dark:text-slate-200">
+                    {totalFichasNeeded}
+                  </strong>
                 </div>
               )}
             </div>
           </div>
 
+          {selectionMode === 'RANDOM' && selectedCampaign && selectedCombo ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3 dark:border-slate-800 dark:bg-slate-950/50">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Vista previa de números aleatorios ({randomPreviewNumbers.length} fichas)
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {maxRegenerations > 0
+                      ? includeInverse
+                        ? 'Incluye pares con su inverso. Podés rotar antes de confirmar.'
+                        : 'Podés rotar los números antes de confirmar la venta.'
+                      : 'Asignación aleatoria directa sin rotación en esta campaña.'}
+                  </p>
+                </div>
+                {maxRegenerations > 0 ? (
+                  <button
+                    type="button"
+                    disabled={loadingRandomPreview || remainingRotations <= 0}
+                    onClick={() => {
+                      if (remainingRotations <= 0) return;
+                      setRotationsUsed((prev) => prev + 1);
+                      setPreviewNonce((n) => n + 1);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50 active:scale-95 transition dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${loadingRandomPreview ? 'animate-spin' : ''}`}
+                    />
+                    {remainingRotations > 0
+                      ? `Rotar números (${remainingRotations} rest.)`
+                      : 'Sin rotaciones restantes'}
+                  </button>
+                ) : null}
+              </div>
+
+              {loadingRandomPreview && randomPreviewNumbers.length === 0 ? (
+                <p className="text-xs text-slate-500">Generando combinación disponible...</p>
+              ) : randomPreviewNumbers.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {randomPreviewNumbers.map((num) => (
+                    <span
+                      key={num}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    >
+                      {num}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           {selectionMode === 'MANUAL' && selectedCampaign && selectedCombo ? (
-            <NumberPicker
-              campaignId={selectedCampaign.id}
-              totalFichas={selectedCampaign.totalFichas}
-              digits={selectedCampaign.digits}
-              maxSelectable={selectedCombo.fichaQuantity * quantity}
-              selectedNumbers={manualNumbers}
-              onChange={setManualNumbers}
-            />
+            <div className="space-y-3">
+              <NumberPicker
+                campaignId={selectedCampaign.id}
+                totalFichas={selectedCampaign.totalFichas}
+                digits={selectedCampaign.digits}
+                maxSelectable={selectedCombo.fichaQuantity * quantity}
+                selectedNumbers={manualNumbers}
+                onChange={setManualNumbers}
+              />
+
+              {includeInverse && inversePreviewPairs.length > 0 ? (
+                <div className="rounded-xl border border-blue-200/80 bg-blue-50/50 p-3.5 space-y-2 dark:border-blue-900/60 dark:bg-blue-950/30">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-blue-900 dark:text-blue-200">
+                      Vista previa de inversos ({manualNumbers.length} base + {manualNumbers.length}{' '}
+                      inversos = {manualNumbers.length * 2} fichas)
+                    </span>
+                    {checkingInverses ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] text-blue-600 dark:text-blue-400">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        Verificando...
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {inversePreviewPairs.map((pair) => {
+                      const available = !pair.invalidReason
+                        ? inverseAvailabilityMap.get(pair.inverse)
+                        : false;
+                      const isWarning = Boolean(pair.invalidReason || available === false);
+                      return (
+                        <span
+                          key={pair.source}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold ${
+                            isWarning
+                              ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
+                              : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
+                          }`}
+                        >
+                          <span>{pair.source}</span>
+                          <span className="text-slate-400">→</span>
+                          <span>{pair.inverse}</span>
+                          {pair.invalidReason ? (
+                            <span className="font-sans text-[10px] font-bold">
+                              ({pair.invalidReason} · reemplazo azar)
+                            </span>
+                          ) : available === false ? (
+                            <span className="font-sans text-[10px] font-bold">
+                              (Ocupado · reemplazo azar)
+                            </span>
+                          ) : null}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+            </div>
           ) : null}
 
           <div className="border-t pt-4 space-y-4">
@@ -452,24 +687,42 @@ export default function SellerPosPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-4 dark:border-slate-800">
             <div>
-              <p className="text-xs text-slate-500">Total a cobrar ({totalFichasNeeded} fichas)</p>
-              <p className="text-2xl font-extrabold text-slate-900">{formatCRC(estimatedTotal)}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Total a cobrar ({totalFichasNeeded} fichas)
+              </p>
+              <p className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
+                {formatCRC(estimatedTotal)}
+              </p>
             </div>
 
-            <button
-              type="submit"
-              disabled={createMutation.isPending || !selectedCombo}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
-            >
-              {createMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Sparkles className="h-4 w-4" />
-              )}
-              {paymentMethod === 'SINPE_MOVIL' ? 'Generar QR SINPE' : 'Confirmar venta en efectivo'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {hasDraftChanges ? (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  disabled={createMutation.isPending}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Limpiar todo
+                </button>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={createMutation.isPending || !selectedCombo}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60 active:scale-95 transition"
+              >
+                {createMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Sparkles className="h-4 w-4" />
+                )}
+                {paymentMethod === 'SINPE_MOVIL' ? 'Generar QR SINPE' : 'Confirmar venta en efectivo'}
+              </button>
+            </div>
           </div>
         </form>
       )}

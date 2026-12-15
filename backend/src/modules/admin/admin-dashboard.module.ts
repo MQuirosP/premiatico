@@ -223,6 +223,11 @@ adminDashboardRouter.get(
           COALESCE(SUM(CASE WHEN m."type" = 'PAYOUT' THEN ABS(m."amount") ELSE 0 END), 0)::bigint AS "totalPaidOut"
         FROM "SellerAccountMovement" m
         WHERE m."type" IN ('COLLECTION', 'PAYOUT')
+          AND NOT EXISTS (
+            SELECT 1
+            FROM "SellerAccountMovement" rev
+            WHERE rev."reversedMovementId" = m."id"
+          )
       `,
       prisma.$queryRaw<
         Array<{
