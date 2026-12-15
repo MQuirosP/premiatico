@@ -68,6 +68,7 @@ adminDashboardRouter.get(
       sellerCashAggRows,
       sellerSettlementAggRows,
       topSellerRows,
+      todayOrdersByStatus,
       pendingDeliveriesCount,
       overduePrizesCount,
       nextDraw,
@@ -86,6 +87,7 @@ adminDashboardRouter.get(
           campaign: { status: CampaignStatus.ACTIVE },
         },
         _sum: { totalAmount: true },
+        _count: { _all: true },
       }),
       prisma.payment.count({ where: { status: PaymentStatus.UNDER_REVIEW } }),
       prisma.participation.count({
@@ -246,6 +248,15 @@ adminDashboardRouter.get(
         ORDER BY ABS(COALESCE(lb."balanceAfter", 0)) DESC, COALESCE(ts."todaySalesAmount", 0) DESC, u."name" ASC
         LIMIT 5
       `,
+      prisma.order.groupBy({
+        by: ['status'],
+        where: {
+          createdAt: { gte: startOfToday },
+          status: { notIn: EXCLUDED_DASHBOARD_ORDER_STATUSES },
+        },
+        _count: { _all: true },
+        _sum: { totalAmount: true },
+      }),
       prisma.drawWinner.count({
         where: {
           deliveryStatus: { in: ['PENDING_CONTACT', 'CONTACTED', 'SCHEDULED'] },
@@ -360,22 +371,71 @@ adminDashboardRouter.get(
       todaySalesCount: Number(s.todaySalesCount ?? 0),
     }));
 
+    const confirmedSalesTotal = confirmedSalesAgg._sum.totalAmount ?? 0;
+    const confirmedOrdersCount = confirmedSalesAgg._count._all;
+    const averageOrderValue =
+      confirmedOrdersCount > 0 ? Math.round(confirmedSalesTotal / confirmedOrdersCount) : 0;
+
+    let totalActiveRevenue = 0;
+    let totalActiveCommissions = 0;
+    let totalActiveExpenses = 0;
+    for (const c of activeCampaignsOverview) {
+      totalActiveRevenue += c.confirmedRevenue;
+      totalActiveCommissions += c.sellerCommissions;
+      totalActiveExpenses += c.totalExpenses;
+    }
+    const estimatedNetProfit = totalActiveRevenue - totalActiveCommissions - totalActiveExpenses;
+    const netMarginBps =
+      totalActiveRevenue > 0 ? Math.round((estimatedNetProfit * 10000) / totalActiveRevenue) : 0;
+
+    const totalPendingCollection = Number(cashSummary?.totalPendingCollection ?? 0);
+    const totalOwedToSellers = Number(cashSummary?.totalOwedToSellers ?? 0);
+
+    let todayConfirmedCount = 0;
+    let todayUnderReviewCount = 0;
+    let todayPendingPaymentCount = 0;
+    let todayPendingReviewAmount = 0;
+    for (const row of todayOrdersByStatus) {
+      if (row.status === OrderStatus.CONFIRMED) {
+        todayConfirmedCount += row._count._all;
+      } else if (row.status === OrderStatus.UNDER_REVIEW) {
+        todayUnderReviewCount += row._count._all;
+        todayPendingReviewAmount += row._sum.totalAmount ?? 0;
+      } else if (row.status === OrderStatus.PENDING_PAYMENT) {
+        todayPendingPaymentCount += row._count._all;
+        todayPendingReviewAmount += row._sum.totalAmount ?? 0;
+      }
+    }
+
     res.status(200).json({
       success: true,
       data: {
         activeCampaigns,
         todayOrders,
-        confirmedSalesTotal: confirmedSalesAgg._sum.totalAmount ?? 0,
+        confirmedSalesTotal,
         pendingPayments,
         confirmedFichas,
+        executiveKpis: {
+          confirmedOrdersCount,
+          averageOrderValue,
+          estimatedNetProfit,
+          netMarginBps,
+          netSellerLiquidity: totalPendingCollection - totalOwedToSellers,
+          todaySummary: {
+            confirmedCount: todayConfirmedCount,
+            underReviewCount: todayUnderReviewCount,
+            pendingPaymentCount: todayPendingPaymentCount,
+            pendingReviewAmount: todayPendingReviewAmount,
+          },
+        },
         cashAndSellers: {
           activeSellersCount: Number(cashSummary?.activeSellersCount ?? 0),
           totalCashFundAssigned: Number(cashSummary?.totalCashFundAssigned ?? 0),
           totalCollected: Number(settlementSummary?.totalCollected ?? 0),
           totalPaidOut: Number(settlementSummary?.totalPaidOut ?? 0),
-          totalPendingCollection: Number(cashSummary?.totalPendingCollection ?? 0),
+          totalPendingCollection,
           pendingCollectionSellersCount: Number(cashSummary?.pendingCollectionSellersCount ?? 0),
-          totalOwedToSellers: Number(cashSummary?.totalOwedToSellers ?? 0),
+          totalOwedToSellers,
           owedToSellersCount: Number(cashSummary?.owedToSellersCount ?? 0),
           settledSellersCount: Number(cashSummary?.settledSellersCount ?? 0),
           topSellers,

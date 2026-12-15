@@ -12,13 +12,9 @@ import {
   LayoutDashboard,
   Megaphone,
   PackageCheck,
-  Plus,
   Receipt,
   RefreshCw,
-  ShieldAlert,
-  Sparkles,
   Store,
-  Ticket,
   TrendingUp,
   Trophy,
   UserCheck,
@@ -30,12 +26,18 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { DashboardSkeleton } from '@/components/ui/skeleton';
 import { NavChip } from '@/components/ui/view-chip';
 import { formatCRC } from '@/lib/utils';
-import { getAdminDashboardRequest, type DashboardStats } from '@/services/admin';
+import { getAdminDashboardRequest } from '@/services/admin';
 import {
   completeCampaignTourRequest,
   getAdminMeRequest,
   type AdminUser,
 } from '@/services/auth';
+
+function formatSignedCRC(amount: number): string {
+  if (amount < 0) return `-${formatCRC(Math.abs(amount))}`;
+  if (amount > 0) return `+${formatCRC(amount)}`;
+  return formatCRC(0);
+}
 
 export default function AdminDashboardPage() {
   const queryClient = useQueryClient();
@@ -51,124 +53,7 @@ export default function AdminDashboardPage() {
     refetchInterval: 60_000,
   });
 
-  const hasPendingPayments = Boolean(data && data.pendingPayments > 0);
-
-  const cards = [
-    {
-      label: 'Campañas activas',
-      value: data ? String(data.activeCampaigns) : '—',
-      href: '/admin/campanas',
-      action: 'Ver campañas',
-      icon: Megaphone,
-      surfaceClass:
-        'border-blue-200/80 bg-gradient-to-br from-blue-50/90 via-white to-blue-50/40 hover:border-blue-400 hover:ring-blue-500/20 focus-visible:ring-blue-500 dark:border-blue-900/60 dark:from-blue-950/50 dark:via-slate-900 dark:to-slate-900 dark:hover:border-blue-500/70',
-      iconWrapClass: 'bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300',
-      actionClass: 'text-blue-700 dark:text-blue-400',
-    },
-    {
-      label: 'Pedidos del día',
-      value: data ? String(data.todayOrders) : '—',
-      href: '/admin/pedidos?status=ALL',
-      action: 'Ver pedidos',
-      icon: Receipt,
-      surfaceClass:
-        'border-indigo-200/80 bg-gradient-to-br from-indigo-50/90 via-white to-indigo-50/40 hover:border-indigo-400 hover:ring-indigo-500/20 focus-visible:ring-indigo-500 dark:border-indigo-900/60 dark:from-indigo-950/50 dark:via-slate-900 dark:to-slate-900 dark:hover:border-indigo-500/70',
-      iconWrapClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300',
-      actionClass: 'text-indigo-700 dark:text-indigo-400',
-    },
-    {
-      label: 'Ventas confirmadas',
-      value: data ? formatCRC(data.confirmedSalesTotal) : '—',
-      href: '/admin/pedidos?status=APPROVED',
-      action: 'Ver aprobados',
-      icon: Banknote,
-      surfaceClass:
-        'border-emerald-200/80 bg-gradient-to-br from-emerald-50/90 via-white to-emerald-50/40 hover:border-emerald-400 hover:ring-emerald-500/20 focus-visible:ring-emerald-500 dark:border-emerald-900/60 dark:from-emerald-950/50 dark:via-slate-900 dark:to-slate-900 dark:hover:border-emerald-500/70',
-      iconWrapClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300',
-      actionClass: 'text-emerald-700 dark:text-emerald-400',
-    },
-    {
-      label: 'Pagos pendientes',
-      value: data ? String(data.pendingPayments) : '—',
-      href: '/admin/pedidos?status=UNDER_REVIEW',
-      action: 'Revisar SINPE',
-      icon: Clock,
-      surfaceClass: hasPendingPayments
-        ? 'border-amber-300 bg-gradient-to-br from-amber-50 via-amber-50/60 to-white ring-1 ring-amber-300/60 hover:border-amber-400 hover:ring-amber-400/50 focus-visible:ring-amber-500 dark:border-amber-700/70 dark:from-amber-950/60 dark:via-slate-900 dark:to-slate-900 dark:ring-amber-700/40'
-        : 'border-amber-200/70 bg-gradient-to-br from-amber-50/60 via-white to-amber-50/30 hover:border-amber-400 hover:ring-amber-500/20 focus-visible:ring-amber-500 dark:border-amber-900/50 dark:from-amber-950/35 dark:via-slate-900 dark:to-slate-900 dark:hover:border-amber-600/70',
-      iconWrapClass: 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300',
-      actionClass: 'text-amber-700 dark:text-amber-400',
-    },
-    {
-      label: 'Fichas confirmadas',
-      value: data ? data.confirmedFichas.toLocaleString('es-CR') : '—',
-      href: '/admin/campanas',
-      action: 'Ver progreso',
-      icon: Sparkles,
-      surfaceClass:
-        'border-violet-200/80 bg-gradient-to-br from-violet-50/90 via-white to-violet-50/40 hover:border-violet-400 hover:ring-violet-500/20 focus-visible:ring-violet-500 dark:border-violet-900/60 dark:from-violet-950/50 dark:via-slate-900 dark:to-slate-900 dark:hover:border-violet-500/70',
-      iconWrapClass: 'bg-violet-100 text-violet-700 dark:bg-violet-900/60 dark:text-violet-300',
-      actionClass: 'text-violet-700 dark:text-violet-400',
-    },
-  ];
-
-  const quickActions = [
-    {
-      label: 'Nueva campaña',
-      description: 'Creá una campaña, portada y combos.',
-      href: '/admin/campanas?new=1',
-      icon: Plus,
-      surfaceClass:
-        'border-blue-200/70 bg-gradient-to-br from-blue-50/70 via-white to-white hover:border-blue-400 hover:ring-blue-500/20 focus-visible:ring-blue-500 dark:border-blue-900/50 dark:from-blue-950/40 dark:via-slate-900 dark:to-slate-900 dark:hover:border-blue-500/70',
-      iconWrapClass: 'bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300',
-    },
-    {
-      label: 'Revisar pagos SINPE',
-      description: 'Aprobá o rechazá comprobantes.',
-      href: '/admin/pedidos?status=UNDER_REVIEW',
-      icon: Receipt,
-      surfaceClass:
-        'border-emerald-200/70 bg-gradient-to-br from-emerald-50/70 via-white to-white hover:border-emerald-400 hover:ring-emerald-500/20 focus-visible:ring-emerald-500 dark:border-emerald-900/50 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900 dark:hover:border-emerald-500/70',
-      iconWrapClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300',
-    },
-    {
-      label: 'Centro de Sorteos',
-      description: 'Evaluá premios mayores, flash y ganadores.',
-      href: '/admin/sorteos',
-      icon: Trophy,
-      surfaceClass:
-        'border-amber-200/70 bg-gradient-to-br from-amber-50/70 via-white to-white hover:border-amber-400 hover:ring-amber-500/20 focus-visible:ring-amber-500 dark:border-amber-900/50 dark:from-amber-950/40 dark:via-slate-900 dark:to-slate-900 dark:hover:border-amber-500/70',
-      iconWrapClass: 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300',
-    },
-    {
-      label: 'Vendedores y Caja',
-      description: 'Controlá saldos, entregas y comisiones.',
-      href: '/admin/vendedores',
-      icon: UserCheck,
-      surfaceClass:
-        'border-cyan-200/70 bg-gradient-to-br from-cyan-50/70 via-white to-white hover:border-cyan-400 hover:ring-cyan-500/20 focus-visible:ring-cyan-500 dark:border-cyan-900/50 dark:from-cyan-950/40 dark:via-slate-900 dark:to-slate-900 dark:hover:border-cyan-500/70',
-      iconWrapClass: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/60 dark:text-cyan-300',
-    },
-    {
-      label: 'Pases y Fichas',
-      description: 'Subí o administrá pases del catálogo.',
-      href: '/admin/pases',
-      icon: Ticket,
-      surfaceClass:
-        'border-violet-200/70 bg-gradient-to-br from-violet-50/70 via-white to-white hover:border-violet-400 hover:ring-violet-500/20 focus-visible:ring-violet-500 dark:border-violet-900/50 dark:from-violet-950/40 dark:via-slate-900 dark:to-slate-900 dark:hover:border-violet-500/70',
-      iconWrapClass: 'bg-violet-100 text-violet-700 dark:bg-violet-900/60 dark:text-violet-300',
-    },
-    {
-      label: 'Auditoría',
-      description: 'Consultá la bitácora de movimientos.',
-      href: '/admin/auditoria',
-      icon: ShieldAlert,
-      surfaceClass:
-        'border-slate-200/80 bg-gradient-to-br from-slate-50/70 via-white to-white hover:border-slate-400 hover:ring-slate-500/20 focus-visible:ring-slate-500 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 dark:hover:border-slate-600',
-      iconWrapClass: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-    },
-  ];
-
+  const kpis = data?.executiveKpis;
   const cash = data?.cashAndSellers;
   const salesToday = data?.salesBreakdownToday;
   const alerts = data?.operationsAlerts;
@@ -182,18 +67,25 @@ export default function AdminDashboardPage() {
         alerts.nextDraw),
   );
 
+  const marginPct = kpis ? (kpis.netMarginBps / 100).toFixed(1) : '0.0';
+  const netProfit = kpis?.estimatedNetProfit ?? 0;
+  const netLiquidity = kpis?.netSellerLiquidity ?? 0;
+  const todayConfirmed = kpis?.todaySummary.confirmedCount ?? 0;
+  const todayPendingTotal =
+    (kpis?.todaySummary.underReviewCount ?? 0) + (kpis?.todaySummary.pendingPaymentCount ?? 0);
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
         icon={LayoutDashboard}
         title="Dashboard Ejecutivo"
-        subtitle="Estado en tiempo real de campañas, vendedores, cajas, ventas por canal y próximos sorteos."
+        subtitle="Rentabilidad, liquidez con vendedores, ingresos del día y estado de campañas activas."
         actions={
           <button
             type="button"
             onClick={() => void refetch()}
             disabled={isFetching}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             Actualizar
@@ -232,13 +124,13 @@ export default function AdminDashboardPage() {
                   })
                   .catch(() => undefined);
               }}
-              className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-full px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               Omitir
             </button>
             <Link
               href="/admin/campanas?tour=1"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 active:scale-95 transition"
+              className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 active:scale-95 transition"
             >
               Iniciar tour
               <ArrowRight className="h-3.5 w-3.5" />
@@ -251,84 +143,138 @@ export default function AdminDashboardPage() {
         <DashboardSkeleton />
       ) : (
         <>
-          {/* KPIs principales */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {cards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <Link
-                  key={card.label}
-                  href={card.href}
-                  className={`group flex flex-col justify-between rounded-xl border p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-2 focus-visible:outline-none focus-visible:ring-2 ${card.surfaceClass}`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                        {card.label}
-                      </p>
-                      <span
-                        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-105 ${card.iconWrapClass}`}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </span>
-                    </div>
-                    <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
-                      {card.value}
-                    </p>
-                  </div>
-                  <span
-                    className={`mt-4 inline-flex items-center gap-1 text-xs font-semibold ${card.actionClass}`}
-                  >
-                    {card.action}
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                </Link>
-              );
-            })}
+          {/* Fila 1: 4 KPIs Ejecutivos Únicos (sin duplicar Salud ni Alertas) */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/80 via-white to-white p-5 shadow-sm dark:border-emerald-900/60 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  Utilidad neta estimada
+                </p>
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
+                  <TrendingUp className="h-4 w-4" />
+                </span>
+              </div>
+              <p
+                className={`mt-2 text-2xl font-bold tabular-nums ${
+                  netProfit < 0
+                    ? 'text-red-600 dark:text-red-400'
+                    : 'text-slate-900 dark:text-slate-100'
+                }`}
+              >
+                {formatCRC(netProfit)}
+              </p>
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                Margen {marginPct}% tras comisiones y gastos
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-blue-200/80 bg-gradient-to-br from-blue-50/80 via-white to-white p-5 shadow-sm dark:border-blue-900/60 dark:from-blue-950/40 dark:via-slate-900 dark:to-slate-900">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  Ticket promedio (AOV)
+                </p>
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300">
+                  <Receipt className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                {formatCRC(kpis?.averageOrderValue ?? 0)}
+              </p>
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                {kpis?.confirmedOrdersCount ?? 0}{' '}
+                {(kpis?.confirmedOrdersCount ?? 0) === 1
+                  ? 'pedido confirmado'
+                  : 'pedidos confirmados'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-cyan-200/80 bg-gradient-to-br from-cyan-50/80 via-white to-white p-5 shadow-sm dark:border-cyan-900/60 dark:from-cyan-950/40 dark:via-slate-900 dark:to-slate-900">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  Liquidez neta vendedores
+                </p>
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-100 text-cyan-700 dark:bg-cyan-900/60 dark:text-cyan-300">
+                  <Wallet className="h-4 w-4" />
+                </span>
+              </div>
+              <p
+                className={`mt-2 text-2xl font-bold tabular-nums ${
+                  netLiquidity < 0
+                    ? 'text-red-600 dark:text-red-400'
+                    : netLiquidity > 0
+                      ? 'text-blue-700 dark:text-blue-400'
+                      : 'text-slate-900 dark:text-slate-100'
+                }`}
+              >
+                {formatSignedCRC(netLiquidity)}
+              </p>
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                Por recoger menos comisiones por pagar
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/80 via-white to-white p-5 shadow-sm dark:border-indigo-900/60 dark:from-indigo-950/40 dark:via-slate-900 dark:to-slate-900">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  Actividad de hoy
+                </p>
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">
+                  <Clock className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                {todayConfirmed} {todayConfirmed === 1 ? 'confirmado' : 'confirmados'}
+              </p>
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                {todayPendingTotal > 0
+                  ? `${todayPendingTotal} ${todayPendingTotal === 1 ? 'pendiente/revisión' : 'pendientes/revisión'} (${formatCRC(kpis?.todaySummary.pendingReviewAmount ?? 0)})`
+                  : 'Sin pedidos pendientes hoy'}
+              </p>
+            </div>
           </div>
 
-          {/* Pulso Operativo y Alertas */}
+          {/* Fila 2: Bandeja de Acción Inmediata (único lugar de alertas operativas) */}
           {hasAlerts && alerts ? (
             <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {alerts.overduePrizesCount > 0 ? (
-                <Link
-                  href="/admin/sorteos"
-                  className="flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50/90 p-3.5 hover:bg-amber-100/80 transition dark:border-amber-700/70 dark:bg-amber-950/40"
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-slate-950">
-                    <AlertTriangle className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                      {alerts.overduePrizesCount}{' '}
-                      {alerts.overduePrizesCount === 1
-                        ? 'sorteo listo para evaluar'
-                        : 'sorteos listos para evaluar'}
-                    </p>
-                    <p className="text-[11px] text-amber-700 dark:text-amber-300">
-                      Ir al Centro de Sorteos
-                    </p>
-                  </div>
-                </Link>
-              ) : null}
-
               {alerts.pendingSinpeCount > 0 ? (
                 <Link
                   href="/admin/pedidos?status=UNDER_REVIEW"
-                  className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 hover:bg-blue-100/70 transition dark:border-blue-800/60 dark:bg-blue-950/30"
+                  className="flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50/90 p-3.5 hover:bg-amber-100/80 active:scale-[0.99] transition dark:border-amber-700/70 dark:bg-amber-950/40"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-slate-950">
                     <Receipt className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-blue-950 dark:text-blue-200">
+                    <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
                       {alerts.pendingSinpeCount}{' '}
                       {alerts.pendingSinpeCount === 1
                         ? 'comprobante SINPE por revisar'
                         : 'comprobantes SINPE por revisar'}
                     </p>
-                    <p className="text-[11px] text-blue-700 dark:text-blue-300">
-                      Validar pagos pendientes
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                      Revisar y aprobar fichas
+                    </p>
+                  </div>
+                </Link>
+              ) : null}
+
+              {alerts.overduePrizesCount > 0 ? (
+                <Link
+                  href="/admin/sorteos"
+                  className="flex items-center gap-3 rounded-xl border border-red-300 bg-red-50/90 p-3.5 hover:bg-red-100/80 active:scale-[0.99] transition dark:border-red-800/70 dark:bg-red-950/40"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-600 text-white">
+                    <AlertTriangle className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-red-900 dark:text-red-200">
+                      {alerts.overduePrizesCount}{' '}
+                      {alerts.overduePrizesCount === 1
+                        ? 'sorteo listo para evaluar'
+                        : 'sorteos listos para evaluar'}
+                    </p>
+                    <p className="text-[11px] text-red-700 dark:text-red-300">
+                      Ir al Centro de Sorteos
                     </p>
                   </div>
                 </Link>
@@ -337,7 +283,7 @@ export default function AdminDashboardPage() {
               {alerts.pendingDeliveriesCount > 0 ? (
                 <Link
                   href="/admin/sorteos"
-                  className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 hover:bg-emerald-100/70 transition dark:border-emerald-800/60 dark:bg-emerald-950/30"
+                  className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 hover:bg-emerald-100/70 active:scale-[0.99] transition dark:border-emerald-800/60 dark:bg-emerald-950/30"
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
                     <PackageCheck className="h-4 w-4" />
@@ -359,7 +305,7 @@ export default function AdminDashboardPage() {
               {alerts.nextDraw ? (
                 <Link
                   href={`/admin/sorteos?campaignId=${encodeURIComponent(alerts.nextDraw.campaignId)}`}
-                  className="flex items-center gap-3 rounded-xl border border-purple-200 bg-purple-50/80 p-3.5 hover:bg-purple-100/70 transition dark:border-purple-800/60 dark:bg-purple-950/30"
+                  className="flex items-center gap-3 rounded-xl border border-purple-200 bg-purple-50/80 p-3.5 hover:bg-purple-100/70 active:scale-[0.99] transition dark:border-purple-800/60 dark:bg-purple-950/30"
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-purple-600 text-white">
                     {alerts.nextDraw.prizeType === 'FLASH' ? (
@@ -389,7 +335,7 @@ export default function AdminDashboardPage() {
             </section>
           ) : null}
 
-          {/* Cajas/Vendedores + Ventas de hoy por canal */}
+          {/* Fila 3: Cajas/Vendedores + Dona de Ingresos Hoy */}
           <div className="grid gap-5 lg:grid-cols-2">
             {/* Estado de Cajas y Vendedores */}
             <section className="rounded-2xl border bg-white p-5 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
@@ -406,7 +352,8 @@ export default function AdminDashboardPage() {
                       {cash?.activeSellersCount ?? 0}{' '}
                       {(cash?.activeSellersCount ?? 0) === 1
                         ? 'vendedor activo'
-                        : 'vendedores activos'}
+                        : 'vendedores activos'}{' '}
+                      · Al día: {cash?.settledSellersCount ?? 0}
                     </p>
                   </div>
                 </div>
@@ -423,9 +370,9 @@ export default function AdminDashboardPage() {
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
                   <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    Por recoger
+                    Por recoger (efec.)
                   </p>
-                  <p className="mt-1 text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-400">
+                  <p className="mt-1 text-sm sm:text-base font-bold text-blue-700 dark:text-blue-400 tabular-nums">
                     {formatCRC(cash?.totalPendingCollection ?? 0)}
                   </p>
                   <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -435,25 +382,25 @@ export default function AdminDashboardPage() {
                 </div>
                 <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
                   <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    Cobrado / Pagado
-                  </p>
-                  <p className="mt-1 text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                    {formatCRC(cash?.totalCollected ?? 0)}
-                  </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Pagado: {formatCRC(cash?.totalPaidOut ?? 0)} · Al día: {cash?.settledSellersCount ?? 0}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     Por pagar (com.)
                   </p>
-                  <p className="mt-1 text-sm sm:text-base font-bold text-amber-700 dark:text-amber-400">
+                  <p className="mt-1 text-sm sm:text-base font-bold text-red-600 dark:text-red-400 tabular-nums">
                     {formatCRC(cash?.totalOwedToSellers ?? 0)}
                   </p>
                   <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
                     {cash?.owedToSellersCount ?? 0}{' '}
                     {(cash?.owedToSellersCount ?? 0) === 1 ? 'vendedor' : 'vendedores'}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    Liquidaciones
+                  </p>
+                  <p className="mt-1 text-xs font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                    Cobrado: {formatCRC(cash?.totalCollected ?? 0)}
+                  </p>
+                  <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5 tabular-nums">
+                    Pagado: {formatCRC(cash?.totalPaidOut ?? 0)}
                   </p>
                 </div>
               </div>
@@ -507,7 +454,7 @@ export default function AdminDashboardPage() {
               )}
             </section>
 
-            {/* Ventas de Hoy por Canal */}
+            {/* Ventas Confirmadas Hoy por Canal y Medio */}
             <section className="rounded-2xl border bg-white p-5 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -516,10 +463,10 @@ export default function AdminDashboardPage() {
                   </span>
                   <div>
                     <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                      Ingresos Hoy por Canal y Medio
+                      Ingresos Confirmados Hoy por Canal y Medio
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Desglose de efectivo vs SINPE por canal de venta
+                      Desglose de efectivo vs SINPE ya aprobados hoy
                     </p>
                   </div>
                 </div>
@@ -606,7 +553,7 @@ export default function AdminDashboardPage() {
                         </svg>
                         <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
                           <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                            Total hoy
+                            Confirmado hoy
                           </span>
                           <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                             {formatCRC(total)}
@@ -625,7 +572,9 @@ export default function AdminDashboardPage() {
                               className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
                             >
                               <div className="flex items-center gap-2 min-w-0">
-                                <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${channel.dotClass}`} />
+                                <span
+                                  className={`h-2.5 w-2.5 rounded-full shrink-0 ${channel.dotClass}`}
+                                />
                                 <Icon className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                                 <div className="min-w-0">
                                   <p className="font-semibold text-slate-800 dark:text-slate-100 truncate">
@@ -650,7 +599,7 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
 
-                    {/* Resumen rápido por medio de pago */}
+                    {/* Resumen rápido por medio de pago + contexto de pendientes hoy */}
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-blue-50/70 px-2.5 py-1 font-semibold text-blue-800 dark:border-blue-800/60 dark:bg-blue-950/30 dark:text-blue-200 tabular-nums">
                         Total SINPE hoy: {formatCRC(salesToday?.totalSinpeToday ?? 0)}
@@ -658,6 +607,12 @@ export default function AdminDashboardPage() {
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-1 font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200 tabular-nums">
                         Total Efectivo hoy: {formatCRC(salesToday?.totalCashToday ?? 0)}
                       </span>
+                      {todayPendingTotal > 0 ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50/80 px-2.5 py-1 font-semibold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200 tabular-nums">
+                          Pendientes/revisión hoy: {todayPendingTotal} (
+                          {formatCRC(kpis?.todaySummary.pendingReviewAmount ?? 0)})
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 );
@@ -665,7 +620,7 @@ export default function AdminDashboardPage() {
             </section>
           </div>
 
-          {/* Salud de Campañas Activas */}
+          {/* Fila 4: Salud de Campañas Activas */}
           <section className="rounded-2xl border bg-white p-5 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -674,7 +629,7 @@ export default function AdminDashboardPage() {
                 </span>
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Salud de Campañas Activas
+                    Salud de Campañas Activas ({campaignsOverview.length})
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Avance de fichas vendidas, recaudación, gastos y sorteos pendientes.
@@ -744,20 +699,20 @@ export default function AdminDashboardPage() {
                       <div className="grid grid-cols-3 gap-2 text-[11px]">
                         <div>
                           <span className="text-slate-500 dark:text-slate-400 block">Recaudado</span>
-                          <span className="font-bold text-slate-900 dark:text-slate-100">
+                          <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                             {formatCRC(c.confirmedRevenue)}
                           </span>
                         </div>
                         <div>
                           <span className="text-slate-500 dark:text-slate-400 block">Gastos + Com.</span>
-                          <span className="font-bold text-slate-700 dark:text-slate-300">
+                          <span className="font-bold text-slate-700 dark:text-slate-300 tabular-nums">
                             {formatCRC(c.totalExpenses + c.sellerCommissions)}
                           </span>
                         </div>
                         <div>
                           <span className="text-slate-500 dark:text-slate-400 block">Utilidad est.</span>
                           <span
-                            className={`font-bold ${
+                            className={`font-bold tabular-nums ${
                               netEst >= 0
                                 ? 'text-emerald-700 dark:text-emerald-400'
                                 : 'text-red-600 dark:text-red-400'
@@ -792,39 +747,6 @@ export default function AdminDashboardPage() {
                 })}
               </div>
             )}
-          </section>
-
-          {/* Acciones rápidas */}
-          <section className="space-y-3">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Acciones rápidas
-            </h2>
-            <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-              {quickActions.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    className={`group flex items-start gap-3 rounded-xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-2 focus-visible:outline-none focus-visible:ring-2 ${item.surfaceClass}`}
-                  >
-                    <div
-                      className={`rounded-lg p-2 shrink-0 transition-transform duration-200 group-hover:scale-105 ${item.iconWrapClass}`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                        {item.label}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {item.description}
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
           </section>
         </>
       )}

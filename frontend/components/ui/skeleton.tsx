@@ -49,9 +49,9 @@ export function AdminShellSkeleton() {
 export function DashboardSkeleton() {
   return (
     <div className="space-y-6">
-      {/* 5 KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
+      {/* 4 KPIs ejecutivos */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={i}
             className="rounded-xl border bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4"

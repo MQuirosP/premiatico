@@ -6,6 +6,19 @@ export interface DashboardStats {
   confirmedSalesTotal: number;
   pendingPayments: number;
   confirmedFichas: number;
+  executiveKpis?: {
+    confirmedOrdersCount: number;
+    averageOrderValue: number;
+    estimatedNetProfit: number;
+    netMarginBps: number;
+    netSellerLiquidity: number;
+    todaySummary: {
+      confirmedCount: number;
+      underReviewCount: number;
+      pendingPaymentCount: number;
+      pendingReviewAmount: number;
+    };
+  };
   cashAndSellers?: {
     activeSellersCount: number;
     totalCashFundAssigned: number;
