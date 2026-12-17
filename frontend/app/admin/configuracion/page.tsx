@@ -3,8 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
+  Building2,
   CheckCircle2,
   Copy,
+  ExternalLink,
   Facebook,
   Globe,
   Instagram,
@@ -22,6 +24,7 @@ import {
   Sun,
   Tag,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
@@ -40,11 +43,20 @@ import {
 } from '@/services/auth';
 import {
   getAdminPaymentSettingsRequest,
+  getAdminSiteSettingsRequest,
   updateAdminPaymentSettingsRequest,
+  updateAdminSiteSettingsRequest,
   type PublicAccentTheme,
 } from '@/services/settings';
 
-type SettingsTabId = 'apariencia' | 'web' | 'pagos' | 'redes' | 'catalogo' | 'seguridad';
+type SettingsTabId =
+  | 'apariencia'
+  | 'web'
+  | 'legal'
+  | 'pagos'
+  | 'redes'
+  | 'catalogo'
+  | 'seguridad';
 
 const SETTINGS_TABS: Array<{
   id: SettingsTabId;
@@ -53,6 +65,7 @@ const SETTINGS_TABS: Array<{
 }> = [
   { id: 'apariencia', label: 'Apariencia', icon: Palette },
   { id: 'web', label: 'Web Pública', icon: Globe },
+  { id: 'legal', label: 'Empresa y Legal', icon: Building2 },
   { id: 'pagos', label: 'Pagos SINPE', icon: Smartphone },
   { id: 'redes', label: 'Redes y Soporte', icon: Share2 },
   { id: 'catalogo', label: 'Catálogo', icon: Tag },
@@ -116,6 +129,12 @@ function ConfiguracionContent() {
   const [publicAccentTheme, setPublicAccentTheme] = useState<PublicAccentTheme>('cobalt');
   const [publicShowHeroPass, setPublicShowHeroPass] = useState(true);
   const [publicShowHowItWorks, setPublicShowHowItWorks] = useState(true);
+  const [companyBrandName, setCompanyBrandName] = useState('Premiático');
+  const [companyLegalName, setCompanyLegalName] = useState('');
+  const [companyLegalId, setCompanyLegalId] = useState('');
+  const [companyAddress, setCompanyAddress] = useState('');
+  const [companyEmail, setCompanyEmail] = useState('');
+  const [companyWebsite, setCompanyWebsite] = useState('');
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<'web' | 'seller'>('web');
@@ -140,6 +159,12 @@ function ConfiguracionContent() {
     enabled: Boolean(meData) && !isSeller,
   });
 
+  const { data: siteData, isLoading: isSiteLoading } = useQuery({
+    queryKey: ['admin-site-settings'],
+    queryFn: getAdminSiteSettingsRequest,
+    enabled: Boolean(meData) && !isSeller,
+  });
+
   useEffect(() => {
     if (!data) return;
     setSinpePhone(data.sinpePhone);
@@ -147,16 +172,26 @@ function ConfiguracionContent() {
     setSinpeBankName(data.sinpeBankName ?? '');
     setSinpeInstructions(data.sinpeInstructions);
     setSinpeDetailNotice(data.sinpeDetailNotice ?? '');
-    setFacebookUrl(data.facebookUrl ?? '');
-    setInstagramUrl(data.instagramUrl ?? '');
-    setPublicHeroTitle(data.publicHeroTitle ?? '');
-    setPublicHeroSubtitle(data.publicHeroSubtitle ?? '');
-    setPublicAccentTheme(data.publicAccentTheme ?? 'cobalt');
-    setPublicShowHeroPass(data.publicShowHeroPass ?? true);
-    setPublicShowHowItWorks(data.publicShowHowItWorks ?? true);
   }, [data]);
 
-  const saveMutation = useMutation({
+  useEffect(() => {
+    if (!siteData) return;
+    setFacebookUrl(siteData.facebookUrl ?? '');
+    setInstagramUrl(siteData.instagramUrl ?? '');
+    setPublicHeroTitle(siteData.publicHeroTitle ?? '');
+    setPublicHeroSubtitle(siteData.publicHeroSubtitle ?? '');
+    setPublicAccentTheme(siteData.publicAccentTheme ?? 'cobalt');
+    setPublicShowHeroPass(siteData.publicShowHeroPass ?? true);
+    setPublicShowHowItWorks(siteData.publicShowHowItWorks ?? true);
+    setCompanyBrandName(siteData.companyBrandName ?? 'Premiático');
+    setCompanyLegalName(siteData.companyLegalName ?? '');
+    setCompanyLegalId(siteData.companyLegalId ?? '');
+    setCompanyAddress(siteData.companyAddress ?? '');
+    setCompanyEmail(siteData.companyEmail ?? '');
+    setCompanyWebsite(siteData.companyWebsite ?? '');
+  }, [siteData]);
+
+  const savePaymentMutation = useMutation({
     mutationFn: async (vars: {
       successText: string;
       payload: Parameters<typeof updateAdminPaymentSettingsRequest>[0];
@@ -172,7 +207,27 @@ function ConfiguracionContent() {
     },
     onError: (err) => {
       setSavedMsg(null);
-      setErrorMsg(err instanceof ApiError ? err.message : 'No se pudo guardar la configuración');
+      setErrorMsg(err instanceof ApiError ? err.message : 'No se pudo guardar la configuración SINPE');
+    },
+  });
+
+  const saveSiteMutation = useMutation({
+    mutationFn: async (vars: {
+      successText: string;
+      payload: Parameters<typeof updateAdminSiteSettingsRequest>[0];
+    }) => {
+      const updated = await updateAdminSiteSettingsRequest(vars.payload);
+      return { updated, successText: vars.successText };
+    },
+    onSuccess: ({ updated, successText }) => {
+      setSavedMsg(successText);
+      setErrorMsg(null);
+      queryClient.setQueryData(['admin-site-settings'], updated);
+      void queryClient.invalidateQueries({ queryKey: ['public-support-info'] });
+    },
+    onError: (err) => {
+      setSavedMsg(null);
+      setErrorMsg(err instanceof ApiError ? err.message : 'No se pudo guardar la configuración del sitio');
     },
   });
 
@@ -182,13 +237,18 @@ function ConfiguracionContent() {
     router.replace(`/admin/configuracion?tab=${tab}`, { scroll: false });
   }
 
-  function buildFullSettingsPayload() {
+  function buildPaymentPayload() {
     return {
       sinpePhone,
       sinpeHolderName,
       sinpeBankName: sinpeBankName.trim() || null,
       sinpeInstructions,
       sinpeDetailNotice: sinpeDetailNotice.trim() || null,
+    };
+  }
+
+  function buildSitePayload() {
+    return {
       facebookUrl: facebookUrl.trim() || null,
       instagramUrl: instagramUrl.trim() || null,
       publicHeroTitle: publicHeroTitle.trim() || null,
@@ -196,10 +256,16 @@ function ConfiguracionContent() {
       publicAccentTheme,
       publicShowHeroPass,
       publicShowHowItWorks,
+      companyBrandName: companyBrandName.trim() || null,
+      companyLegalName: companyLegalName.trim() || null,
+      companyLegalId: companyLegalId.trim() || null,
+      companyAddress: companyAddress.trim() || null,
+      companyEmail: companyEmail.trim() || null,
+      companyWebsite: companyWebsite.trim() || null,
     };
   }
 
-  if (isLoading) {
+  if (isLoading || isSiteLoading) {
     return <FormSkeleton />;
   }
 
@@ -330,9 +396,9 @@ function ConfiguracionContent() {
                 e.preventDefault();
                 if (!isSuperAdmin) return;
                 setSavedMsg(null);
-                saveMutation.mutate({
+                savePaymentMutation.mutate({
                   successText: 'Configuración de SINPE Móvil guardada correctamente.',
-                  payload: buildFullSettingsPayload(),
+                  payload: buildPaymentPayload(),
                 });
               }}
               className="rounded-2xl border bg-white p-6 shadow-sm space-y-4"
@@ -428,11 +494,11 @@ function ConfiguracionContent() {
                 {isSuperAdmin ? (
                   <button
                     type="submit"
-                    disabled={saveMutation.isPending}
+                    disabled={savePaymentMutation.isPending}
                     className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 transition"
                   >
                     <Save className="h-4 w-4" />
-                    {saveMutation.isPending ? 'Guardando...' : 'Guardar pagos SINPE'}
+                    {savePaymentMutation.isPending ? 'Guardando...' : 'Guardar pagos SINPE'}
                   </button>
                 ) : null}
               </div>
@@ -599,9 +665,9 @@ function ConfiguracionContent() {
                 e.preventDefault();
                 if (!isSuperAdmin) return;
                 setSavedMsg(null);
-                saveMutation.mutate({
+                saveSiteMutation.mutate({
                   successText: 'Redes sociales y canales públicos guardados correctamente.',
-                  payload: buildFullSettingsPayload(),
+                  payload: buildSitePayload(),
                 });
               }}
               className="rounded-2xl border bg-white p-6 shadow-sm space-y-4"
@@ -665,18 +731,18 @@ function ConfiguracionContent() {
 
               <div className="flex items-center justify-between pt-2">
                 <span className="text-xs text-slate-400">
-                  {data?.updatedAt
-                    ? `Última actualización: ${new Date(data.updatedAt).toLocaleString('es-CR')}`
+                  {siteData?.updatedAt
+                    ? `Última actualización: ${new Date(siteData.updatedAt).toLocaleString('es-CR')}`
                     : 'Usando valores por defecto'}
                 </span>
                 {isSuperAdmin ? (
                   <button
                     type="submit"
-                    disabled={saveMutation.isPending}
+                    disabled={saveSiteMutation.isPending}
                     className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 transition"
                   >
                     <Save className="h-4 w-4" />
-                    {saveMutation.isPending ? 'Guardando...' : 'Guardar redes'}
+                    {saveSiteMutation.isPending ? 'Guardando...' : 'Guardar redes'}
                   </button>
                 ) : null}
               </div>
@@ -733,6 +799,179 @@ function ConfiguracionContent() {
         </div>
       ) : null}
 
+      {/* TAB: Empresa y Legal */}
+      {!isSeller && effectiveActiveTab === 'legal' ? (
+        <div className="space-y-4">
+          {readOnlyNotice}
+          <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr] items-start">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!isSuperAdmin) return;
+                setSavedMsg(null);
+                saveSiteMutation.mutate({
+                  successText: 'Información legal y de empresa guardada correctamente.',
+                  payload: buildSitePayload(),
+                });
+              }}
+              className="rounded-2xl border bg-white p-6 shadow-sm space-y-4"
+            >
+              <div className="flex items-center gap-2.5 border-b pb-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                  <Building2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">Datos de Empresa y Legal</h2>
+                  <p className="text-xs text-slate-500">
+                    Estos datos completan automáticamente las páginas de Condiciones de compra, Reglas de promociones y Privacidad.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Nombre comercial
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={100}
+                    disabled={!isSuperAdmin}
+                    value={companyBrandName}
+                    onChange={(e) => setCompanyBrandName(e.target.value)}
+                    placeholder="Premiático"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Cédula jurídica / identificación
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={60}
+                    disabled={!isSuperAdmin}
+                    value={companyLegalId}
+                    onChange={(e) => setCompanyLegalId(e.target.value)}
+                    placeholder="Ej. 3-101-123456"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Razón social (operadora)
+                </label>
+                <input
+                  type="text"
+                  maxLength={160}
+                  disabled={!isSuperAdmin}
+                  value={companyLegalName}
+                  onChange={(e) => setCompanyLegalName(e.target.value)}
+                  placeholder="Ej. Premiático Costa Rica S.A."
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Domicilio físico en Costa Rica
+                </label>
+                <input
+                  type="text"
+                  maxLength={260}
+                  disabled={!isSuperAdmin}
+                  value={companyAddress}
+                  onChange={(e) => setCompanyAddress(e.target.value)}
+                  placeholder="Ej. San José, Costa Rica"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Correo corporativo / atención
+                  </label>
+                  <input
+                    type="email"
+                    maxLength={160}
+                    disabled={!isSuperAdmin}
+                    value={companyEmail}
+                    onChange={(e) => setCompanyEmail(e.target.value)}
+                    placeholder="soporte@premiatico.com"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Sitio web oficial
+                  </label>
+                  <input
+                    type="url"
+                    maxLength={300}
+                    disabled={!isSuperAdmin}
+                    value={companyWebsite}
+                    onChange={(e) => setCompanyWebsite(e.target.value)}
+                    placeholder="https://premiatico.mquirosp78.workers.dev"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                  />
+                </div>
+              </div>
+
+              {isSuperAdmin ? (
+                <div className="flex justify-end pt-2 border-t">
+                  <button
+                    type="submit"
+                    disabled={saveSiteMutation.isPending}
+                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    <Save className="h-4 w-4" />
+                    {saveSiteMutation.isPending ? 'Guardando...' : 'Guardar Empresa y Legal'}
+                  </button>
+                </div>
+              ) : null}
+            </form>
+
+            <section className="rounded-2xl border bg-white p-5 shadow-sm space-y-3">
+              <div className="border-b pb-2.5">
+                <h3 className="text-sm font-bold text-slate-900">Documentos legales públicos</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Abrí cada página para verificar cómo se muestran los datos configurados.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Link
+                  href="/condiciones-de-compra"
+                  target="_blank"
+                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-800 hover:border-blue-300 hover:bg-blue-50/50 transition"
+                >
+                  <span>Condiciones de compra</span>
+                  <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+                </Link>
+                <Link
+                  href="/reglas-de-promociones"
+                  target="_blank"
+                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-800 hover:border-blue-300 hover:bg-blue-50/50 transition"
+                >
+                  <span>Reglas generales de promociones</span>
+                  <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+                </Link>
+                <Link
+                  href="/privacidad"
+                  target="_blank"
+                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-800 hover:border-blue-300 hover:bg-blue-50/50 transition"
+                >
+                  <span>Política de privacidad</span>
+                  <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+                </Link>
+              </div>
+            </section>
+          </div>
+        </div>
+      ) : null}
+
       {/* TAB 4: Catálogo */}
       {!isSeller && effectiveActiveTab === 'catalogo' ? <CategoryCatalogPanel /> : null}
 
@@ -746,9 +985,9 @@ function ConfiguracionContent() {
                 e.preventDefault();
                 if (!isSuperAdmin) return;
                 setSavedMsg(null);
-                saveMutation.mutate({
+                saveSiteMutation.mutate({
                   successText: 'Configuración de la Web Pública guardada correctamente.',
-                  payload: buildFullSettingsPayload(),
+                  payload: buildSitePayload(),
                 });
               }}
               className="rounded-2xl border bg-white p-6 shadow-sm space-y-5"
@@ -879,11 +1118,11 @@ function ConfiguracionContent() {
                 <div className="flex justify-end pt-2 border-t">
                   <button
                     type="submit"
-                    disabled={saveMutation.isPending}
+                    disabled={saveSiteMutation.isPending}
                     className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                   >
                     <Save className="h-4 w-4" />
-                    {saveMutation.isPending ? 'Guardando...' : 'Guardar Web Pública'}
+                    {saveSiteMutation.isPending ? 'Guardando...' : 'Guardar Web Pública'}
                   </button>
                 </div>
               ) : null}

@@ -119,9 +119,16 @@ function CampaignDetailContent() {
                 </div>
               </div>
 
-              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
-                {campaign.title}
-              </h1>
+              <div className="space-y-1.5">
+                <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+                  {campaign.title}
+                </h1>
+                {campaign.subtitle ? (
+                  <p className="text-base sm:text-lg font-medium text-slate-500">
+                    {campaign.subtitle}
+                  </p>
+                ) : null}
+              </div>
 
               <div className="rounded-2xl bg-slate-50/80 border border-slate-100 p-4 text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
                 {campaign.description}
@@ -351,9 +358,20 @@ function CampaignDetailContent() {
           ) : null}
         </section>
 
-        <section className="rounded-2xl border bg-white p-6 space-y-2 mb-16 md:mb-0">
+        <section className="rounded-2xl border bg-white p-6 space-y-3 mb-16 md:mb-0">
           <h2 className="text-base font-bold text-slate-900">Condiciones y reglamento</h2>
           <p className="text-xs text-slate-600 whitespace-pre-line">{campaign.terms}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-slate-100 text-xs font-medium text-blue-600">
+            <Link href="/condiciones-de-compra" className="hover:underline">
+              Condiciones de compra
+            </Link>
+            <Link href="/reglas-de-promociones" className="hover:underline">
+              Reglas generales de promociones
+            </Link>
+            <Link href="/privacidad" className="hover:underline">
+              Política de privacidad
+            </Link>
+          </div>
         </section>
       </main>
 

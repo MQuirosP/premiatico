@@ -64,6 +64,7 @@ export interface PublicWinnerItem {
   prizeName: string;
   prizeDescription: string | null;
   estimatedValue: number | null;
+  drawAt?: string | null;
   drawReference: string | null;
   winningNumber: string;
   evaluatedAt: string;
@@ -198,6 +199,7 @@ export async function createAdminCampaign(payload: {
   allowManualSelection?: boolean;
   themeColor?: string;
   drawMode?: CampaignDrawMode;
+  subtitle?: string | null;
   countdownTitle?: string | null;
 }): Promise<AdminCampaign> {
   const res = await apiRequest<{ campaign: AdminCampaign }>('/admin/campaigns', {
@@ -227,6 +229,7 @@ export async function updateAdminCampaign(
     allowManualSelection?: boolean;
     maxNumberChanges?: number;
     themeColor?: string;
+    subtitle?: string | null;
     countdownTitle?: string | null;
     drawMode?: CampaignDrawMode;
   },

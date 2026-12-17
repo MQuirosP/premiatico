@@ -108,6 +108,7 @@ export function CampaignWizard({
   // Campos del wizard
   const [slug, setSlug] = useState('');
   const [title, setTitle] = useState('');
+  const [subtitle, setSubtitle] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [category, setCategory] = useState('Vehículos');
   const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
@@ -132,6 +133,7 @@ export function CampaignWizard({
     if (!activeCampaign) return;
     setSlug(activeCampaign.slug);
     setTitle(activeCampaign.title);
+    setSubtitle(activeCampaign.subtitle ?? '');
     setCategoryId(activeCampaign.categoryId ?? '');
     setCategory(activeCampaign.category);
     setDescription(activeCampaign.description);
@@ -221,6 +223,7 @@ export function CampaignWizard({
         enableInverseNumbers,
         allowManualSelection,
         themeColor,
+        subtitle: subtitle.trim() || null,
         countdownTitle: countdownTitle.trim() || null,
         drawMode,
         requiresLegalApproval: true,
@@ -245,6 +248,7 @@ export function CampaignWizard({
       if (!activeCampaign) throw new Error('Sin campaña activa');
       return updateAdminCampaign(activeCampaign.id, {
         title: title.trim(),
+        subtitle: subtitle.trim() || null,
         category: category.trim(),
         categoryId: categoryId || null,
         description: description.trim(),
@@ -444,6 +448,20 @@ export function CampaignWizard({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Ej. Casa en la Playa + 2 Palitos"
+                className="w-full rounded-lg border px-3 py-2 text-sm disabled:opacity-60"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Subtítulo (opcional)
+              </label>
+              <input
+                maxLength={180}
+                disabled={isReadOnly}
+                value={subtitle}
+                onChange={(e) => setSubtitle(e.target.value)}
+                placeholder="Ej. Toyota Prado 2025 + Hilux 2025"
                 className="w-full rounded-lg border px-3 py-2 text-sm disabled:opacity-60"
               />
             </div>

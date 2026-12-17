@@ -14,7 +14,14 @@ export interface PublicSupportInfo {
   publicAccentTheme: PublicAccentTheme;
   publicShowHeroPass: boolean;
   publicShowHowItWorks: boolean;
+  companyBrandName: string | null;
+  companyLegalName: string | null;
+  companyLegalId: string | null;
+  companyAddress: string | null;
+  companyEmail: string | null;
+  companyWebsite: string | null;
   supportWhatsapp: string;
+  siteUpdatedAt?: string | null;
 }
 
 export async function getPublicSupportInfo(): Promise<PublicSupportInfo> {

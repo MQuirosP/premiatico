@@ -1,11 +1,12 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Award, Calendar, Sparkles, Trophy, Zap } from 'lucide-react';
+import { Award, Calendar, Sparkles, Ticket, Trophy, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { WinnersListSkeleton } from '@/components/ui/skeleton';
+import { formatPublicPrizeName } from '@/lib/prize-helpers';
 import { formatCRC } from '@/lib/utils';
 import { listPublicWinners } from '@/services/campaigns';
 
@@ -43,7 +44,7 @@ export default function GanadoresPage() {
             Ganadores recientes
           </h1>
           <p className="text-sm text-slate-600 max-w-xl">
-            Resultados oficiales verificados de nuestras campañas principales y dinámicas flash.
+            Resultados oficiales verificados de nuestras campañas y sorteos flash.
           </p>
         </div>
 
@@ -95,14 +96,16 @@ export default function GanadoresPage() {
                       </span>
                       <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                         <Calendar className="h-3.5 w-3.5" />
-                        {new Date(winner.evaluatedAt).toLocaleString('es-CR', {
+                        {new Date(winner.drawAt ?? winner.evaluatedAt).toLocaleString('es-CR', {
                           dateStyle: 'medium',
                           timeStyle: 'short',
                         })}
                       </span>
                     </div>
 
-                    <h2 className="text-lg font-bold text-slate-900">{winner.prizeName}</h2>
+                    <h2 className="text-lg font-bold text-slate-900">
+                      {formatPublicPrizeName(winner.prizeName)}
+                    </h2>
                     <p className="text-sm text-slate-600">
                       {winner.sourceType !== 'CAMPAIGN' ? winner.campaignTitle : 'Sorteo principal'}
                       {winner.estimatedValue && winner.estimatedValue > 0
@@ -118,10 +121,23 @@ export default function GanadoresPage() {
                     <span className="text-xs font-medium text-slate-500">
                       Número ganador
                     </span>
-                    <div className="relative inline-flex items-center rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-2.5 font-mono text-2xl font-extrabold tracking-widest text-emerald-800 tabular-nums">
-                      <span className="absolute -left-1.5 h-3 w-3 rounded-full border border-emerald-200 bg-white" />
-                      {winner.winningNumber}
-                      <span className="absolute -right-1.5 h-3 w-3 rounded-full border border-emerald-200 bg-white" />
+                    <div
+                      className="inline-flex items-stretch overflow-hidden rounded-xl bg-emerald-100/90 text-emerald-900 shadow-sm dark:bg-emerald-900/45 dark:text-emerald-200"
+                      style={{
+                        WebkitMaskImage:
+                          'radial-gradient(circle 6px at 42px 0%, transparent 98%, black 100%), radial-gradient(circle 6px at 42px 100%, transparent 98%, black 100%)',
+                        WebkitMaskComposite: 'source-in',
+                        maskImage:
+                          'radial-gradient(circle 6px at 42px 0%, transparent 98%, black 100%), radial-gradient(circle 6px at 42px 100%, transparent 98%, black 100%)',
+                        maskComposite: 'intersect',
+                      }}
+                    >
+                      <div className="flex w-[42px] items-center justify-center border-r border-dashed border-emerald-400/70 bg-emerald-200/70 dark:border-emerald-600/60 dark:bg-emerald-950/60">
+                        <Ticket className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
+                      </div>
+                      <div className="px-4 py-2.5 font-mono text-2xl font-extrabold tracking-widest tabular-nums">
+                        {winner.winningNumber}
+                      </div>
                     </div>
                   </div>
                 </article>

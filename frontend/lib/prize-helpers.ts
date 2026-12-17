@@ -128,7 +128,13 @@ export type PublicPrizeDisplayItem =
       nextItem: CampaignPrize;
     };
 
-const DAILY_SERIES_SUFFIX_RE = /^(.+?)\s*\(\d{2}\/\d{2}\)$/;
+const DAILY_SERIES_SUFFIX_RE = /^(.+?)\s*\(\d{1,2}\/\d{1,2}\)$/;
+
+export function formatPublicPrizeName(name: string): string {
+  const trimmed = name.trim();
+  const match = DAILY_SERIES_SUFFIX_RE.exec(trimmed);
+  return match ? match[1]!.trim() : trimmed;
+}
 
 export function groupPublicPrizes(prizes: CampaignPrize[]): PublicPrizeDisplayItem[] {
   const seriesBuckets = new Map<string, { baseName: string; items: CampaignPrize[] }>();

@@ -1,5 +1,11 @@
 import type { CampaignProgress } from '@/types/campaign';
 
+function getQualitativeAvailabilityLabel(soldPercentage: number): string {
+  if (soldPercentage >= 80) return '¡Últimas fichas!';
+  if (soldPercentage >= 50) return '¡Avanzando rápido!';
+  return 'Participación abierta';
+}
+
 export function CampaignProgressBar({
   progress,
   showAvailable = false,
@@ -14,8 +20,16 @@ export function CampaignProgressBar({
       <div className="flex items-center justify-between text-xs font-semibold">
         <span className="text-blue-700">{Math.round(clamped)} % vendido</span>
         {showAvailable ? (
-          <span className="text-slate-500">
-            {progress.availableFichas.toLocaleString('es-CR')} disponibles
+          <span
+            className={
+              clamped >= 80
+                ? 'text-amber-600 font-bold'
+                : clamped >= 50
+                  ? 'text-emerald-600'
+                  : 'text-slate-500'
+            }
+          >
+            {getQualitativeAvailabilityLabel(clamped)}
           </span>
         ) : null}
       </div>

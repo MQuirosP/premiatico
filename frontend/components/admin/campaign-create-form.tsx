@@ -34,6 +34,7 @@ export interface CampaignCreatePayload {
   enableInverseNumbers: boolean;
   allowManualSelection: boolean;
   themeColor: CampaignThemeColor;
+  subtitle?: string | null;
   countdownTitle?: string | null;
   drawMode: CampaignDrawMode;
   requiresLegalApproval: boolean;
@@ -57,6 +58,7 @@ export function CampaignCreateForm({
 }: CampaignCreateFormProps) {
   const [slug, setSlug] = useState('');
   const [title, setTitle] = useState('');
+  const [subtitle, setSubtitle] = useState('');
   const [category, setCategory] = useState('Vehículos');
   const [description, setDescription] = useState('');
   const [totalFichas, setTotalFichas] = useState(10000);
@@ -87,6 +89,7 @@ export function CampaignCreateForm({
         onSubmit({
           slug,
           title,
+          subtitle: subtitle.trim() || null,
           description,
           category,
           startAt: now.toISOString(),
@@ -126,6 +129,18 @@ export function CampaignCreateForm({
               onChange={(e) => setTitle(e.target.value)}
               className="w-full rounded-lg border px-3 py-2 text-sm"
               placeholder="Ej. Pick-up 4x4 2026"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              Subtítulo (opcional)
+            </label>
+            <input
+              maxLength={180}
+              value={subtitle}
+              onChange={(e) => setSubtitle(e.target.value)}
+              className="w-full rounded-lg border px-3 py-2 text-sm"
+              placeholder="Ej. Toyota Prado 2025 + Hilux 2025"
             />
           </div>
           <div>

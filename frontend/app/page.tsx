@@ -220,6 +220,11 @@ export default function HomePage() {
                           <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
                             {campaign.title}
                           </h3>
+                          {campaign.subtitle ? (
+                            <p className="mt-1 text-sm sm:text-base font-semibold text-slate-500">
+                              {campaign.subtitle}
+                            </p>
+                          ) : null}
                           <p className="mt-2 text-sm sm:text-base text-slate-600 whitespace-pre-line leading-relaxed max-w-prose">
                             {campaign.description}
                           </p>
@@ -308,6 +313,11 @@ export default function HomePage() {
 
                         <div>
                           <h3 className="text-xl font-bold text-slate-900">{campaign.title}</h3>
+                          {campaign.subtitle ? (
+                            <p className="mt-0.5 text-sm font-semibold text-slate-500">
+                              {campaign.subtitle}
+                            </p>
+                          ) : null}
                           <p className="mt-1 line-clamp-3 text-sm text-slate-600 whitespace-pre-line">
                             {campaign.description}
                           </p>

@@ -408,7 +408,10 @@ export async function searchAvailableBySuffix(params: {
   });
   const takenSet = new Set(takenRows.map((r) => r.number));
 
-  const available = candidateList.filter((n) => !takenSet.has(n)).sort().slice(0, limit);
+  const available = candidateList
+    .filter((n) => !takenSet.has(n))
+    .slice(0, limit)
+    .sort();
   return { digits, suffix: cleanSuffix, available };
 }
 

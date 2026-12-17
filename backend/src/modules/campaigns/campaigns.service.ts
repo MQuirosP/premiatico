@@ -242,27 +242,37 @@ export async function listRecentPublicWinners(limit = 5) {
           deliveryStatus: { not: WinnerDeliveryStatus.REVERTED },
         },
         orderBy: { evaluatedAt: 'desc' },
-        take: limit,
+        take: Math.max(limit * 4, 20),
         select: {
           id: true,
           sourceType: true,
           winningNumber: true,
           evaluatedAt: true,
           campaign: {
-            select: { title: true, slug: true, drawReference: true },
+            select: { title: true, slug: true, drawAt: true, drawReference: true },
           },
           prize: {
             select: {
               name: true,
               description: true,
               estimatedValue: true,
+              drawAt: true,
               drawReference: true,
             },
           },
         },
       });
 
-      return rows.map((row) => ({
+      const sorted = [...rows]
+        .sort((a, b) => {
+          const aDate = (a.prize?.drawAt ?? a.campaign.drawAt ?? a.evaluatedAt).getTime();
+          const bDate = (b.prize?.drawAt ?? b.campaign.drawAt ?? b.evaluatedAt).getTime();
+          if (bDate !== aDate) return bDate - aDate;
+          return b.evaluatedAt.getTime() - a.evaluatedAt.getTime();
+        })
+        .slice(0, limit);
+
+      return sorted.map((row) => ({
         id: row.id,
         sourceType:
           row.sourceType === WinnerSourceType.CAMPAIGN_MAIN
@@ -275,6 +285,7 @@ export async function listRecentPublicWinners(limit = 5) {
         prizeName: row.prize?.name ?? row.campaign.title,
         prizeDescription: row.prize?.description ?? null,
         estimatedValue: row.prize?.estimatedValue ?? null,
+        drawAt: row.prize?.drawAt ?? row.campaign.drawAt ?? null,
         drawReference: row.prize?.drawReference ?? row.campaign.drawReference ?? null,
         winningNumber: row.winningNumber,
         evaluatedAt: row.evaluatedAt,
@@ -609,6 +620,7 @@ export async function createCampaign(input: CreateCampaignInput, actorId: string
       enableInverseNumbers: input.enableInverseNumbers,
       allowManualSelection: input.allowManualSelection,
       themeColor: input.themeColor,
+      subtitle: input.subtitle?.trim() || null,
       countdownTitle: input.countdownTitle?.trim() || null,
       drawMode: input.drawMode,
       reservationMinutes: input.reservationMinutes,

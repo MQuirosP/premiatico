@@ -101,6 +101,7 @@ export interface PublicCampaign {
   enableInverseNumbers: boolean;
   allowManualSelection?: boolean;
   themeColor?: string;
+  subtitle?: string | null;
   countdownTitle?: string | null;
   drawMode?: CampaignDrawMode;
   reservationMinutes: number;

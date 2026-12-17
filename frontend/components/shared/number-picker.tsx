@@ -11,7 +11,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   checkCampaignNumbersRequest,
   searchCampaignNumbersBySuffixRequest,
@@ -45,6 +45,22 @@ export function NumberPicker({
   const [suffixSearched, setSuffixSearched] = useState<string | null>(null);
   const [isSearchingSuffix, setIsSearchingSuffix] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const prevSelectedCountRef = useRef(selectedNumbers.length);
+
+  useEffect(() => {
+    setSuffixResults(null);
+    setSuffixSearched(null);
+    setSearchInput('');
+    setLocalError(null);
+  }, [campaignId]);
+
+  useEffect(() => {
+    if (prevSelectedCountRef.current > 0 && selectedNumbers.length === 0) {
+      setSuffixResults(null);
+      setSuffixSearched(null);
+    }
+    prevSelectedCountRef.current = selectedNumbers.length;
+  }, [selectedNumbers.length]);
 
   useEffect(() => {
     setWheelDigits((prev) => {
@@ -138,6 +154,8 @@ export function NumberPicker({
   };
 
   const lastTwo = currentNumber.slice(-2);
+  const hasResultsForTyped = suffixResults !== null && suffixSearched === searchInput;
+  const hasResultsForWheel = suffixResults !== null && suffixSearched === lastTwo;
   const canAddCurrent =
     Boolean(liveStatus?.valid && liveStatus?.available) &&
     !selectedNumbers.includes(currentNumber) &&
@@ -190,7 +208,9 @@ export function NumberPicker({
               ) : (
                 <Search className="h-3.5 w-3.5" />
               )}
-              Buscar terminados en {searchInput}
+              {hasResultsForTyped
+                ? `Otros terminados en ${searchInput}`
+                : `Buscar terminados en ${searchInput}`}
             </button>
           ) : safeDigits > 2 ? (
             <button
@@ -204,7 +224,9 @@ export function NumberPicker({
               ) : (
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
               )}
-              Ver terminados en {lastTwo}
+              {hasResultsForWheel
+                ? `Otros terminados en ${lastTwo}`
+                : `Ver terminados en ${lastTwo}`}
             </button>
           ) : null}
         </div>

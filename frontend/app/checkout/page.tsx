@@ -535,6 +535,22 @@ function CheckoutContent() {
                         ? 'Creando pedido...'
                         : `Continuar al pago (${formatCRC(session.price)})`}
                     </button>
+
+                    <p className="text-[11px] text-center text-slate-500 leading-relaxed">
+                      Al continuar aceptás nuestras{' '}
+                      <Link href="/condiciones-de-compra" target="_blank" className="text-blue-600 hover:underline">
+                        Condiciones de compra
+                      </Link>
+                      ,{' '}
+                      <Link href="/reglas-de-promociones" target="_blank" className="text-blue-600 hover:underline">
+                        Reglas de promociones
+                      </Link>{' '}
+                      y{' '}
+                      <Link href="/privacidad" target="_blank" className="text-blue-600 hover:underline">
+                        Privacidad
+                      </Link>
+                      .
+                    </p>
                   </>
                 )}
               </div>
