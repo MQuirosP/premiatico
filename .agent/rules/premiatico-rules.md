@@ -7,7 +7,7 @@ description: Reglas obligatorias de arquitectura, terminología, concurrencia y 
 1. **Stack y Arquitectura**
    - Monolito modular: `frontend/` (Next.js App Router con `output: 'export'` estático) y `backend/` (Express + TypeScript strict).
    - **Prohibido** usar SSR, Server Actions o API Routes en Next.js. Toda lógica de negocio reside en Express.
-   - **Prohibido** introducir microservicios, workers separados o funcionalidades fuera del MVP (sin multi-tenancy, sin pasarela de tarjetas, sin conciliación CSV).
+   - **Prohibido** introducir microservicios, workers separados o funcionalidades fuera del ámbito de la plataforma (sin multi-tenancy ni pasarela de tarjetas).
 
 2. **TypeScript y Validación**
    - `strict: true` obligatorio en `frontend/tsconfig.json` y `backend/tsconfig.json`.
@@ -17,16 +17,18 @@ description: Reglas obligatorias de arquitectura, terminología, concurrencia y 
 3. **Integridad de Datos y Dominio**
    - **Moneda CRC:** Usar enteros (`Int`) o `Decimal`. **Nunca `Float`**.
    - **Números de 5 dígitos:** Representar como `String` (`VARCHAR(5)`) para conservar ceros iniciales (`00000`–`99999`).
-   - **Elegibilidad < 100,000:** Todo el universo `00000`–`99999` es elegible hasta agotar `totalChances` (`RESERVED + CONFIRMED`).
-   - **Política de expiración:** Sesión de reserva `15 min`, pedido `PENDING_PAYMENT` `60 min`; pedidos `UNDER_REVIEW` (con comprobante) **nunca expiran automáticamente** (SLA de revisión admin `24 h`). Rechazo de pago (`REJECTED`) es terminal y libera los chances.
+   - **Elegibilidad < 100,000:** Todo el universo `00000`–`99999` es elegible hasta agotar `totalFichas` (`RESERVED + CONFIRMED`).
+   - **Política de expiración:** Sesión de reserva `15 min`, pedido `PENDING_PAYMENT` `60 min`; pedidos `UNDER_REVIEW` (con comprobante) **nunca expiran automáticamente** (SLA de revisión admin `24 h`). Rechazo de pago (`REJECTED`) es terminal y libera las fichas.
    - **Bloqueo legal:** No permitir publicar/activar campañas que requieran autorización sin `legalApprovalStatus === 'APPROVED'`.
+   - **Migraciones Prisma:** Crear archivos SQL en `backend/prisma/migrations/` y aplicar con `npx prisma migrate deploy` + `npx prisma generate` (evitar `prisma migrate dev` contra Neon por *shadow DB*).
+   - **Separación de configuración:** `PaymentSettings` almacena únicamente datos de cobro SINPE Móvil; `SiteSettings` almacena Redes, Web Pública y Empresa/Legal.
 
 4. **Terminología Comercial Obligatoria (Costa Rica)**
    - Producto digital → **Pase** (interno: `DigitalPass`).
-   - Participación numerada → **Chance** (interno: `Participation`).
-   - Participaciones incluidas → **Chances de regalo**.
+   - Participación numerada → **Ficha** (interno: `Participation`).
+   - Participaciones incluidas → **Fichas de regalo**.
    - Paquete promocional → **Combo** (interno: `CampaignCombo`).
-   - **Prohibido** usar "wallpaper", "sticker" o "boleto" como terminología principal.
+   - **Prohibido** usar "wallpaper", "sticker", "boleto" o "chance" como terminología principal en textos públicos.
 
 5. **Redis, Resiliencia y Seguridad**
    - Todas las claves en Redis deben usar exclusivamente los prefijos `premiatico:cache:`, `premiatico:rate:` o `premiatico:jobs:`. Nunca borrar o modificar claves ajenas.
@@ -40,5 +42,6 @@ description: Reglas obligatorias de arquitectura, terminología, concurrencia y 
 6. **SOLID, KISS, DRY y Responsive**
    - **Backend:** Separar los módulos en `*.schema.ts`, `*.service.ts` y `*.routes.ts` (sin mezclar Zod, queries Prisma y rutas Express en un mismo archivo monolítico). Reutilizar `createMemoryUpload` para cargas con `multer` y no duplicar middlewares como `requireAdminAuth` al montar routers en `/admin`.
    - **Frontend:** Mantener páginas ligeras extrayendo formularios, modales y pasos de checkout a `frontend/components/`. Todas las vistas administrativas con tablas deben incluir representación en *cards* para móvil (`sm:hidden`) y tabla en desktop (`hidden sm:block overflow-x-auto`).
-   - **Estándar de Chips Interactivos (UI/UX):** No usar enlaces de texto plano (`Ver ... →`, `Gestionar`, etc.) en tarjetas, encabezados de bloque o filas de tablas; todas las acciones de navegación o inspección deben usar **chips interactivos** (`rounded-full border px-2.5 py-1 text-xs font-semibold`) con estados `hover:` y `active:scale-95 transition` (ej. `ViewChip` y `NavChip`).
+   - **Estándar de Chips Interactivos y Selectores (UI/UX):** No usar enlaces de texto plano (`Ver ... →`, `Gestionar`, etc.) en tarjetas, encabezados de bloque o filas de tablas; usar **chips interactivos** (`ViewChip` y `NavChip`). En selectores desplegables usar `AppSelect` en lugar de `<select>` nativos.
+   - **Integración Gemini API:** Enviar `GEMINI_API_KEY` mediante header `x-goog-api-key` contra `generativelanguage.googleapis.com` (compatible con claves `AQ.`).
    - **Compatibilidad multi-dispositivo:** Optimizar imágenes (`loading="lazy"`, `decoding="async"` / `fetchPriority`), persistir estado recuperable en checkout móvil, y mantener el fallback `Authorization: Bearer` para navegadores con bloqueo de cookies cross-site hasta unificar dominio raíz.

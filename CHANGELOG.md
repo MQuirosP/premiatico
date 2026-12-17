@@ -2,6 +2,37 @@
 
 Todos los cambios notables de **Premiático** se documentan en este archivo.
 
+## [1.6.0] - 2026-12-17
+
+### Agregado
+
+- **Web Pública rediseñada y configurable (`SiteSettings`)**:
+  - Nuevo modelo `SiteSettings` en Prisma (`20261217150500_split_site_settings`) separado de `PaymentSettings`, con endpoints `GET/PUT /api/v1/admin/settings/site` y nueva pestaña **Web Pública** en `/admin/configuracion` (título/subtítulo del Hero, paleta de acento `cobalt` | `emerald` | `slate` y toggles de bloques visibles).
+  - Hero editorial asimétrico con componente interactivo `HeroPassPreview` (*"Probar otras fichas"*), franja compacta de 3 pasos (*¿Cómo funciona?*), catálogo adaptativo (vista destacada para 1 campaña activa o grid de 2/3 columnas) y barra de progreso con estado cualitativo (**Participación abierta**, **¡Avanzando rápido!**, **¡Últimas fichas!**).
+- **Páginas Legales y Datos de Empresa Editables**:
+  - Nuevas rutas públicas `/condiciones-de-compra`, `/reglas-de-promociones` y `/privacidad` adaptadas a Costa Rica (Ley N.° 7472 y Ley N.° 8968) con impresión/PDF y navegación cruzada.
+  - Nueva pestaña **Empresa y Legal** en `/admin/configuracion` para editar nombre comercial, razón social, cédula jurídica, domicilio, correo corporativo y sitio web; enlaces integrados en el Footer, `/campana` y `/checkout`.
+- **Subtítulo opcional en Campañas (`Campaign.subtitle`)**:
+  - Migración `20261217145500_add_campaign_subtitle` y soporte en creación/edición de campañas (en la misma fila que el título) y visualización en portada (`/`) y detalle (`/campana`).
+- **Auditoría y Reportes Contables (`/admin/auditoria`)**:
+  - Filtros avanzados de auditoría, pestaña de reportes (**Resumen Contable**, **Conciliación de Pedidos y SINPE** con exportación CSV UTF-8, y **Estado de cuenta por vendedor** ordenado del movimiento más reciente al más antiguo con saldo acumulado), exportación PDF formal y relación explícita de reversos (`reversedMovementId`).
+- **Portal de Vendedor y POS (`/admin/vender`, `/admin/mis-ventas`, `/admin/mi-caja`)**:
+  - Filtros avanzados en *Mis Ventas*, confirmación en tiempo real de comprobante recibido con cuenta regresiva, selección explícita de combo por defecto (`Seleccioná un combo`), rotación de números aleatorios, precio completo de combo para números inversos, botón de cancelar/limpiar borrador y sincronización de preferencia de tema (`themePreference`) en PostgreSQL + `localStorage`.
+- **Componente `AppSelect`**:
+  - Reemplazo global de `<select>` nativos por `AppSelect` accesible y consistente entre navegadores desktop y móviles (Android/iOS).
+
+### Cambiado
+
+- **Ganadores recientes (`/ganadores` y `GET /api/v1/campaigns/winners`)**: Ordenados por fecha programada del sorteo (`drawAt` descendente), mostrando la fecha real del sorteo, nombres de premios limpios sin sufijo `(DD/MM)` y talón con forma de ticket perforado para el número ganador.
+- **Búsqueda de números por terminación (`fichas.service.ts` y `NumberPicker`)**: Muestreo uniforme en todo el rango (`0xxxx`–`9xxxx`) antes de ordenar los 12 resultados, más texto contextual del botón (**"Otros terminados en XX"** tras la primera consulta, reiniciándose al cambiar terminación o iniciar una nueva compra).
+- **Footer simplificado**: Eliminados enlaces duplicados del header, dejando la marca, enlaces legales, redes sociales y acceso administrativo en una sola fila.
+
+### Corregido
+
+- **Generación de pases con Gemini API (`pass-generator.service.ts`)**: Envío de `GEMINI_API_KEY` mediante header `x-goog-api-key` con `generativelanguage.googleapis.com`, compatible con el formato actual de claves `AQ.` de Google AI Studio.
+- **Login (`/admin/login`)**: Alineación del botón de revelar contraseña dentro del campo sin interferir con gestores como Samsung Pass.
+- **Formato de montos negativos en CRC**: Corrección del signo negativo en saldos y movimientos (`-₡X`).
+
 ## [1.5.0] - 2026-12-14
 
 ### Agregado

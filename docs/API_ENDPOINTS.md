@@ -64,7 +64,7 @@
 
 | Método | Ruta | Auth / Rate Limit | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/support/info` | Público · `60 req/min` | Devuelve datos públicos de SINPE, `supportWhatsapp`, `facebookUrl` e `instagramUrl` (caché Redis `60 s` + `Cache-Control`). |
+| `GET` | `/api/v1/support/info` | Público · `60 req/min` | Combina `PaymentSettings` y `SiteSettings` (`supportWhatsapp`, `facebookUrl`, `instagramUrl`, `publicHero*`, `company*`, caché Redis `60 s` + `Cache-Control`). |
 
 ---
 
@@ -200,12 +200,14 @@
 | `POST` | `/api/v1/admin/payments/:id/proof` | Staff | Adjunta comprobante (`multipart/form-data`: `proof`) a un pago `PENDING` o `UNDER_REVIEW` y protege fichas. |
 | `POST` | `/api/v1/admin/payments/:id/reject` | Staff | Rechaza un pago (`PENDING` o `UNDER_REVIEW`), marca la orden `REJECTED`, libera fichas (`RELEASED`) y notifica por correo. |
 
-### Configuración SINPE y Redes (`/api/v1/admin/settings`)
+### Configuración SINPE y Sitio (`/api/v1/admin/settings`)
 
 | Método | Ruta | Rol | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/admin/settings/payment` | Staff | Obtiene la configuración actual de SINPE Móvil y perfiles de Facebook/Instagram. |
-| `PUT` | `/api/v1/admin/settings/payment` | `SUPER_ADMIN` | Actualiza datos SINPE, `facebookUrl`, `instagramUrl`, registra auditoría e invalida caché de soporte. |
+| `GET` | `/api/v1/admin/settings/payment` | Staff | Obtiene la configuración actual de SINPE Móvil (`PaymentSettings`). |
+| `PUT` | `/api/v1/admin/settings/payment` | `SUPER_ADMIN` | Actualiza datos SINPE, registra auditoría (`PAYMENT_SETTINGS_UPDATED`) e invalida caché de soporte. |
+| `GET` | `/api/v1/admin/settings/site` | Staff | Obtiene redes sociales, configuración de Web Pública y datos de Empresa y Legal (`SiteSettings`). |
+| `PUT` | `/api/v1/admin/settings/site` | `SUPER_ADMIN` | Actualiza `SiteSettings`, registra auditoría (`SITE_SETTINGS_UPDATED`) e invalida caché de soporte. |
 
 ### Almacenamiento (`/api/v1/admin/storage`)
 

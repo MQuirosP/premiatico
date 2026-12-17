@@ -16,8 +16,9 @@ Antes de marcar cualquier módulo o fase como completada:
 2. **Frontend y Responsive:**
    - Compatible con `output: 'export'` (sin `cookies()`, `headers()`, Server Actions ni API Routes).
    - Páginas desacopladas en subcomponentes reutilizables; tablas admin con vista *cards* en móvil (`sm:hidden`) y tabla en desktop (`hidden sm:block`).
-   - Terminología oficial (`Pase`, `Chance`, `Chances de regalo`, `Combo`) y formato de moneda en CRC (`₡`).
-   - **Estándar de Chips Interactivos:** No usar enlaces de texto plano (`Ver ... →`, `Gestionar`, etc.) en tarjetas, encabezados de bloque o filas de tablas; todas las acciones de navegación o inspección deben usar **chips interactivos** (`rounded-full border px-2.5 py-1 text-xs font-semibold`) con estados `hover:` y `active:scale-95 transition` (como `ViewChip` y `NavChip`).
+   - Terminología oficial (`Pase`, `Ficha`, `Fichas de regalo`, `Combo`) y formato de moneda en CRC (`₡`).
+   - **Estándar de Chips Interactivos y Selectores:** Usar `ViewChip` / `NavChip` para acciones de navegación e inspección, y `AppSelect` en lugar de `<select>` nativos.
+   - **Configuración separada:** Verificar que ajustes de cobro SINPE vayan en `PaymentSettings` y ajustes públicos/legales en `SiteSettings`.
 3. **Pruebas y Compilación:**
    - Ejecutar `npx tsc --noEmit` en `backend/` y `frontend/`.
    - Ejecutar pruebas automatizadas del módulo (priorizando integración real con PostgreSQL para transacciones y concurrencia).
