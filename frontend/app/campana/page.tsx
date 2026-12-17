@@ -82,7 +82,9 @@ function CampaignDetailContent() {
           </Link>
         </div>
 
-        <section className="rounded-3xl border bg-white p-6 sm:p-8 shadow-sm">
+        <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+          <div className={`h-1.5 w-full ${theme.comboBanner}`} />
+          <div className="p-6 sm:p-8">
           <div
             className={
               (campaign.galleryImages && campaign.galleryImages.length > 0) ||
@@ -136,6 +138,7 @@ function CampaignDetailContent() {
 
               <CampaignProgressBar progress={campaign.progress} />
             </div>
+          </div>
           </div>
         </section>
 

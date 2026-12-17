@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Copy,
   Facebook,
+  Globe,
   Instagram,
   Lock,
   MessageCircle,
@@ -30,6 +31,7 @@ import { ChangePasswordCard } from '@/components/admin/change-password-card';
 import { useTheme } from '@/components/theme-provider';
 import { FormSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
+import { PUBLIC_ACCENT_THEMES, getPublicAccentTheme } from '@/lib/public-accent';
 import type { ThemePreference } from '@/lib/theme';
 import {
   getAdminMeRequest,
@@ -39,9 +41,10 @@ import {
 import {
   getAdminPaymentSettingsRequest,
   updateAdminPaymentSettingsRequest,
+  type PublicAccentTheme,
 } from '@/services/settings';
 
-type SettingsTabId = 'apariencia' | 'pagos' | 'redes' | 'catalogo' | 'seguridad';
+type SettingsTabId = 'apariencia' | 'web' | 'pagos' | 'redes' | 'catalogo' | 'seguridad';
 
 const SETTINGS_TABS: Array<{
   id: SettingsTabId;
@@ -49,6 +52,7 @@ const SETTINGS_TABS: Array<{
   icon: typeof Palette;
 }> = [
   { id: 'apariencia', label: 'Apariencia', icon: Palette },
+  { id: 'web', label: 'Web Pública', icon: Globe },
   { id: 'pagos', label: 'Pagos SINPE', icon: Smartphone },
   { id: 'redes', label: 'Redes y Soporte', icon: Share2 },
   { id: 'catalogo', label: 'Catálogo', icon: Tag },
@@ -107,6 +111,11 @@ function ConfiguracionContent() {
   const [sinpeDetailNotice, setSinpeDetailNotice] = useState('');
   const [facebookUrl, setFacebookUrl] = useState('');
   const [instagramUrl, setInstagramUrl] = useState('');
+  const [publicHeroTitle, setPublicHeroTitle] = useState('');
+  const [publicHeroSubtitle, setPublicHeroSubtitle] = useState('');
+  const [publicAccentTheme, setPublicAccentTheme] = useState<PublicAccentTheme>('cobalt');
+  const [publicShowHeroPass, setPublicShowHeroPass] = useState(true);
+  const [publicShowHowItWorks, setPublicShowHowItWorks] = useState(true);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<'web' | 'seller'>('web');
@@ -140,6 +149,11 @@ function ConfiguracionContent() {
     setSinpeDetailNotice(data.sinpeDetailNotice ?? '');
     setFacebookUrl(data.facebookUrl ?? '');
     setInstagramUrl(data.instagramUrl ?? '');
+    setPublicHeroTitle(data.publicHeroTitle ?? '');
+    setPublicHeroSubtitle(data.publicHeroSubtitle ?? '');
+    setPublicAccentTheme(data.publicAccentTheme ?? 'cobalt');
+    setPublicShowHeroPass(data.publicShowHeroPass ?? true);
+    setPublicShowHowItWorks(data.publicShowHowItWorks ?? true);
   }, [data]);
 
   const saveMutation = useMutation({
@@ -177,6 +191,11 @@ function ConfiguracionContent() {
       sinpeDetailNotice: sinpeDetailNotice.trim() || null,
       facebookUrl: facebookUrl.trim() || null,
       instagramUrl: instagramUrl.trim() || null,
+      publicHeroTitle: publicHeroTitle.trim() || null,
+      publicHeroSubtitle: publicHeroSubtitle.trim() || null,
+      publicAccentTheme,
+      publicShowHeroPass,
+      publicShowHowItWorks,
     };
   }
 
@@ -716,6 +735,209 @@ function ConfiguracionContent() {
 
       {/* TAB 4: Catálogo */}
       {!isSeller && effectiveActiveTab === 'catalogo' ? <CategoryCatalogPanel /> : null}
+
+      {/* TAB: Web Pública */}
+      {!isSeller && effectiveActiveTab === 'web' ? (
+        <div className="space-y-4">
+          {readOnlyNotice}
+          <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] items-start">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!isSuperAdmin) return;
+                setSavedMsg(null);
+                saveMutation.mutate({
+                  successText: 'Configuración de la Web Pública guardada correctamente.',
+                  payload: buildFullSettingsPayload(),
+                });
+              }}
+              className="rounded-2xl border bg-white p-6 shadow-sm space-y-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <Globe className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900">Portada y Web Pública</h2>
+                    <p className="text-xs text-slate-500">
+                      Personalizá los mensajes principales, la paleta de acento y los bloques visibles del sitio público.
+                    </p>
+                  </div>
+                </div>
+                {isSuperAdmin ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPublicHeroTitle('');
+                      setPublicHeroSubtitle('');
+                    }}
+                    className="text-xs font-semibold text-slate-500 hover:text-blue-600 transition"
+                  >
+                    Usar textos predeterminados
+                  </button>
+                ) : null}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Título principal del Hero
+                </label>
+                <input
+                  type="text"
+                  maxLength={140}
+                  disabled={!isSuperAdmin}
+                  value={publicHeroTitle}
+                  onChange={(e) => setPublicHeroTitle(e.target.value)}
+                  placeholder="Elegí tu combo, descubrí tus fichas y participá por grandes premios"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Subtítulo del Hero
+                </label>
+                <textarea
+                  rows={2}
+                  maxLength={260}
+                  disabled={!isSuperAdmin}
+                  value={publicHeroSubtitle}
+                  onChange={(e) => setPublicHeroSubtitle(e.target.value)}
+                  placeholder="Adquirí tus pases digitales, recibí tus fichas asignadas al instante y pagá fácil con SINPE Móvil."
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                />
+              </div>
+
+              <div>
+                <span className="block text-xs font-semibold text-slate-700 mb-2">
+                  Paleta de acento de la portada
+                </span>
+                <div className="grid gap-2.5 sm:grid-cols-3">
+                  {Object.values(PUBLIC_ACCENT_THEMES).map((opt) => {
+                    const selected = publicAccentTheme === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        disabled={!isSuperAdmin}
+                        onClick={() => setPublicAccentTheme(opt.id)}
+                        className={`rounded-xl border p-3 text-left transition ${
+                          selected
+                            ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-500/30'
+                            : 'border-slate-200 hover:border-slate-300'
+                        } disabled:opacity-60`}
+                      >
+                        <div className={`h-2 w-full rounded-full bg-gradient-to-r ${opt.swatchClass} mb-2`} />
+                        <p className="text-xs font-bold text-slate-900">{opt.label}</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">{opt.description}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2.5 pt-1">
+                <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">
+                      Mostrar pase interactivo en el Hero
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Tarjeta de ejemplo donde los visitantes pueden probar fichas al instante.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    disabled={!isSuperAdmin}
+                    checked={publicShowHeroPass}
+                    onChange={(e) => setPublicShowHeroPass(e.target.checked)}
+                    className="h-4 w-4 accent-blue-600"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">
+                      Mostrar franja &ldquo;¿Cómo funciona?&rdquo;
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Resumen compacto de 3 pasos debajo del Hero.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    disabled={!isSuperAdmin}
+                    checked={publicShowHowItWorks}
+                    onChange={(e) => setPublicShowHowItWorks(e.target.checked)}
+                    className="h-4 w-4 accent-blue-600"
+                  />
+                </label>
+              </div>
+
+              {isSuperAdmin ? (
+                <div className="flex justify-end pt-2 border-t">
+                  <button
+                    type="submit"
+                    disabled={saveMutation.isPending}
+                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    <Save className="h-4 w-4" />
+                    {saveMutation.isPending ? 'Guardando...' : 'Guardar Web Pública'}
+                  </button>
+                </div>
+              ) : null}
+            </form>
+
+            {/* Vista previa compacta de la portada */}
+            <section className="rounded-2xl border bg-white p-5 shadow-sm space-y-3">
+              <div className="flex items-center justify-between border-b pb-2.5">
+                <h3 className="text-sm font-bold text-slate-900">Vista previa de portada</h3>
+                <span className="text-[11px] font-medium text-slate-500">
+                  {getPublicAccentTheme(publicAccentTheme).label}
+                </span>
+              </div>
+
+              <div
+                className={`rounded-2xl p-5 text-white ${getPublicAccentTheme(publicAccentTheme).heroBg}`}
+              >
+                <div className={publicShowHeroPass ? 'grid gap-4 sm:grid-cols-[1.2fr_0.8fr] items-center' : 'text-center space-y-2'}>
+                  <div className={publicShowHeroPass ? 'space-y-2 text-left' : 'space-y-2 text-center'}>
+                    <p className="text-sm font-extrabold leading-snug">
+                      {publicHeroTitle.trim() ||
+                        'Elegí tu combo, descubrí tus fichas y participá por grandes premios'}
+                    </p>
+                    <p className="text-[11px] text-white/80 leading-relaxed">
+                      {publicHeroSubtitle.trim() ||
+                        'Adquirí tus pases digitales, recibí tus fichas asignadas al instante y pagá fácil con SINPE Móvil.'}
+                    </p>
+                    <span className="inline-block rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-extrabold text-slate-950">
+                      Explorar campañas
+                    </span>
+                  </div>
+                  {publicShowHeroPass ? (
+                    <div className="rounded-xl bg-white p-3 text-slate-900 shadow-lg space-y-1.5">
+                      <p className="text-[10px] font-bold text-slate-500">Pase de muestra</p>
+                      <div className="grid grid-cols-2 gap-1 font-mono text-[10px] font-bold">
+                        <span className="rounded bg-slate-100 py-1 text-center">04192</span>
+                        <span className="rounded bg-slate-100 py-1 text-center">18734</span>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+
+              {publicShowHowItWorks ? (
+                <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[10px] text-slate-600">
+                  <div><strong className="font-mono text-slate-900">01</strong> Elegí tu combo</div>
+                  <div><strong className="font-mono text-slate-900">02</strong> Tus fichas</div>
+                  <div><strong className="font-mono text-slate-900">03</strong> SINPE Móvil</div>
+                </div>
+              ) : null}
+            </section>
+          </div>
+        </div>
+      ) : null}
 
       {/* TAB 5: Seguridad y Equipo */}
       {effectiveActiveTab === 'seguridad' ? (

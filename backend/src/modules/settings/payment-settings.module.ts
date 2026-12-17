@@ -14,9 +14,16 @@ export interface SinpeReceiverConfig {
   sinpeDetailNotice: string | null;
 }
 
+export type PublicAccentTheme = 'cobalt' | 'emerald' | 'slate';
+
 export interface PlatformSettingsConfig extends SinpeReceiverConfig {
   facebookUrl: string | null;
   instagramUrl: string | null;
+  publicHeroTitle: string | null;
+  publicHeroSubtitle: string | null;
+  publicAccentTheme: PublicAccentTheme;
+  publicShowHeroPass: boolean;
+  publicShowHowItWorks: boolean;
 }
 
 export const DEFAULT_PAYMENT_SETTINGS: PlatformSettingsConfig = {
@@ -28,6 +35,11 @@ export const DEFAULT_PAYMENT_SETTINGS: PlatformSettingsConfig = {
   sinpeDetailNotice: 'Colocá tu referencia de pedido en el detalle de la transferencia.',
   facebookUrl: null,
   instagramUrl: null,
+  publicHeroTitle: null,
+  publicHeroSubtitle: null,
+  publicAccentTheme: 'cobalt',
+  publicShowHeroPass: true,
+  publicShowHowItWorks: true,
 };
 
 const optionalSocialUrlSchema = z
@@ -76,6 +88,23 @@ export const updatePaymentSettingsSchema = z.object({
     .transform((val) => (val && val.length > 0 ? val : null)),
   facebookUrl: optionalSocialUrlSchema,
   instagramUrl: optionalSocialUrlSchema,
+  publicHeroTitle: z
+    .string()
+    .trim()
+    .max(140)
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  publicHeroSubtitle: z
+    .string()
+    .trim()
+    .max(260)
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  publicAccentTheme: z.enum(['cobalt', 'emerald', 'slate']).optional(),
+  publicShowHeroPass: z.boolean().optional(),
+  publicShowHowItWorks: z.boolean().optional(),
 });
 
 export async function getPaymentSettings(): Promise<
@@ -100,6 +129,14 @@ export async function getPaymentSettings(): Promise<
     sinpeDetailNotice: row.sinpeDetailNotice,
     facebookUrl: row.facebookUrl ?? null,
     instagramUrl: row.instagramUrl ?? null,
+    publicHeroTitle: row.publicHeroTitle ?? null,
+    publicHeroSubtitle: row.publicHeroSubtitle ?? null,
+    publicAccentTheme:
+      row.publicAccentTheme === 'emerald' || row.publicAccentTheme === 'slate'
+        ? row.publicAccentTheme
+        : 'cobalt',
+    publicShowHeroPass: row.publicShowHeroPass ?? true,
+    publicShowHowItWorks: row.publicShowHowItWorks ?? true,
     updatedAt: row.updatedAt,
   };
 }
@@ -129,6 +166,11 @@ export async function getPublicSupportInfo(): Promise<PublicSupportInfo> {
         sinpeDetailNotice: settings.sinpeDetailNotice,
         facebookUrl: settings.facebookUrl,
         instagramUrl: settings.instagramUrl,
+        publicHeroTitle: settings.publicHeroTitle,
+        publicHeroSubtitle: settings.publicHeroSubtitle,
+        publicAccentTheme: settings.publicAccentTheme,
+        publicShowHeroPass: settings.publicShowHeroPass,
+        publicShowHowItWorks: settings.publicShowHowItWorks,
         supportWhatsapp: settings.sinpePhone,
       };
     },
@@ -143,6 +185,22 @@ export async function updatePaymentSettings(
     where: { id: 'default' },
   });
 
+  const nextPublicHeroTitle =
+    input.publicHeroTitle !== undefined ? input.publicHeroTitle : previous?.publicHeroTitle ?? null;
+  const nextPublicHeroSubtitle =
+    input.publicHeroSubtitle !== undefined
+      ? input.publicHeroSubtitle
+      : previous?.publicHeroSubtitle ?? null;
+  const nextPublicAccentTheme =
+    input.publicAccentTheme ??
+    (previous?.publicAccentTheme === 'emerald' || previous?.publicAccentTheme === 'slate'
+      ? previous.publicAccentTheme
+      : 'cobalt');
+  const nextPublicShowHeroPass =
+    input.publicShowHeroPass ?? previous?.publicShowHeroPass ?? true;
+  const nextPublicShowHowItWorks =
+    input.publicShowHowItWorks ?? previous?.publicShowHowItWorks ?? true;
+
   const saved = await prisma.paymentSettings.upsert({
     where: { id: 'default' },
     update: {
@@ -153,6 +211,11 @@ export async function updatePaymentSettings(
       sinpeDetailNotice: input.sinpeDetailNotice ?? null,
       facebookUrl: input.facebookUrl ?? null,
       instagramUrl: input.instagramUrl ?? null,
+      publicHeroTitle: nextPublicHeroTitle,
+      publicHeroSubtitle: nextPublicHeroSubtitle,
+      publicAccentTheme: nextPublicAccentTheme,
+      publicShowHeroPass: nextPublicShowHeroPass,
+      publicShowHowItWorks: nextPublicShowHowItWorks,
       updatedById: actorId,
     },
     create: {
@@ -164,6 +227,11 @@ export async function updatePaymentSettings(
       sinpeDetailNotice: input.sinpeDetailNotice ?? null,
       facebookUrl: input.facebookUrl ?? null,
       instagramUrl: input.instagramUrl ?? null,
+      publicHeroTitle: nextPublicHeroTitle,
+      publicHeroSubtitle: nextPublicHeroSubtitle,
+      publicAccentTheme: nextPublicAccentTheme,
+      publicShowHeroPass: nextPublicShowHeroPass,
+      publicShowHowItWorks: nextPublicShowHowItWorks,
       updatedById: actorId,
     },
   });
@@ -199,6 +267,14 @@ export async function updatePaymentSettings(
     sinpeDetailNotice: saved.sinpeDetailNotice,
     facebookUrl: saved.facebookUrl ?? null,
     instagramUrl: saved.instagramUrl ?? null,
+    publicHeroTitle: saved.publicHeroTitle ?? null,
+    publicHeroSubtitle: saved.publicHeroSubtitle ?? null,
+    publicAccentTheme:
+      saved.publicAccentTheme === 'emerald' || saved.publicAccentTheme === 'slate'
+        ? saved.publicAccentTheme
+        : 'cobalt',
+    publicShowHeroPass: saved.publicShowHeroPass,
+    publicShowHowItWorks: saved.publicShowHowItWorks,
     updatedAt: saved.updatedAt,
   };
 }

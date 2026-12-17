@@ -38,15 +38,11 @@ export default function GanadoresPage() {
       <SiteHeader />
 
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 py-10 space-y-6">
-        <div className="text-center space-y-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-900">
-            <Trophy className="h-3.5 w-3.5" />
-            Últimos 5 ganadores
-          </span>
+        <div className="space-y-1.5">
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
             Ganadores recientes
           </h1>
-          <p className="text-sm text-slate-500 max-w-xl mx-auto">
+          <p className="text-sm text-slate-600 max-w-xl">
             Resultados oficiales verificados de nuestras campañas principales y dinámicas flash.
           </p>
         </div>
@@ -71,17 +67,26 @@ export default function GanadoresPage() {
             </Link>
           </div>
         ) : (
-          <div className="space-y-3">
-            {winners.map((winner) => {
+          <div className="space-y-3.5">
+            {winners.map((winner, index) => {
               const meta = SOURCE_META[winner.sourceType];
               const Icon = meta.icon;
+              const isLatest = index === 0;
               return (
                 <article
                   key={winner.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className={`rounded-2xl border bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                    isLatest ? 'border-amber-300 ring-1 ring-amber-200/60' : 'border-slate-200'
+                  }`}
                 >
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
+                      {isLatest ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-slate-950">
+                          <Trophy className="h-3 w-3" />
+                          Más reciente
+                        </span>
+                      ) : null}
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
                       >
@@ -109,13 +114,15 @@ export default function GanadoresPage() {
                     ) : null}
                   </div>
 
-                  <div className="shrink-0 flex flex-col items-start sm:items-end gap-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="shrink-0 flex flex-col items-start sm:items-end gap-1.5">
+                    <span className="text-xs font-medium text-slate-500">
                       Número ganador
                     </span>
-                    <span className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 font-mono text-2xl font-extrabold tracking-widest text-emerald-800">
+                    <div className="relative inline-flex items-center rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-2.5 font-mono text-2xl font-extrabold tracking-widest text-emerald-800 tabular-nums">
+                      <span className="absolute -left-1.5 h-3 w-3 rounded-full border border-emerald-200 bg-white" />
                       {winner.winningNumber}
-                    </span>
+                      <span className="absolute -right-1.5 h-3 w-3 rounded-full border border-emerald-200 bg-white" />
+                    </div>
                   </div>
                 </article>
               );

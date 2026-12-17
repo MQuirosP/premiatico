@@ -3,13 +3,39 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Calendar, Ticket, Zap } from 'lucide-react';
 import Link from 'next/link';
-import { CampaignProgressBar } from '@/components/shared/campaign-progress';
+import { HeroPassPreview } from '@/components/public/hero-pass-preview';
 import { CampaignWaitOverlay } from '@/components/public/campaign-wait-overlay';
+import { CampaignProgressBar } from '@/components/shared/campaign-progress';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { CardGridSkeleton } from '@/components/ui/skeleton';
+import { getCampaignTheme } from '@/lib/campaign-themes';
+import { getPublicAccentTheme } from '@/lib/public-accent';
 import { formatCRC } from '@/lib/utils';
 import { listPublicCampaigns } from '@/services/campaigns';
+import { getPublicSupportInfo } from '@/services/support';
+
+const DEFAULT_HERO_TITLE = 'Elegí tu combo, descubrí tus fichas y participá por grandes premios';
+const DEFAULT_HERO_SUBTITLE =
+  'Adquirí tus pases digitales, recibí tus fichas asignadas al instante y pagá fácil con SINPE Móvil.';
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    number: '01',
+    title: 'Elegí tu combo',
+    description: 'Seleccioná la campaña y el paquete de fichas que prefirás.',
+  },
+  {
+    number: '02',
+    title: 'Descubrí tus fichas',
+    description: 'Escogé tus números o recibilos al azar con respaldo en tu pase digital.',
+  },
+  {
+    number: '03',
+    title: 'Pagá con SINPE Móvil',
+    description: 'Subí tu comprobante y seguí tu pedido en línea al instante.',
+  },
+];
 
 export default function HomePage() {
   const { data: campaigns, isLoading, isError } = useQuery({
@@ -17,43 +43,109 @@ export default function HomePage() {
     queryFn: listPublicCampaigns,
   });
 
+  const { data: support } = useQuery({
+    queryKey: ['public-support-info'],
+    queryFn: getPublicSupportInfo,
+    staleTime: 60_000,
+    retry: 1,
+  });
+
+  const accent = getPublicAccentTheme(support?.publicAccentTheme);
+  const heroTitle = support?.publicHeroTitle?.trim() || DEFAULT_HERO_TITLE;
+  const heroSubtitle = support?.publicHeroSubtitle?.trim() || DEFAULT_HERO_SUBTITLE;
+  const showHeroPass = support?.publicShowHeroPass ?? true;
+  const showHowItWorks = support?.publicShowHowItWorks ?? true;
+
+  const campaignCount = campaigns?.length ?? 0;
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <SiteHeader />
 
       <main className="flex-1">
-        <section className="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white py-16 px-4">
-          <div className="mx-auto max-w-4xl text-center space-y-5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider">
-              Costa Rica · ¡Más fichas, más emoción!
-            </span>
-            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight">
-              Elegí tu combo, descubrí tus fichas y participá por grandes premios
-            </h1>
-            <p className="text-blue-100 text-lg max-w-2xl mx-auto">
-              Adquirí tus pases digitales, recibí tus fichas asignadas al instante y pagá fácil con SINPE Móvil.
-            </p>
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-              <a
-                href="#campanas"
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-amber-300 active:scale-95"
+        {/* Hero */}
+        <section className={`${accent.heroBg} text-white border-b ${accent.heroBorder}`}>
+          <div
+            className={`mx-auto max-w-6xl px-4 py-12 sm:py-16 ${
+              showHeroPass
+                ? 'grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center'
+                : 'max-w-3xl text-center'
+            }`}
+          >
+            <div className={`space-y-5 ${showHeroPass ? 'text-left' : 'text-center'}`}>
+              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12]">
+                {heroTitle}
+              </h1>
+              <p
+                className={`${accent.heroMutedText} text-base sm:text-lg leading-relaxed ${
+                  showHeroPass ? 'max-w-xl' : 'max-w-2xl mx-auto'
+                }`}
               >
-                <span>Explorar campañas</span>
-                <ArrowRight className="h-4 w-4" />
-              </a>
-              <Link
-                href="/ganadores"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20 active:scale-95"
+                {heroSubtitle}
+              </p>
+              <div
+                className={`pt-1 flex flex-wrap items-center gap-3 ${
+                  showHeroPass ? 'justify-start' : 'justify-center'
+                }`}
               >
-                <span>Ver ganadores</span>
-              </Link>
+                <a
+                  href="#campanas"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-amber-400 px-6 py-3 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-amber-300 active:scale-95"
+                >
+                  <span>Explorar campañas</span>
+                  <ArrowRight className="h-4 w-4" />
+                </a>
+                <Link
+                  href="/ganadores"
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold backdrop-blur transition active:scale-95 ${accent.heroSecondaryBtn}`}
+                >
+                  <span>Ver ganadores</span>
+                </Link>
+              </div>
             </div>
+
+            {showHeroPass ? (
+              <div className="lg:justify-self-end w-full">
+                <HeroPassPreview />
+              </div>
+            ) : null}
           </div>
         </section>
 
+        {/* Cómo funciona */}
+        {showHowItWorks ? (
+          <section className="border-b border-slate-200 bg-white">
+            <div className="mx-auto max-w-6xl px-4 py-7">
+              <div className="grid gap-5 md:grid-cols-3">
+                {HOW_IT_WORKS_STEPS.map((step) => (
+                  <div key={step.number} className="flex items-start gap-3.5">
+                    <span
+                      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-bold ${accent.stepBadge}`}
+                    >
+                      {step.number}
+                    </span>
+                    <div className="space-y-0.5">
+                      <h2 className="text-sm font-bold text-slate-900">{step.title}</h2>
+                      <p className="text-xs text-slate-600 leading-relaxed">{step.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {/* Catálogo de campañas */}
         <section id="campanas" className="mx-auto max-w-6xl px-4 py-12">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold">Campañas activas</h2>
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-7">
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                Campañas activas
+              </h2>
+              <p className="text-sm text-slate-600 mt-1">
+                Elegí una promoción para ver sus premios disponibles y seleccionar tus fichas.
+              </p>
+            </div>
           </div>
 
           {isLoading ? (
@@ -72,20 +164,118 @@ export default function HomePage() {
                 Muy pronto publicaremos nuevas promociones. ¡Más fichas, más emoción!
               </p>
             </div>
+          ) : campaignCount === 1 && campaigns[0] ? (
+            (() => {
+              const campaign = campaigns[0];
+              const minPrice = campaign.combos.reduce(
+                (min, c) => (c.price < min ? c.price : min),
+                campaign.combos[0]?.price ?? 0,
+              );
+              const hasPendingFlash = (campaign.prizes ?? []).some((p) => !p.winnerEvaluatedAt);
+              const campaignTheme = getCampaignTheme(campaign.themeColor);
+
+              return (
+                <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+                  <div className={`h-1.5 w-full ${campaignTheme.comboBanner}`} />
+                  <div
+                    className={
+                      campaign.coverImageUrl
+                        ? 'grid lg:grid-cols-[1.1fr_1fr] items-stretch'
+                        : 'block'
+                    }
+                  >
+                    {campaign.coverImageUrl ? (
+                      <div className="aspect-[16/10] lg:aspect-auto lg:min-h-[340px] w-full overflow-hidden bg-slate-900">
+                        <img
+                          src={campaign.coverImageUrl}
+                          alt={campaign.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ) : null}
+
+                    <div className="flex flex-col justify-between p-6 sm:p-8 space-y-6">
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                              {campaign.category}
+                            </span>
+                            {hasPendingFlash ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
+                                <Zap className="h-3 w-3 text-amber-600" />
+                                Incluye Flash
+                              </span>
+                            ) : null}
+                          </div>
+                          <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                            <Calendar className="h-3.5 w-3.5" />
+                            Cierra {new Date(campaign.endAt).toLocaleDateString('es-CR')}
+                          </span>
+                        </div>
+
+                        <div>
+                          <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                            {campaign.title}
+                          </h3>
+                          <p className="mt-2 text-sm sm:text-base text-slate-600 whitespace-pre-line leading-relaxed max-w-prose">
+                            {campaign.description}
+                          </p>
+                          {campaign.drawAt || campaign.drawReference ? (
+                            <p className="mt-3 text-xs font-semibold text-amber-700">
+                              {campaign.drawAt
+                                ? `Juega ${new Date(campaign.drawAt).toLocaleDateString('es-CR')}`
+                                : 'Sorteo'}
+                              {campaign.drawReference ? ` · ${campaign.drawReference}` : ''}
+                            </p>
+                          ) : null}
+                        </div>
+
+                        <CampaignProgressBar progress={campaign.progress} showAvailable />
+                      </div>
+
+                      <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                          <p className="text-xs font-medium text-slate-500">Combos desde</p>
+                          <p className="font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
+                            {minPrice > 0 ? formatCRC(minPrice) : 'Consultar'}
+                          </p>
+                        </div>
+                        <Link
+                          href={`/campana?slug=${encodeURIComponent(campaign.slug)}`}
+                          className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold transition active:scale-95 ${accent.primaryBtn}`}
+                        >
+                          <span>Elegí tu combo</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })()
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={`grid gap-6 ${
+                campaignCount === 2 ? 'md:grid-cols-2 max-w-5xl' : 'md:grid-cols-2 lg:grid-cols-3'
+              }`}
+            >
               {campaigns.map((campaign) => {
                 const minPrice = campaign.combos.reduce(
                   (min, c) => (c.price < min ? c.price : min),
                   campaign.combos[0]?.price ?? 0,
                 );
                 const hasPendingFlash = (campaign.prizes ?? []).some((p) => !p.winnerEvaluatedAt);
+                const campaignTheme = getCampaignTheme(campaign.themeColor);
                 return (
                   <article
                     key={campaign.id}
-                    className="flex flex-col justify-between overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:shadow-lg"
+                    className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
                   >
                     <div>
+                      <div className={`h-1.5 w-full ${campaignTheme.comboBanner}`} />
                       {campaign.coverImageUrl ? (
                         <div className="aspect-[16/10] w-full overflow-hidden bg-slate-900">
                           <img
@@ -93,7 +283,7 @@ export default function HomePage() {
                             alt={campaign.title}
                             loading="lazy"
                             decoding="async"
-                            className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                            className="h-full w-full object-cover"
                           />
                         </div>
                       ) : null}
@@ -104,7 +294,7 @@ export default function HomePage() {
                               {campaign.category}
                             </span>
                             {hasPendingFlash ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
                                 <Zap className="h-3 w-3 text-amber-600" />
                                 Incluye Flash
                               </span>
@@ -135,18 +325,16 @@ export default function HomePage() {
                       </div>
                     </div>
 
-                    <div className="px-6 pb-6 pt-4 border-t flex items-center justify-between">
+                    <div className="px-6 pb-6 pt-4 border-t border-slate-200 flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-[11px] uppercase tracking-wider text-slate-500">
-                          Combos desde
-                        </p>
-                        <p className="text-lg font-extrabold text-slate-900">
+                        <p className="text-xs font-medium text-slate-500">Combos desde</p>
+                        <p className="font-mono text-lg font-extrabold text-slate-900 tabular-nums">
                           {minPrice > 0 ? formatCRC(minPrice) : 'Consultar'}
                         </p>
                       </div>
                       <Link
                         href={`/campana?slug=${encodeURIComponent(campaign.slug)}`}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+                        className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-95 ${accent.primaryBtn}`}
                       >
                         <span>Elegí tu combo</span>
                         <ArrowRight className="h-4 w-4" />

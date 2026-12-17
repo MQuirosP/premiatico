@@ -529,9 +529,14 @@ model PaymentSettings {
   sinpeBankName     String?
   sinpeInstructions String
   sinpeDetailNotice String?
-  facebookUrl       String?
-  instagramUrl      String?
-  updatedById       String?
+  facebookUrl          String?
+  instagramUrl         String?
+  publicHeroTitle      String?
+  publicHeroSubtitle   String?
+  publicAccentTheme    String   @default("cobalt")
+  publicShowHeroPass   Boolean  @default(true)
+  publicShowHowItWorks Boolean  @default(true)
+  updatedById          String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 

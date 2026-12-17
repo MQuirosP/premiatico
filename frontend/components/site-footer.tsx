@@ -14,9 +14,16 @@ export function SiteFooter() {
   });
 
   return (
-    <footer className="border-t bg-white py-6 text-xs text-slate-500">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between">
-        <p>© {new Date().getFullYear()} Premiático · Costa Rica · ¡Más fichas, más emoción!</p>
+    <footer className="border-t border-slate-200 bg-white py-7 text-xs text-slate-500">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <p className="font-semibold text-slate-700">
+            © {new Date().getFullYear()} Premiático · Costa Rica
+          </p>
+          <p className="text-[11px] text-slate-500">
+            Pases digitales verificados · Pago seguro por SINPE Móvil
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-4">
           <nav aria-label="Enlaces rápidos" className="flex items-center gap-4 font-medium">
             <Link href="/#campanas" className="hover:text-blue-600 transition">

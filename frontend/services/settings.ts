@@ -1,5 +1,7 @@
 import { apiRequest } from '@/lib/api';
 
+export type PublicAccentTheme = 'cobalt' | 'emerald' | 'slate';
+
 export interface PaymentSettingsData {
   sinpePhone: string;
   sinpeHolderName: string;
@@ -8,6 +10,11 @@ export interface PaymentSettingsData {
   sinpeDetailNotice: string | null;
   facebookUrl: string | null;
   instagramUrl: string | null;
+  publicHeroTitle: string | null;
+  publicHeroSubtitle: string | null;
+  publicAccentTheme: PublicAccentTheme;
+  publicShowHeroPass: boolean;
+  publicShowHowItWorks: boolean;
   updatedAt: string | null;
 }
 
@@ -24,6 +31,11 @@ export async function updateAdminPaymentSettingsRequest(payload: {
   sinpeDetailNotice?: string | null;
   facebookUrl?: string | null;
   instagramUrl?: string | null;
+  publicHeroTitle?: string | null;
+  publicHeroSubtitle?: string | null;
+  publicAccentTheme?: PublicAccentTheme;
+  publicShowHeroPass?: boolean;
+  publicShowHowItWorks?: boolean;
 }): Promise<PaymentSettingsData> {
   const res = await apiRequest<{ settings: PaymentSettingsData }>('/admin/settings/payment', {
     method: 'PUT',

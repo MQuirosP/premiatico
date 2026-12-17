@@ -34,23 +34,23 @@ export function SiteHeader() {
             <span>Premiático</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-5 text-sm font-semibold">
+          <nav className="hidden md:flex items-center gap-2 text-sm font-semibold">
             <Link
               href="/#campanas"
-              className={`transition whitespace-nowrap ${
+              className={`inline-flex min-h-[38px] items-center rounded-lg px-3 py-1.5 transition whitespace-nowrap ${
                 isCampaigns
-                  ? 'text-blue-600 font-bold underline decoration-2 underline-offset-8'
-                  : 'text-slate-600 hover:text-blue-600'
+                  ? 'bg-blue-50 text-blue-700 font-bold'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               Campañas
             </Link>
             <Link
               href="/ganadores"
-              className={`inline-flex items-center gap-1.5 transition whitespace-nowrap ${
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 transition whitespace-nowrap ${
                 isWinners
-                  ? 'text-amber-600 font-bold underline decoration-2 underline-offset-8'
-                  : 'text-slate-600 hover:text-amber-600'
+                  ? 'bg-amber-50 text-amber-800 font-bold'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               <Trophy className="h-3.5 w-3.5 text-amber-500" />
@@ -58,7 +58,7 @@ export function SiteHeader() {
             </Link>
             <Link
               href="/pedido"
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 transition whitespace-nowrap active:scale-95 ${
+              className={`ml-2 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 transition whitespace-nowrap active:scale-95 ${
                 isOrder
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'bg-blue-50 text-blue-700 hover:bg-blue-100'
@@ -74,7 +74,7 @@ export function SiteHeader() {
             aria-label="Abrir menú"
             aria-expanded={drawerOpen}
             onClick={() => setDrawerOpen(true)}
-            className="md:hidden inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50"
+            className="md:hidden inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 active:scale-95 transition"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -115,11 +115,11 @@ export function SiteHeader() {
             </button>
           </div>
 
-          <nav className="flex-1 space-y-2 p-4">
+          <nav className="flex-1 space-y-2.5 p-4">
             <Link
               href="/#campanas"
               onClick={() => setDrawerOpen(false)}
-              className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 transition"
+              className="flex min-h-[44px] items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 transition"
             >
               <Megaphone className="h-4 w-4 text-blue-600" />
               <span>Campañas</span>
@@ -127,7 +127,7 @@ export function SiteHeader() {
             <Link
               href="/ganadores"
               onClick={() => setDrawerOpen(false)}
-              className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-amber-50 hover:border-amber-200 hover:text-amber-800 transition"
+              className="flex min-h-[44px] items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-amber-50 hover:border-amber-200 hover:text-amber-800 transition"
             >
               <Trophy className="h-4 w-4 text-amber-500" />
               <span>Ganadores</span>
@@ -135,7 +135,7 @@ export function SiteHeader() {
             <Link
               href="/pedido"
               onClick={() => setDrawerOpen(false)}
-              className="flex items-center gap-3 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition"
+              className="flex min-h-[44px] items-center gap-3 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition"
             >
               <Search className="h-4 w-4" />
               <span>Consultar pedido</span>
