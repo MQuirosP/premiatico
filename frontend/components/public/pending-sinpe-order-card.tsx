@@ -158,7 +158,7 @@ export function PendingSinpeOrderCard({ order, accessToken }: PendingSinpeOrderC
 
         <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/50 px-3.5 py-2.5">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase text-blue-600">Documento del pase</p>
+            <p className="text-[11px] font-bold uppercase text-blue-600">Referencia SINPE</p>
             <p className="font-mono text-sm font-extrabold text-blue-700 truncate">
               {order.publicReference}
             </p>

@@ -150,7 +150,7 @@ export function CampaignCountdown({
         <div className="mt-3 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
             <Zap className="h-3.5 w-3.5 shrink-0" />
-            Subcampaña en juego: <strong className="text-white">{nextUpcomingPrize.name}</strong>
+            En juego hoy: <strong className="text-white">{nextUpcomingPrize.name}</strong>
           </span>
           <span className="font-mono text-[11px] font-bold text-white/90">
             {flashTimeLeft.days > 0 ? `${flashTimeLeft.days}d ` : ''}

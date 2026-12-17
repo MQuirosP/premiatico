@@ -201,7 +201,7 @@ function CampaignDetailContent() {
                 </h2>
                 <p className="text-xs text-slate-500">
                   {hasFlash && !hasMain
-                    ? 'Dinámicas adicionales: participás cumpliendo los requisitos indicados en cada sorteo.'
+                    ? 'Premios adicionales: participás según el combo que elijás.'
                     : 'Conocé los premios activos y los requisitos de participación de cada uno.'}
                 </p>
               </div>

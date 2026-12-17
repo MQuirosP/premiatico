@@ -450,7 +450,7 @@ function OrderLookupContent() {
           <div>
             <h1 className="text-xl font-bold text-slate-900">Consultá tus pedidos</h1>
             <p className="text-sm text-slate-500 mt-1">
-              Usá los mismos datos que ingresaste en el checkout. No necesitás crear cuenta.
+              Usá el mismo correo o teléfono con el que compraste. No necesitás crear cuenta.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
@@ -475,11 +475,11 @@ function OrderLookupContent() {
           <div className="text-center text-sm text-slate-500 py-6">Buscando pedidos...</div>
         ) : isError ? (
           <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            No pudimos consultar tus pedidos. Verificá que el correo o teléfono tenga el formato correcto.
+            No pudimos consultar tus pedidos. Revisá que el correo o teléfono esté bien escrito.
           </div>
         ) : customerQuery && orders.length === 0 ? (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            No encontramos pedidos asociados a ese dato.
+            No encontramos pedidos con ese correo o teléfono.
           </div>
         ) : orders.length > 0 ? (
           <>

@@ -21,7 +21,7 @@ const SOURCE_META = {
     icon: Zap,
   },
   PRIZE: {
-    label: 'Dinámica / Premio',
+    label: 'Premio especial',
     badgeClass: 'bg-blue-100 text-blue-800',
     icon: Award,
   },
@@ -51,7 +51,7 @@ export default function GanadoresPage() {
           <WinnersListSkeleton count={4} />
         ) : isError ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800 text-center">
-            No pudimos cargar los ganadores en este momento. Intentá recargar en unos segundos.
+            No pudimos cargar los ganadores en este momento. Intentá de nuevo en unos segundos.
           </div>
         ) : !winners || winners.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">

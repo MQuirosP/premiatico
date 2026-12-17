@@ -152,7 +152,7 @@ export default function HomePage() {
             <CardGridSkeleton count={3} />
           ) : isError ? (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
-              No pudimos cargar las campañas en este momento. Intentá recargar en unos segundos.
+              No pudimos cargar las campañas en este momento. Intentá de nuevo en unos segundos.
             </div>
           ) : !campaigns || campaigns.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">

@@ -345,12 +345,12 @@ export function PackageFichasModal({
             </div>
           ) : reserveMutation.isPending || !session ? (
             <div className="py-10 text-center text-sm text-slate-500">
-              Generando tus números aleatorios disponibles...
+              Escogiendo tus fichas de la suerte...
             </div>
           ) : isExpired ? (
             <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-center space-y-3">
               <p className="text-sm font-medium text-red-800">
-                El tiempo de tu reserva expiró y los números fueron liberados.
+                Se acabó el tiempo de tu reserva y esos números quedaron libres de nuevo.
               </p>
               <button
                 type="button"
