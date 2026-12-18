@@ -23,8 +23,9 @@ WHERE "status" IN ('RESERVED', 'CONFIRMED');
 
 - **URL actual:** `https://premiatico.mquirosp78.workers.dev` (Worker con assets estáticos de Next.js).
 - **Root Directory:** `frontend`
+- **Wrangler Config:** `frontend/wrangler.jsonc` (`name: "premiatico"`, `compatibility_date: "2026-11-19"`, `assets.directory: "./out"`, `not_found_handling: "404-page"`)
 - **Build Command:** `npm --prefix frontend run build` (exporta a `frontend/out`)
-- **Deploy Command:** `npx wrangler deploy --name premiatico --assets frontend/out --compatibility-date 2026-11-19`
+- **Deploy Command:** `npm --prefix frontend run deploy` (ejecuta `build` + `npx wrangler deploy`; o `npm --prefix frontend run deploy:only` si ya está compilado)
 - **Variables de entorno (`.env.production`):**
   - `NEXT_PUBLIC_API_URL=https://premiatico-a6bg.onrender.com/api/v1`
   - `NEXT_PUBLIC_SITE_URL=https://premiatico.com`
