@@ -563,6 +563,19 @@ export function CampaignWizard({
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Sorteo de referencia
+              </label>
+              <input
+                disabled={isReadOnly}
+                value={drawReference}
+                onChange={(e) => setDrawReference(e.target.value)}
+                placeholder="Ej. Lotería Nacional JPS — Sorteo #4820"
+                className="w-full rounded-lg border px-3 py-2 text-sm disabled:opacity-60"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Cierre de ventas
               </label>
               <PremiumDateTimePicker
@@ -582,19 +595,6 @@ export function CampaignWizard({
                 disabled={isReadOnly}
                 value={drawAt}
                 onChange={setDrawAt}
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Sorteo de referencia
-              </label>
-              <input
-                disabled={isReadOnly}
-                value={drawReference}
-                onChange={(e) => setDrawReference(e.target.value)}
-                placeholder="Ej. Lotería Nacional JPS — Sorteo #4820"
-                className="w-full rounded-lg border px-3 py-2 text-sm disabled:opacity-60"
               />
             </div>
 
