@@ -46,3 +46,6 @@ skills-lock.json
 # Local load & concurrency test reports
 docs/LOAD_AND_CONCURRENCY_REPORT.md
 docs/LOAD_TEST_COMPARISON.md
+
+# Local promotional video project (Remotion)
+video/
