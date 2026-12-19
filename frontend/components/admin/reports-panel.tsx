@@ -713,90 +713,170 @@ export function ReportsPanel() {
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-3">
                 Desglose por Canal y Medio de Pago
               </h3>
-              <table className="w-full text-left text-xs">
-                <thead className="border-b text-slate-500 uppercase">
-                  <tr>
-                    <th className="py-2">Canal / Medio</th>
-                    <th className="py-2 text-right">Pedidos</th>
-                    <th className="py-2 text-right">Bruto</th>
-                    <th className="py-2 text-right">Comisión</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y dark:divide-slate-800">
-                  <tr>
-                    <td className="py-2.5 font-medium">Web (SINPE Móvil)</td>
-                    <td className="py-2.5 text-right tabular-nums">
-                      {accountingData.channelBreakdown.webSinpe.count}
-                    </td>
-                    <td className="py-2.5 text-right font-semibold tabular-nums">
-                      {formatCRC(accountingData.channelBreakdown.webSinpe.gross)}
-                    </td>
-                    <td className="py-2.5 text-right text-slate-400">₡0</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 font-medium">Vendedores (Efectivo)</td>
-                    <td className="py-2.5 text-right tabular-nums">
-                      {accountingData.channelBreakdown.sellerCash.count}
-                    </td>
-                    <td className="py-2.5 text-right font-semibold tabular-nums">
-                      {formatCRC(accountingData.channelBreakdown.sellerCash.gross)}
-                    </td>
-                    <td className="py-2.5 text-right tabular-nums text-amber-700">
-                      {formatCRC(accountingData.channelBreakdown.sellerCash.commission)}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 font-medium">Vendedores (SINPE QR)</td>
-                    <td className="py-2.5 text-right tabular-nums">
-                      {accountingData.channelBreakdown.sellerSinpe.count}
-                    </td>
-                    <td className="py-2.5 text-right font-semibold tabular-nums">
-                      {formatCRC(accountingData.channelBreakdown.sellerSinpe.gross)}
-                    </td>
-                    <td className="py-2.5 text-right tabular-nums text-amber-700">
-                      {formatCRC(accountingData.channelBreakdown.sellerSinpe.commission)}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 font-medium">Aliados / Partner</td>
-                    <td className="py-2.5 text-right tabular-nums">
-                      {accountingData.channelBreakdown.partner.count}
-                    </td>
-                    <td className="py-2.5 text-right font-semibold tabular-nums">
-                      {formatCRC(accountingData.channelBreakdown.partner.gross)}
-                    </td>
-                    <td className="py-2.5 text-right text-slate-400">₡0</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div className="sm:hidden divide-y dark:divide-slate-800">
+                {[
+                  {
+                    label: 'Web (SINPE Móvil)',
+                    count: accountingData.channelBreakdown.webSinpe.count,
+                    gross: accountingData.channelBreakdown.webSinpe.gross,
+                    commission: 0,
+                  },
+                  {
+                    label: 'Vendedores (Efectivo)',
+                    count: accountingData.channelBreakdown.sellerCash.count,
+                    gross: accountingData.channelBreakdown.sellerCash.gross,
+                    commission: accountingData.channelBreakdown.sellerCash.commission,
+                  },
+                  {
+                    label: 'Vendedores (SINPE QR)',
+                    count: accountingData.channelBreakdown.sellerSinpe.count,
+                    gross: accountingData.channelBreakdown.sellerSinpe.gross,
+                    commission: accountingData.channelBreakdown.sellerSinpe.commission,
+                  },
+                  {
+                    label: 'Aliados / Partner',
+                    count: accountingData.channelBreakdown.partner.count,
+                    gross: accountingData.channelBreakdown.partner.gross,
+                    commission: 0,
+                  },
+                ].map((ch) => (
+                  <div key={ch.label} className="py-2.5 space-y-1 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">
+                        {ch.label}
+                      </span>
+                      <span className="text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                        {ch.count} {ch.count === 1 ? 'pedido' : 'pedidos'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 tabular-nums">
+                      <span className="text-slate-600 dark:text-slate-300">
+                        Bruto:{' '}
+                        <strong className="text-slate-900 dark:text-slate-100">
+                          {formatCRC(ch.gross)}
+                        </strong>
+                      </span>
+                      <span
+                        className={
+                          ch.commission > 0
+                            ? 'text-amber-700 dark:text-amber-400 font-medium'
+                            : 'text-slate-400'
+                        }
+                      >
+                        Comisión: {formatCRC(ch.commission)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden sm:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b text-slate-500 uppercase">
+                    <tr>
+                      <th className="py-2 pr-2">Canal / Medio</th>
+                      <th className="py-2 px-2 text-right">Pedidos</th>
+                      <th className="py-2 px-2 text-right">Bruto</th>
+                      <th className="py-2 pl-2 text-right">Comisión</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y dark:divide-slate-800">
+                    <tr>
+                      <td className="py-2.5 pr-2 font-medium">Web (SINPE Móvil)</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums">
+                        {accountingData.channelBreakdown.webSinpe.count}
+                      </td>
+                      <td className="py-2.5 px-2 text-right font-semibold tabular-nums">
+                        {formatCRC(accountingData.channelBreakdown.webSinpe.gross)}
+                      </td>
+                      <td className="py-2.5 pl-2 text-right text-slate-400">₡0</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 pr-2 font-medium">Vendedores (Efectivo)</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums">
+                        {accountingData.channelBreakdown.sellerCash.count}
+                      </td>
+                      <td className="py-2.5 px-2 text-right font-semibold tabular-nums">
+                        {formatCRC(accountingData.channelBreakdown.sellerCash.gross)}
+                      </td>
+                      <td className="py-2.5 pl-2 text-right tabular-nums text-amber-700">
+                        {formatCRC(accountingData.channelBreakdown.sellerCash.commission)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 pr-2 font-medium">Vendedores (SINPE QR)</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums">
+                        {accountingData.channelBreakdown.sellerSinpe.count}
+                      </td>
+                      <td className="py-2.5 px-2 text-right font-semibold tabular-nums">
+                        {formatCRC(accountingData.channelBreakdown.sellerSinpe.gross)}
+                      </td>
+                      <td className="py-2.5 pl-2 text-right tabular-nums text-amber-700">
+                        {formatCRC(accountingData.channelBreakdown.sellerSinpe.commission)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 pr-2 font-medium">Aliados / Partner</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums">
+                        {accountingData.channelBreakdown.partner.count}
+                      </td>
+                      <td className="py-2.5 px-2 text-right font-semibold tabular-nums">
+                        {formatCRC(accountingData.channelBreakdown.partner.gross)}
+                      </td>
+                      <td className="py-2.5 pl-2 text-right text-slate-400">₡0</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             <div className="rounded-xl border bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-3">
                 Gastos por Categoría
               </h3>
-              <table className="w-full text-left text-xs">
-                <thead className="border-b text-slate-500 uppercase">
-                  <tr>
-                    <th className="py-2">Categoría</th>
-                    <th className="py-2 text-right">Registros</th>
-                    <th className="py-2 text-right">Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y dark:divide-slate-800">
-                  {Object.entries(accountingData.expensesByCategory).map(([cat, info]) => (
-                    <tr key={cat}>
-                      <td className="py-2.5 font-medium">
+              <div className="sm:hidden divide-y dark:divide-slate-800">
+                {Object.entries(accountingData.expensesByCategory).map(([cat, info]) => (
+                  <div
+                    key={cat}
+                    className="py-2.5 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
                         {EXPENSE_CATEGORY_LABELS[cat] ?? cat}
-                      </td>
-                      <td className="py-2.5 text-right tabular-nums">{info.count}</td>
-                      <td className="py-2.5 text-right font-semibold tabular-nums text-rose-600">
-                        {formatCRC(info.total)}
-                      </td>
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                        {info.count} {info.count === 1 ? 'registro' : 'registros'}
+                      </p>
+                    </div>
+                    <span className="font-bold tabular-nums text-rose-600 dark:text-rose-400 shrink-0">
+                      {formatCRC(info.total)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden sm:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b text-slate-500 uppercase">
+                    <tr>
+                      <th className="py-2 pr-2">Categoría</th>
+                      <th className="py-2 px-2 text-right">Registros</th>
+                      <th className="py-2 pl-2 text-right">Total</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y dark:divide-slate-800">
+                    {Object.entries(accountingData.expensesByCategory).map(([cat, info]) => (
+                      <tr key={cat}>
+                        <td className="py-2.5 pr-2 font-medium">
+                          {EXPENSE_CATEGORY_LABELS[cat] ?? cat}
+                        </td>
+                        <td className="py-2.5 px-2 text-right tabular-nums">{info.count}</td>
+                        <td className="py-2.5 pl-2 text-right font-semibold tabular-nums text-rose-600">
+                          {formatCRC(info.total)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>

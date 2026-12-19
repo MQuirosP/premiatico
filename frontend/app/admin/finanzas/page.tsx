@@ -259,16 +259,18 @@ export default function AdminFinanzasPage() {
                         {c.expenses.map((exp) => (
                           <div
                             key={exp.id}
-                            className="flex items-center justify-between px-4 py-2.5 text-sm"
+                            className="flex flex-col gap-1.5 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                           >
-                            <div>
-                              <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700 mr-2">
+                            <div className="flex flex-col items-start gap-1 min-w-0 sm:flex-row sm:items-center sm:gap-2">
+                              <span className="shrink-0 whitespace-nowrap rounded bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                                 {CATEGORY_LABELS[exp.category]}
                               </span>
-                              <span className="font-medium text-slate-800">{exp.description}</span>
+                              <span className="font-medium text-slate-800 dark:text-slate-100 break-words">
+                                {exp.description}
+                              </span>
                             </div>
-                            <div className="flex items-center gap-3">
-                              <span className="font-bold text-red-700">
+                            <div className="flex items-center justify-between gap-3 shrink-0 sm:justify-end">
+                              <span className="font-bold text-red-700 dark:text-red-400 tabular-nums">
                                 {formatCRC(exp.amount)}
                               </span>
                               <ActionIconButton

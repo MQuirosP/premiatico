@@ -465,10 +465,10 @@ function ConfiguracionContent() {
                 <textarea
                   required
                   disabled={!isSuperAdmin}
-                  rows={3}
+                  rows={4}
                   value={sinpeInstructions}
                   onChange={(e) => setSinpeInstructions(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm leading-relaxed focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
                 />
               </div>
 
@@ -485,7 +485,7 @@ function ConfiguracionContent() {
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
                 <span className="text-xs text-slate-400">
                   {data?.updatedAt
                     ? `Última actualización: ${new Date(data.updatedAt).toLocaleString('es-CR')}`
@@ -495,9 +495,9 @@ function ConfiguracionContent() {
                   <button
                     type="submit"
                     disabled={savePaymentMutation.isPending}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 transition"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 transition"
                   >
-                    <Save className="h-4 w-4" />
+                    <Save className="h-4 w-4 shrink-0" />
                     {savePaymentMutation.isPending ? 'Guardando...' : 'Guardar pagos SINPE'}
                   </button>
                 ) : null}
@@ -715,7 +715,7 @@ function ConfiguracionContent() {
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 flex items-center justify-between gap-2">
                 <div>
                   <span className="font-semibold text-slate-800">WhatsApp de soporte:</span>{' '}
-                  <span className="font-mono font-bold">{formatSinpePhone(sinpePhone)}</span>
+                  <span className="font-mono font-bold whitespace-nowrap">{formatSinpePhone(sinpePhone)}</span>
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     Usa automáticamente el teléfono SINPE configurado en la pestaña Pagos SINPE.
                   </p>
@@ -729,7 +729,7 @@ function ConfiguracionContent() {
                 </button>
               </div>
 
-              <div className="flex items-center justify-between pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
                 <span className="text-xs text-slate-400">
                   {siteData?.updatedAt
                     ? `Última actualización: ${new Date(siteData.updatedAt).toLocaleString('es-CR')}`
@@ -739,9 +739,9 @@ function ConfiguracionContent() {
                   <button
                     type="submit"
                     disabled={saveSiteMutation.isPending}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 transition"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 transition"
                   >
-                    <Save className="h-4 w-4" />
+                    <Save className="h-4 w-4 shrink-0" />
                     {saveSiteMutation.isPending ? 'Guardando...' : 'Guardar redes'}
                   </button>
                 ) : null}
@@ -925,9 +925,9 @@ function ConfiguracionContent() {
                   <button
                     type="submit"
                     disabled={saveSiteMutation.isPending}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                   >
-                    <Save className="h-4 w-4" />
+                    <Save className="h-4 w-4 shrink-0" />
                     {saveSiteMutation.isPending ? 'Guardando...' : 'Guardar Empresa y Legal'}
                   </button>
                 </div>
@@ -1119,9 +1119,9 @@ function ConfiguracionContent() {
                   <button
                     type="submit"
                     disabled={saveSiteMutation.isPending}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                   >
-                    <Save className="h-4 w-4" />
+                    <Save className="h-4 w-4 shrink-0" />
                     {saveSiteMutation.isPending ? 'Guardando...' : 'Guardar Web Pública'}
                   </button>
                 </div>

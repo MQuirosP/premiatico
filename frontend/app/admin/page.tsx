@@ -389,7 +389,7 @@ export default function AdminDashboardPage() {
                       {(cash?.activeSellersCount ?? 0) === 1
                         ? 'vendedor activo'
                         : 'vendedores activos'}{' '}
-                      · Al día: {cash?.settledSellersCount ?? 0}
+                      · <span className="whitespace-nowrap">Al día: {cash?.settledSellersCount ?? 0}</span>
                     </p>
                   </div>
                 </div>
@@ -403,41 +403,55 @@ export default function AdminDashboardPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    Por recoger (efec.)
-                  </p>
-                  <p className="mt-1 text-sm sm:text-base font-bold text-blue-700 dark:text-blue-400 tabular-nums">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="flex items-center justify-between gap-3 sm:block rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                  <div>
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      Por recoger (efec.)
+                    </p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 sm:hidden">
+                      {cash?.pendingCollectionSellersCount ?? 0}{' '}
+                      {(cash?.pendingCollectionSellersCount ?? 0) === 1 ? 'vendedor' : 'vendedores'}
+                    </p>
+                  </div>
+                  <p className="sm:mt-1 text-sm sm:text-base font-bold text-blue-700 dark:text-blue-400 tabular-nums whitespace-nowrap">
                     {formatCRC(cash?.totalPendingCollection ?? 0)}
                   </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="hidden sm:block text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
                     {cash?.pendingCollectionSellersCount ?? 0}{' '}
                     {(cash?.pendingCollectionSellersCount ?? 0) === 1 ? 'vendedor' : 'vendedores'}
                   </p>
                 </div>
-                <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    Por pagar (com.)
-                  </p>
-                  <p className="mt-1 text-sm sm:text-base font-bold text-red-600 dark:text-red-400 tabular-nums">
+                <div className="flex items-center justify-between gap-3 sm:block rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                  <div>
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      Por pagar (com.)
+                    </p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 sm:hidden">
+                      {cash?.owedToSellersCount ?? 0}{' '}
+                      {(cash?.owedToSellersCount ?? 0) === 1 ? 'vendedor' : 'vendedores'}
+                    </p>
+                  </div>
+                  <p className="sm:mt-1 text-sm sm:text-base font-bold text-red-600 dark:text-red-400 tabular-nums whitespace-nowrap">
                     {formatCRC(cash?.totalOwedToSellers ?? 0)}
                   </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="hidden sm:block text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
                     {cash?.owedToSellersCount ?? 0}{' '}
                     {(cash?.owedToSellersCount ?? 0) === 1 ? 'vendedor' : 'vendedores'}
                   </p>
                 </div>
-                <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                <div className="flex items-center justify-between gap-3 sm:block rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
                   <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     Liquidaciones
                   </p>
-                  <p className="mt-1 text-xs font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                    Cobrado: {formatCRC(cash?.totalCollected ?? 0)}
-                  </p>
-                  <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5 tabular-nums">
-                    Pagado: {formatCRC(cash?.totalPaidOut ?? 0)}
-                  </p>
+                  <div className="text-right sm:text-left">
+                    <p className="sm:mt-1 text-xs font-bold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
+                      Cobrado: {formatCRC(cash?.totalCollected ?? 0)}
+                    </p>
+                    <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5 tabular-nums whitespace-nowrap">
+                      Pagado: {formatCRC(cash?.totalPaidOut ?? 0)}
+                    </p>
+                  </div>
                 </div>
               </div>
 
