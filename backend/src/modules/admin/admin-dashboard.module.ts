@@ -12,6 +12,11 @@ import { NotFoundError } from '../../core/errors.js';
 import { parseCursorPagination, sliceCursorPage } from '../../core/pagination.js';
 import { prisma } from '../../core/prisma.js';
 import { requireAdminAuth } from '../../middlewares/authAdmin.js';
+import {
+  crPhoneSchema,
+  optionalEmailSchema,
+  sanitizedString,
+} from '../../core/input-sanitizers.js';
 import { validate } from '../../middlewares/validate.js';
 import { recordAuditLog } from '../audit/audit.service.js';
 import { cancelOrderTransactional } from '../orders/order-cancel.service.js';
@@ -25,18 +30,9 @@ const customerIdParamSchema = z.object({
 });
 
 const updateCustomerSchema = z.object({
-  fullName: z.string().trim().min(2, 'Ingresá el nombre completo').max(120),
-  phone: z
-    .string()
-    .trim()
-    .min(6, 'Ingresá un teléfono válido')
-    .max(30)
-    .transform((v) => v.replace(/[\s-]/g, '')),
-  email: z
-    .union([z.string().trim().email('Correo electrónico inválido').max(160), z.literal('')])
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v.toLowerCase() : null)),
+  fullName: sanitizedString(2, 120, 'Ingresá el nombre completo'),
+  phone: crPhoneSchema,
+  email: optionalEmailSchema,
 });
 
 export const adminDashboardRouter = Router();

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, CheckCircle2, Loader2, MessageCircle, Save } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
 import { ApiError } from '@/lib/api';
 import {
@@ -11,8 +12,8 @@ import {
   WINNER_SOURCE_TYPE,
   type WinnerDeliveryStatus,
 } from '@/lib/domain-constants';
-import { normalizeCostaRicaPhone } from '@/lib/prize-helpers';
 import { formatCRC } from '@/lib/utils';
+import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import {
   listAdminDrawWinners,
   updateAdminWinnerDelivery,
@@ -238,15 +239,14 @@ export function WinnerDeliveryPanel({
                         {w.order.customer.email ? ` · ${w.order.customer.email}` : ''}
                       </span>
                     </div>
-                    <a
-                      href={`https://wa.me/${normalizeCostaRicaPhone(w.order.customer.phone)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 active:scale-95 transition"
+                    <ActionIconButton
+                      label="Contactar por WhatsApp"
+                      tone="emerald"
+                      href={buildWhatsAppUrl(w.order.customer.phone)}
+                      external
                     >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      WhatsApp
-                    </a>
+                      <MessageCircle className="h-4 w-4" />
+                    </ActionIconButton>
                   </div>
                 ) : (
                   <div className="rounded-xl bg-amber-50 px-3.5 py-2 text-xs text-amber-800">

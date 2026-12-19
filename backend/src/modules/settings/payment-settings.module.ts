@@ -1,5 +1,13 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
+import {
+  optionalEmailSchema,
+  optionalSafeUrlSchema,
+  sanitizedString,
+  sanitizeMultilineText,
+  sanitizeText,
+  sinpePhoneSchema,
+} from '../../core/input-sanitizers.js';
 import { prisma } from '../../core/prisma.js';
 import { deleteRedisCacheKeys, getOrSetRedisJson } from '../../core/redis.js';
 import { requireAdminAuth, requireAdminRole } from '../../middlewares/authAdmin.js';
@@ -57,46 +65,30 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsConfig = {
   companyWebsite: null,
 };
 
-const optionalUrlSchema = z
-  .string()
-  .trim()
-  .max(300)
-  .optional()
-  .nullable()
-  .transform((val) => (val && val.length > 0 ? val : null))
-  .refine((val) => !val || /^https?:\/\/.+/i.test(val), {
-    message: 'Ingresá una URL válida que inicie con http:// o https://',
-  });
+const optionalUrlSchema = optionalSafeUrlSchema;
 
 const optionalText = (maxLen: number) =>
   z
     .string()
-    .trim()
     .max(maxLen)
+    .transform(sanitizeText)
     .optional()
     .nullable()
     .transform((val) => (val && val.length > 0 ? val : null));
 
 export const updatePaymentSettingsSchema = z.object({
-  sinpePhone: z
-    .string()
-    .trim()
-    .regex(/^[0-9\-\s]{8,15}$/, 'Ingresá un número SINPE válido de Costa Rica (8 dígitos)')
-    .transform((val) => val.replace(/[\s-]/g, ''))
-    .refine((digits) => digits.length === 8, {
-      message: 'El número SINPE debe tener exactamente 8 dígitos',
-    }),
-  sinpeHolderName: z
-    .string()
-    .trim()
-    .min(3, 'Ingresá el nombre del titular (mínimo 3 caracteres)')
-    .max(120),
+  sinpePhone: sinpePhoneSchema,
+  sinpeHolderName: sanitizedString(3, 120, 'Ingresá el nombre del titular (mínimo 3 caracteres)'),
   sinpeBankName: optionalText(80),
   sinpeInstructions: z
     .string()
-    .trim()
-    .min(10, 'Las instrucciones deben tener al menos 10 caracteres')
-    .max(600),
+    .transform(sanitizeMultilineText)
+    .pipe(
+      z
+        .string()
+        .min(10, 'Las instrucciones deben tener al menos 10 caracteres')
+        .max(600),
+    ),
   sinpeDetailNotice: optionalText(240),
 });
 
@@ -112,16 +104,7 @@ export const updateSiteSettingsSchema = z.object({
   companyLegalName: optionalText(160),
   companyLegalId: optionalText(60),
   companyAddress: optionalText(260),
-  companyEmail: z
-    .string()
-    .trim()
-    .max(160)
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.length > 0 ? val : null))
-    .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), {
-      message: 'Ingresá un correo electrónico válido',
-    }),
+  companyEmail: optionalEmailSchema,
   companyWebsite: optionalUrlSchema,
 });
 

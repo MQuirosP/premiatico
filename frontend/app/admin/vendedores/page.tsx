@@ -5,6 +5,7 @@ import {
   ArrowDownCircle,
   ArrowUpCircle,
   BarChart3,
+  Check,
   CheckCircle2,
   Info,
   Loader2,
@@ -20,7 +21,9 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
+import { PercentStepper } from '@/components/ui/percent-stepper';
 import { PremiumDatePicker } from '@/components/ui/premium-date-time-picker';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
@@ -840,17 +843,16 @@ function AdminVendedoresInner() {
                               Saldo: {formatSignedCRC(m.balanceAfter)}
                             </span>
                             {isReversibleManualMovement(m, selectedAccount.movements) ? (
-                              <button
-                                type="button"
+                              <ActionIconButton
+                                label="Reversar movimiento"
+                                tone="red"
                                 onClick={() => {
                                   setReverseReason('');
                                   setMovementToReverse(m);
                                 }}
-                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100"
                               >
-                                <RotateCcw className="h-3 w-3" />
-                                Reversar
-                              </button>
+                                <RotateCcw className="h-4 w-4" />
+                              </ActionIconButton>
                             ) : null}
                           </div>
                         </div>
@@ -910,17 +912,16 @@ function AdminVendedoresInner() {
                               </td>
                               <td className="px-4 py-3 text-right whitespace-nowrap">
                                 {canReverse ? (
-                                  <button
-                                    type="button"
+                                  <ActionIconButton
+                                    label="Reversar movimiento"
+                                    tone="red"
                                     onClick={() => {
                                       setReverseReason('');
                                       setMovementToReverse(m);
                                     }}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 dark:border-red-800/60 dark:bg-red-950/40 px-2.5 py-1 text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-100"
                                   >
-                                    <RotateCcw className="h-3 w-3" />
-                                    Reversar
-                                  </button>
+                                    <RotateCcw className="h-4 w-4" />
+                                  </ActionIconButton>
                                 ) : (
                                   <span className="text-xs text-slate-400">—</span>
                                 )}
@@ -1115,20 +1116,12 @@ function AdminVendedoresInner() {
                             <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
                               Comisión (%)
                             </label>
-                            <div className="relative">
-                              <input
-                                type="number"
-                                min={0}
-                                max={100}
-                                step="0.5"
-                                value={overridePercent}
-                                onChange={(e) => setOverridePercent(e.target.value)}
-                                className="h-10 w-full rounded-xl border border-slate-300 bg-white pl-3 pr-8 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                              />
-                              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
-                                %
-                              </span>
-                            </div>
+                            <PercentStepper
+                              value={overridePercent}
+                              onChange={setOverridePercent}
+                              size="md"
+                              ariaLabel="Comisión por campaña"
+                            />
                           </div>
                           <button
                             type="submit"
@@ -1194,19 +1187,18 @@ function AdminVendedoresInner() {
                               <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 tabular-nums dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300">
                                 {(ov.commissionBps / 100).toFixed(2)}%
                               </span>
-                              <button
-                                type="button"
-                                aria-label={`Eliminar regla de ${ov.seller.name} en ${ov.campaign.title}`}
+                              <ActionIconButton
+                                label={`Eliminar regla de ${ov.seller.name} en ${ov.campaign.title}`}
+                                tone="red"
                                 onClick={() =>
                                   deleteOverrideMutation.mutate({
                                     sId: ov.sellerId,
                                     cId: ov.campaignId,
                                   })
                                 }
-                                className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 active:scale-95 transition dark:hover:bg-red-950/40"
                               >
                                 <Trash2 className="h-4 w-4" />
-                              </button>
+                              </ActionIconButton>
                             </div>
                           </div>
                         );
@@ -1359,50 +1351,33 @@ function SellerDefaultCommissionRow({
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        <div className="relative">
-          <input
-            type="number"
-            min={0}
-            max={100}
-            step="0.5"
-            value={pct}
-            onChange={(e) => setPct(e.target.value)}
-            aria-label={`Comisión base de ${seller.name}`}
-            className="h-9 w-24 rounded-xl border border-slate-300 bg-white pl-2.5 pr-7 text-sm font-semibold text-slate-900 tabular-nums focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-          />
-          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
-            %
-          </span>
-        </div>
-        {isDirty || isSaving ? (
-          <>
-            <button
-              type="button"
-              disabled={isSaving}
-              onClick={() => setPct(savedPctStr)}
-              title="Descartar cambio"
-              aria-label={`Descartar cambio de ${seller.name}`}
-              className="h-9 w-9 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:opacity-50 active:scale-95 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              disabled={isSaving}
-              onClick={() => onSave(draftBps)}
-              className="h-9 min-w-[88px] inline-flex items-center justify-center gap-1 rounded-xl bg-blue-600 px-3 text-xs font-bold text-white hover:bg-blue-700 shadow-sm disabled:opacity-60 active:scale-95 transition"
-            >
-              {isSaving ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Guardando
-                </>
-              ) : (
-                'Guardar'
-              )}
-            </button>
-          </>
-        ) : null}
+        <PercentStepper
+          value={pct}
+          onChange={setPct}
+          size="sm"
+          disabled={isSaving}
+          ariaLabel={`Comisión base de ${seller.name}`}
+        />
+        <ActionIconButton
+          label={isDirty ? `Descartar cambio de ${seller.name}` : 'Sin cambios por descartar'}
+          tone="slate"
+          disabled={!isDirty || isSaving}
+          onClick={() => setPct(savedPctStr)}
+        >
+          <RotateCcw className="h-4 w-4" />
+        </ActionIconButton>
+        <ActionIconButton
+          label={isSaving ? 'Guardando...' : isDirty ? `Guardar comisión de ${seller.name}` : 'Sin cambios por guardar'}
+          tone="blue"
+          disabled={!isDirty || isSaving}
+          onClick={() => onSave(draftBps)}
+        >
+          {isSaving ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Check className="h-4 w-4" />
+          )}
+        </ActionIconButton>
       </div>
     </div>
   );

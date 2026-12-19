@@ -14,6 +14,7 @@ import {
 import { useRef, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
+import { buildWhatsAppUrl, usePreferDesktopWhatsApp } from '@/lib/whatsapp';
 import { uploadProofRequest, type PublicOrderDetail } from '@/services/checkout';
 
 interface PendingSinpeOrderCardProps {
@@ -73,17 +74,16 @@ export function PendingSinpeOrderCard({ order, accessToken }: PendingSinpeOrderC
     }
   };
 
-  const sinpeDigits = sinpe.receiverPhone.replace(/\D/g, '');
-  const whatsappText = encodeURIComponent(
-    `Hola, adjunto mi comprobante SINPE Móvil para el pase ${order.publicReference} (${order.campaign.title}) por ${formatCRC(order.totalAmount)}.`,
+  const preferDesktopWhatsApp = usePreferDesktopWhatsApp();
+  const whatsappText = `Hola, adjunto mi comprobante SINPE Móvil para el pase ${order.publicReference} (${order.campaign.title}) por ${formatCRC(order.totalAmount)}.`;
+  const whatsappHref = buildWhatsAppUrl(
+    sinpe.receiverPhone,
+    whatsappText,
+    preferDesktopWhatsApp,
   );
-  const whatsappHref =
-    sinpeDigits.length === 8
-      ? `https://wa.me/506${sinpeDigits}?text=${whatsappText}`
-      : `https://wa.me/${sinpeDigits}?text=${whatsappText}`;
 
   return (
-    <section className="rounded-2xl border border-blue-200 bg-white p-5 sm:p-6 shadow-sm space-y-5">
+    <section className="min-w-0 overflow-hidden rounded-2xl border border-blue-200 bg-white p-5 sm:p-6 shadow-sm space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
         <div className="flex items-center gap-2 text-blue-700">
           <Smartphone className="h-5 w-5" />
@@ -222,10 +222,12 @@ export function PendingSinpeOrderCard({ order, accessToken }: PendingSinpeOrderC
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="flex-1 min-w-0 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <Upload className="h-4 w-4" />
-              {selectedFile ? selectedFile.name : 'Seleccionar comprobante'}
+              <Upload className="h-4 w-4 shrink-0" />
+              <span className="truncate">
+                {selectedFile ? selectedFile.name : 'Seleccionar comprobante'}
+              </span>
             </button>
 
             {selectedFile ? (

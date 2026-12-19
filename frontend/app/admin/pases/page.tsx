@@ -5,6 +5,7 @@ import { ExternalLink, Eye, Loader2, Plus, Sparkles, Ticket, Trash2, Wand2, X } 
 import { useEffect, useMemo, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { PassAiGeneratorPanel } from '@/components/admin/pass-ai-generator-panel';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ViewModeToggle, usePersistedViewMode } from '@/components/ui/view-mode-toggle';
@@ -467,20 +468,18 @@ export default function AdminPassesPage() {
                         </button>
                       ) : null}
 
-                      <button
-                        type="button"
-                        title="Eliminar diseño"
-                        aria-label={`Eliminar ${group.baseName}`}
+                      <ActionIconButton
+                        label={`Eliminar ${group.baseName}`}
+                        tone="red"
                         disabled={rowBusy}
                         onClick={() => setGroupToDelete(group)}
-                        className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 active:scale-95 transition dark:hover:bg-red-950/50 dark:hover:text-red-400"
                       >
                         {isDeletingThis ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         )}
-                      </button>
+                      </ActionIconButton>
                     </div>
                   </div>
                 );
@@ -528,20 +527,18 @@ export default function AdminPassesPage() {
                           </span>
                         </div>
 
-                        <button
-                          type="button"
-                          title="Eliminar diseño"
-                          aria-label={`Eliminar ${group.baseName}`}
+                        <ActionIconButton
+                          label={`Eliminar ${group.baseName}`}
+                          tone="red"
                           disabled={cardBusy}
                           onClick={() => setGroupToDelete(group)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 active:scale-95 transition dark:hover:bg-red-950/50 dark:hover:text-red-400"
                         >
                           {isDeletingThis ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
                             <Trash2 className="h-4 w-4" />
                           )}
-                        </button>
+                        </ActionIconButton>
                       </div>
 
                       <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">

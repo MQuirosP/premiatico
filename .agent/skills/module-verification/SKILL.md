@@ -17,7 +17,8 @@ Antes de marcar cualquier módulo o fase como completada:
    - Compatible con `output: 'export'` (sin `cookies()`, `headers()`, Server Actions ni API Routes).
    - Páginas desacopladas en subcomponentes reutilizables; tablas admin con vista *cards* en móvil (`sm:hidden`) y tabla en desktop (`hidden sm:block`).
    - Terminología oficial (`Pase`, `Ficha`, `Fichas de regalo`, `Combo`) y formato de moneda en CRC (`₡`).
-   - **Estándar de Chips Interactivos y Selectores:** Usar `ViewChip` / `NavChip` para acciones de navegación e inspección, y `AppSelect` en lugar de `<select>` nativos.
+   - **Estándar de Chips, Acciones e Inputs (UI/UX):** Usar `ViewChip` / `NavChip` para navegación e inspección, `AppSelect` en lugar de `<select>` nativos, `ActionIconButton` (solo ícono + tooltip aislado con `group/action`, sin mezclar datos numéricos dentro del botón y reservando espacio en filas inline), `PercentStepper` para porcentajes y `FieldErrorTooltip` para validación en tiempo real sin deformar formularios.
+   - **Sanitización:** Validar y sanitizar entradas en frontend (`form-validators.ts`) y backend (`input-sanitizers.ts`).
    - **Configuración separada:** Verificar que ajustes de cobro SINPE vayan en `PaymentSettings` y ajustes públicos/legales en `SiteSettings`.
 3. **Pruebas y Compilación:**
    - Ejecutar `npx tsc --noEmit` en `backend/` y `frontend/`.

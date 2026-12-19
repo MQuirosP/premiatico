@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
+  AlertCircle,
   Banknote,
   CheckCircle2,
   ExternalLink,
@@ -15,9 +16,16 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { AppSelect } from '@/components/ui/app-select';
+import { FieldErrorTooltip } from '@/components/ui/field-error-tooltip';
 import { NumberPicker } from '@/components/shared/number-picker';
 import { SellerSinpeQrCard } from '@/components/seller/seller-sinpe-qr-card';
 import { ApiError } from '@/lib/api';
+import {
+  normalizePhoneInput,
+  sanitizeInputText,
+  validateCustomerField,
+  type CustomerFieldName,
+} from '@/lib/form-validators';
 import { formatCRC } from '@/lib/utils';
 import { checkCampaignNumbersRequest } from '@/services/campaigns';
 import {
@@ -44,6 +52,12 @@ export default function SellerPosPage() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    fullName?: string;
+    phone?: string;
+    email?: string;
+  }>({});
+  const [touchedFields, setTouchedFields] = useState<Partial<Record<CustomerFieldName, boolean>>>({});
   const [createdOrder, setCreatedOrder] = useState<SellerOrderCreated | null>(null);
   const [rotationsUsed, setRotationsUsed] = useState(0);
   const [previewNonce, setPreviewNonce] = useState(0);
@@ -208,11 +222,35 @@ export default function SellerPosPage() {
     setRotationsUsed(0);
     setPreviewNonce((n) => n + 1);
     setErrorMsg(null);
+    setFieldErrors({});
+    setTouchedFields({});
+  };
+
+  const handleCustomerFieldChange = (field: CustomerFieldName, value: string) => {
+    if (field === 'fullName') setFullName(value);
+    else if (field === 'phone') setPhone(value);
+    else setEmail(value);
+
+    if (touchedFields[field] || fieldErrors[field]) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        [field]: validateCustomerField(field, value),
+      }));
+    }
+  };
+
+  const handleCustomerFieldBlur = (field: CustomerFieldName, value: string) => {
+    setTouchedFields((prev) => ({ ...prev, [field]: true }));
+    setFieldErrors((prev) => ({
+      ...prev,
+      [field]: validateCustomerField(field, value),
+    }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setFieldErrors({});
     if (!selectedCampaign || !selectedCombo) {
       setErrorMsg('Seleccioná una campaña y un combo válidos.');
       return;
@@ -228,6 +266,20 @@ export default function SellerPosPage() {
       selectionMode === 'MANUAL' &&
       selectedCampaign.allowManualSelection !== false &&
       manualNumbers.length > 0;
+
+    const cleanName = sanitizeInputText(fullName);
+    const cleanEmail = email.trim().toLowerCase();
+    const nextFieldErrors: { fullName?: string; phone?: string; email?: string } = {
+      fullName: validateCustomerField('fullName', fullName),
+      phone: validateCustomerField('phone', phone),
+      email: validateCustomerField('email', email),
+    };
+    setTouchedFields({ fullName: true, phone: true, email: true });
+
+    if (nextFieldErrors.fullName || nextFieldErrors.phone || nextFieldErrors.email) {
+      setFieldErrors(nextFieldErrors);
+      return;
+    }
 
     createMutation.mutate({
       campaignId: selectedCampaign.id,
@@ -246,9 +298,9 @@ export default function SellerPosPage() {
           ? crypto.randomUUID()
           : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       customer: {
-        fullName,
-        phone,
-        email: email.trim() || null,
+        fullName: cleanName,
+        phone: normalizePhoneInput(phone),
+        email: cleanEmail || null,
       },
     });
   };
@@ -361,6 +413,7 @@ export default function SellerPosPage() {
         </div>
       ) : (
         <form
+          noValidate
           onSubmit={handleSubmit}
           className="rounded-2xl border bg-white p-5 sm:p-6 shadow-sm space-y-5 dark:border-slate-800 dark:bg-slate-900"
         >
@@ -600,44 +653,65 @@ export default function SellerPosPage() {
 
           <div className="border-t pt-4 space-y-4">
             <h2 className="text-sm font-bold text-slate-800">Datos del cliente</h2>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
+            <div className="grid gap-4 sm:grid-cols-3 items-start">
+              <div className="relative">
                 <label className="block text-xs font-medium text-slate-600 mb-1">
                   Nombre completo *
                 </label>
                 <input
-                  required
                   type="text"
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={(e) => handleCustomerFieldChange('fullName', e.target.value)}
+                  onBlur={(e) => handleCustomerFieldBlur('fullName', e.target.value)}
                   placeholder="Ej. Carlos Mora"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  aria-invalid={Boolean(fieldErrors.fullName)}
+                  className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                    fieldErrors.fullName
+                      ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                  }`}
                 />
+                <FieldErrorTooltip message={fieldErrors.fullName} />
               </div>
-              <div>
+              <div className="relative">
                 <label className="block text-xs font-medium text-slate-600 mb-1">
                   Teléfono / WhatsApp *
                 </label>
                 <input
-                  required
                   type="tel"
+                  inputMode="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => handleCustomerFieldChange('phone', e.target.value)}
+                  onBlur={(e) => handleCustomerFieldBlur('phone', e.target.value)}
                   placeholder="88887777"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  aria-invalid={Boolean(fieldErrors.phone)}
+                  className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                    fieldErrors.phone
+                      ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                  }`}
                 />
+                <FieldErrorTooltip message={fieldErrors.phone} />
               </div>
-              <div>
+              <div className="relative">
                 <label className="block text-xs font-medium text-slate-600 mb-1">
                   Correo (opcional)
                 </label>
                 <input
                   type="email"
+                  inputMode="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => handleCustomerFieldChange('email', e.target.value)}
+                  onBlur={(e) => handleCustomerFieldBlur('email', e.target.value)}
                   placeholder="cliente@correo.com"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                    fieldErrors.email
+                      ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                  }`}
                 />
+                <FieldErrorTooltip message={fieldErrors.email} />
               </div>
             </div>
           </div>

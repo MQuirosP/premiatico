@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
@@ -270,13 +271,13 @@ export default function AdminFinanzasPage() {
                               <span className="font-bold text-red-700">
                                 {formatCRC(exp.amount)}
                               </span>
-                              <button
-                                type="button"
+                              <ActionIconButton
+                                label="Eliminar gasto"
+                                tone="red"
                                 onClick={() => deleteMutation.mutate(exp.id)}
-                                className="rounded-lg p-1 text-red-600 hover:bg-red-50"
                               >
                                 <Trash2 className="h-4 w-4" />
-                              </button>
+                              </ActionIconButton>
                             </div>
                           </div>
                         ))}

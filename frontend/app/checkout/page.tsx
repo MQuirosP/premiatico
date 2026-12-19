@@ -12,9 +12,15 @@ import { SinpePaymentStep } from '@/components/checkout/sinpe-payment-step';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { FieldErrorTooltip } from '@/components/ui/field-error-tooltip';
 import { CheckoutSkeleton, Skeleton } from '@/components/ui/skeleton';
 import { NavChip } from '@/components/ui/view-chip';
 import { ApiError } from '@/lib/api';
+import {
+  isValidPhoneCR,
+  normalizePhoneInput,
+  sanitizeInputText,
+} from '@/lib/form-validators';
 import { formatCRC } from '@/lib/utils';
 import {
   cancelOrderRequest,
@@ -28,13 +34,20 @@ import {
 } from '@/services/checkout';
 
 const customerSchema = z.object({
-  firstName: z.string().trim().min(2, 'Ingresá tu nombre'),
-  lastName: z.string().trim().min(2, 'Ingresá tus apellidos'),
+  firstName: z
+    .string()
+    .transform(sanitizeInputText)
+    .pipe(z.string().min(2, 'Ingresá tu nombre').max(60)),
+  lastName: z
+    .string()
+    .transform(sanitizeInputText)
+    .pipe(z.string().min(2, 'Ingresá tus apellidos').max(80)),
   phone: z
     .string()
     .trim()
-    .regex(/^[0-9+\-\s]{8,20}$/, 'Ingresá un número de teléfono válido (8 dígitos)'),
-  email: z.string().trim().email('Ingresá un correo válido'),
+    .refine(isValidPhoneCR, 'Ingresá un número de teléfono válido (8 dígitos)')
+    .transform(normalizePhoneInput),
+  email: z.string().trim().toLowerCase().email('Ingresá un correo válido').max(160),
 });
 
 type CustomerForm = z.infer<typeof customerSchema>;
@@ -328,6 +341,7 @@ function CheckoutContent() {
 
               <form
                 id="checkout-customer-form"
+                noValidate
                 onSubmit={handleSubmit((values) => {
                   if (!session || isSessionExpired) return;
                   orderMutation.mutate({
@@ -339,37 +353,41 @@ function CheckoutContent() {
                 className="space-y-4"
               >
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
+                  <div className="relative">
                     <label className="block text-sm font-semibold text-slate-700 mb-1">
                       Nombre <span className="text-red-500">*</span>
                     </label>
                     <input
                       autoComplete="given-name"
                       {...register('firstName')}
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                      className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 ${
+                        errors.firstName
+                          ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                          : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                      }`}
                       placeholder="Ej. María"
                     />
-                    {errors.firstName ? (
-                      <p className="mt-1 text-xs text-red-600">{errors.firstName.message}</p>
-                    ) : null}
+                    <FieldErrorTooltip message={errors.firstName?.message} />
                   </div>
-                  <div>
+                  <div className="relative">
                     <label className="block text-sm font-semibold text-slate-700 mb-1">
                       Apellidos <span className="text-red-500">*</span>
                     </label>
                     <input
                       autoComplete="family-name"
                       {...register('lastName')}
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                      className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 ${
+                        errors.lastName
+                          ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                          : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                      }`}
                       placeholder="Ej. Rojas Brenes"
                     />
-                    {errors.lastName ? (
-                      <p className="mt-1 text-xs text-red-600">{errors.lastName.message}</p>
-                    ) : null}
+                    <FieldErrorTooltip message={errors.lastName?.message} />
                   </div>
                 </div>
 
-                <div>
+                <div className="relative">
                   <label className="block text-sm font-semibold text-slate-700 mb-1">
                     Teléfono (SINPE / WhatsApp) <span className="text-red-500">*</span>
                   </label>
@@ -378,15 +396,17 @@ function CheckoutContent() {
                     inputMode="tel"
                     autoComplete="tel"
                     {...register('phone')}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 ${
+                      errors.phone
+                        ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                        : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                    }`}
                     placeholder="88887777"
                   />
-                  {errors.phone ? (
-                    <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>
-                  ) : null}
+                  <FieldErrorTooltip message={errors.phone?.message} />
                 </div>
 
-                <div>
+                <div className="relative">
                   <label className="block text-sm font-semibold text-slate-700 mb-1">
                     Dirección de correo electrónico <span className="text-red-500">*</span>
                   </label>
@@ -394,12 +414,14 @@ function CheckoutContent() {
                     type="email"
                     autoComplete="email"
                     {...register('email')}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 ${
+                      errors.email
+                        ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                        : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                    }`}
                     placeholder="maria@ejemplo.com"
                   />
-                  {errors.email ? (
-                    <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>
-                  ) : null}
+                  <FieldErrorTooltip message={errors.email?.message} />
                 </div>
               </form>
             </section>

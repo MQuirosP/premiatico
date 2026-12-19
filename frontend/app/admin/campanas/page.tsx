@@ -22,6 +22,7 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { CampaignCombosPanel } from '@/components/admin/campaign-combos-panel';
 import { CampaignWizard } from '@/components/admin/campaign-wizard';
 import { SpotlightTour, type SpotlightStep } from '@/components/admin/spotlight-tour';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import {
@@ -222,102 +223,98 @@ export default function AdminCampaignsPage() {
     return (
       <div className="flex flex-wrap items-center justify-end gap-1.5">
         {!isClosed && c.legalApprovalStatus !== 'APPROVED' && (
-          <button
-            type="button"
+          <ActionIconButton
+            label="Aprobar autorización legal"
+            tone="blue"
             disabled={rowBusy}
             onClick={() => {
               setLegalCampaignId(c.id);
               setLegalRef(c.legalApprovalReference ?? '');
             }}
-            className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60 active:scale-95 transition"
           >
-            <ShieldCheck className="h-3.5 w-3.5" /> Aprobar legal
-          </button>
+            <ShieldCheck className="h-4 w-4" />
+          </ActionIconButton>
         )}
         {!isClosed && (
-          <button
-            type="button"
+          <ActionIconButton
+            label="Agregar combo"
+            tone="amber"
             disabled={rowBusy}
             onClick={() => setComboCampaignId(c.id)}
-            className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 hover:border-amber-300 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
           >
-            <Ticket className="h-3.5 w-3.5" /> + Combo
-          </button>
+            <Ticket className="h-4 w-4" />
+          </ActionIconButton>
         )}
       {(c.status === 'DRAFT' || c.status === 'PAUSED') && (
-        <button
-          type="button"
+        <ActionIconButton
+          label={transitionAction === 'publish' ? 'Publicando...' : 'Publicar campaña'}
+          tone="emerald"
           disabled={rowBusy}
           onClick={() => transitionMutation.mutate({ id: c.id, action: 'publish' })}
-          className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:border-emerald-300 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
         >
           {transitionAction === 'publish' ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <CheckCircle2 className="h-3.5 w-3.5" />
+            <CheckCircle2 className="h-4 w-4" />
           )}
-          {transitionAction === 'publish' ? 'Publicando...' : 'Publicar'}
-        </button>
+        </ActionIconButton>
       )}
       {c.status === 'ACTIVE' && (
-        <button
-          type="button"
+        <ActionIconButton
+          label={transitionAction === 'pause' ? 'Pausando...' : 'Pausar campaña'}
+          tone="amber"
           disabled={rowBusy}
           onClick={() => transitionMutation.mutate({ id: c.id, action: 'pause' })}
-          className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 hover:border-amber-300 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
         >
           {transitionAction === 'pause' ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <PauseCircle className="h-3.5 w-3.5" />
+            <PauseCircle className="h-4 w-4" />
           )}
-          {transitionAction === 'pause' ? 'Pausando...' : 'Pausar'}
-        </button>
+        </ActionIconButton>
       )}
       {c.status === 'DRAFT' && (
-        <button
-          type="button"
+        <ActionIconButton
+          label={isDeletingRow ? 'Eliminando...' : 'Eliminar campaña'}
+          tone="red"
           disabled={rowBusy}
           onClick={() => deleteCampaignMutation.mutate(c.id)}
-          className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 hover:border-red-300 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
         >
           {isDeletingRow ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" />
           )}
-          {isDeletingRow ? 'Eliminando...' : 'Eliminar'}
-        </button>
+        </ActionIconButton>
       )}
       {c.status !== 'DRAFT' && !isClosed && (
-        <button
-          type="button"
+        <ActionIconButton
+          label={transitionAction === 'close' ? 'Cerrando...' : 'Cerrar campaña'}
+          tone="red"
           disabled={rowBusy}
           onClick={() => transitionMutation.mutate({ id: c.id, action: 'close' })}
-          className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 hover:border-red-300 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
         >
           {transitionAction === 'close' ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <XCircle className="h-3.5 w-3.5" />
+            <XCircle className="h-4 w-4" />
           )}
-          {transitionAction === 'close' ? 'Cerrando...' : 'Cerrar'}
-        </button>
+        </ActionIconButton>
       )}
-      <Link
-        data-tour="configure-btn"
+      <ActionIconButton
+        label="Configurar campaña"
+        tone="slate"
         href={`/admin/campanas/detalle?id=${encodeURIComponent(c.id)}`}
-        className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:border-slate-300 hover:shadow-sm active:scale-95 transition"
       >
-        <Settings className="h-3.5 w-3.5" /> Configurar
-      </Link>
-      <Link
-        data-tour="draws-btn"
+        <Settings className="h-4 w-4" />
+      </ActionIconButton>
+      <ActionIconButton
+        label="Centro de sorteos"
+        tone="amber"
         href={`/admin/sorteos?campaignId=${encodeURIComponent(c.id)}`}
-        className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 hover:border-amber-300 hover:shadow-sm active:scale-95 transition"
       >
-        <Trophy className="h-3.5 w-3.5" /> Sorteos
-      </Link>
+        <Trophy className="h-4 w-4" />
+      </ActionIconButton>
     </div>
     );
   };

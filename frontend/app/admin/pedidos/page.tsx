@@ -1,15 +1,25 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Eye, Loader2, Receipt, Search, Upload, X, XCircle } from 'lucide-react';
+import {
+  Check,
+  FileCheck2,
+  Loader2,
+  Receipt,
+  Search,
+  Ticket,
+  Upload,
+  X,
+  XCircle,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { ProofReviewModal } from '@/components/admin/proof-review-modal';
 import { FichasModal, type FichasModalEntry } from '@/components/shared/fichas-modal';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
 import { TableSkeleton } from '@/components/ui/skeleton';
-import { ViewChip } from '@/components/ui/view-chip';
 import { ApiError } from '@/lib/api';
 import { PAYMENT_STATUS_BADGES } from '@/lib/domain-constants';
 import { formatCRC } from '@/lib/utils';
@@ -265,30 +275,32 @@ export default function AdminPedidosPage() {
       });
     };
 
+    const tooltipAlign = alignRight ? 'right' : 'left';
+
     return (
       <div className={`inline-flex flex-wrap items-center gap-1.5 ${alignRight ? 'justify-end' : ''}`}>
         {p.status === 'PENDING' && p.order.status === 'PENDING_PAYMENT' ? (
           <>
-            <button
-              type="button"
-              title="Adjuntar comprobante enviado por el cliente"
+            <ActionIconButton
+              label={isAttachingProof ? 'Subiendo comprobante...' : 'Adjuntar comprobante'}
+              tone="blue"
+              tooltipAlign={tooltipAlign}
               disabled={rowBusy}
               onClick={() => {
                 setUploadProofTargetId(p.id);
                 proofFileInputRef.current?.click();
               }}
-              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 py-2 sm:py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60 active:scale-95 transition"
             >
               {isAttachingProof ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <Upload className="h-3.5 w-3.5" />
+                <Upload className="h-4 w-4" />
               )}
-              {isAttachingProof ? 'Subiendo...' : 'Adjuntar'}
-            </button>
-            <button
-              type="button"
-              title="Aprobar indicando número o nota de comprobante"
+            </ActionIconButton>
+            <ActionIconButton
+              label="Aprobar con nota"
+              tone="emerald"
+              tooltipAlign={tooltipAlign}
               disabled={rowBusy}
               onClick={() => {
                 setPendingApproveError(null);
@@ -300,33 +312,31 @@ export default function AdminPedidosPage() {
                   amount: p.amount,
                 });
               }}
-              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 sm:py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:border-emerald-400 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
             >
-              <Check className="h-3.5 w-3.5" />
-              Aprobar con nota
-            </button>
+              <Check className="h-4 w-4" />
+            </ActionIconButton>
           </>
         ) : null}
 
         {p.status === 'UNDER_REVIEW' ? (
           <>
-            <button
-              type="button"
-              title="Aprobar pago"
+            <ActionIconButton
+              label={isApprovingRow ? 'Aprobando pago...' : 'Aprobar pago'}
+              tone="emerald"
+              tooltipAlign={tooltipAlign}
               disabled={rowBusy}
               onClick={() => approveMutation.mutate(p.id)}
-              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 sm:py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:border-emerald-400 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
             >
               {isApprovingRow ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <Check className="h-3.5 w-3.5" />
+                <Check className="h-4 w-4" />
               )}
-              {isApprovingRow ? 'Aprobando...' : 'Aprobar'}
-            </button>
-            <button
-              type="button"
-              title="Rechazar pago"
+            </ActionIconButton>
+            <ActionIconButton
+              label={isRejectingRow ? 'Rechazando pago...' : 'Rechazar pago'}
+              tone="red"
+              tooltipAlign={tooltipAlign}
               disabled={rowBusy}
               onClick={() => {
                 setRejectModalError(null);
@@ -338,32 +348,30 @@ export default function AdminPedidosPage() {
                   amount: p.amount,
                 });
               }}
-              className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 hover:border-red-400 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
             >
               {isRejectingRow ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               )}
-              {isRejectingRow ? 'Rechazando...' : 'Rechazar'}
-            </button>
+            </ActionIconButton>
           </>
         ) : null}
 
         {canCancelOrder ? (
-          <button
-            type="button"
+          <ActionIconButton
+            label={isCancellingRow ? 'Anulando orden...' : 'Anular orden'}
+            tone="red"
+            tooltipAlign={tooltipAlign}
             disabled={rowBusy}
             onClick={openCancelModal}
-            className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 hover:border-red-400 hover:shadow-sm disabled:opacity-60 active:scale-95 transition"
           >
             {isCancellingRow ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <XCircle className="h-3.5 w-3.5" />
+              <XCircle className="h-4 w-4" />
             )}
-            {isCancellingRow ? 'Anulando...' : 'Anular'}
-          </button>
+          </ActionIconButton>
         ) : null}
       </div>
     );
@@ -507,102 +515,105 @@ export default function AdminPedidosPage() {
                 const isPartner = p.order.channel === 'PARTNER';
                 const isSeller = p.order.channel === 'SELLER';
                 const canCancelOrder =
-                  p.order.status === 'CONFIRMED' && p.order.campaign.status === 'ACTIVE';
+                  (p.order.status === 'CONFIRMED' || p.order.status === 'PENDING_PAYMENT') &&
+                  p.order.campaign.status === 'ACTIVE';
                 const proof = p.proofs[0];
                 const comboLabel =
                   p.order.items?.map((item) => item.comboNameSnapshot).join(', ') || 'Combo';
 
+                const channelLabel = isPartner
+                  ? (p.order.partnerCode ?? 'Bancas')
+                  : isSeller
+                    ? `Vendedor${p.order.seller?.name ? `: ${p.order.seller.name}` : ''}`
+                    : 'Web';
+
                 return (
-                  <div key={p.id} className="p-4 space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-sm font-bold text-slate-900">
-                            {p.order.publicReference}
-                          </span>
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-                              isPartner
-                                ? 'bg-purple-100 text-purple-800'
-                                : isSeller
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            {isPartner
-                              ? (p.order.partnerCode ?? 'BANCAS')
-                              : isSeller
-                                ? `VENDEDOR${p.order.seller?.name ? ` · ${p.order.seller.name}` : ''}`
-                                : 'WEB'}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 inline-block rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
-                          {p.order.campaign.title}
-                        </div>
-                      </div>
+                  <div key={p.id} className="p-4 space-y-2.5">
+                    {/* Fila 1: Referencia y Estado (sin saltos de línea) */}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-sm font-bold text-slate-900 whitespace-nowrap dark:text-slate-100">
+                        {p.order.publicReference}
+                      </span>
                       <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badge.className}`}
+                        className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badge.className}`}
                       >
                         {badge.label}
                       </span>
                     </div>
 
-                    <div className="text-xs text-slate-600 space-y-0.5">
-                      <p className="font-semibold text-slate-900">{p.order.customer.fullName}</p>
-                      <p className="break-all">
-                        {p.order.customer.phone} · {p.order.customer.email ?? '—'}
-                      </p>
+                    {/* Fila 2: Contexto limpio (Campaña · Canal) */}
+                    <p className="text-xs font-medium text-blue-700 truncate dark:text-blue-400">
+                      {p.order.campaign.title}{' '}
+                      <span className="text-slate-400 dark:text-slate-500">·</span>{' '}
+                      <span className="text-slate-600 dark:text-slate-300">{channelLabel}</span>
+                    </p>
+
+                    {/* Fila 3: Cliente a la izquierda | Monto y Combo a la derecha */}
+                    <div className="flex items-start justify-between gap-3 pt-0.5">
+                      <div className="min-w-0 text-xs text-slate-600 space-y-0.5 dark:text-slate-300">
+                        <p className="font-semibold text-slate-900 truncate dark:text-slate-100">
+                          {p.order.customer.fullName}
+                        </p>
+                        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                          {p.order.customer.phone}
+                          {p.order.customer.email ? ` · ${p.order.customer.email}` : ''}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="font-bold text-slate-900 text-sm tabular-nums whitespace-nowrap dark:text-slate-100">
+                          {formatCRC(p.amount)}
+                        </p>
+                        <p className="text-[11px] font-semibold text-slate-500 whitespace-nowrap dark:text-slate-400">
+                          {comboLabel}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs border-t pt-2">
-                      <span className="font-semibold text-slate-700">{comboLabel}</span>
-                      <span className="font-bold text-slate-900 text-sm">
-                        {formatCRC(p.amount)}
-                      </span>
-                    </div>
+                    {/* Fila 4: Consulta a la izquierda | Acciones de revisión a la derecha */}
+                    <div className="flex items-center justify-between gap-2 border-t pt-2.5 dark:border-slate-800">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        {p.order.participations && p.order.participations.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedFichas({
+                                title: `${p.order.publicReference} · ${p.order.customer.fullName}`,
+                                subtitle: p.order.campaign.title,
+                                entries: [
+                                  {
+                                    label: comboLabel,
+                                    sublabel: `${p.order.participations!.length} fichas`,
+                                    numbers: p.order.participations!,
+                                  },
+                                ],
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 active:scale-95 transition dark:text-blue-400 dark:hover:bg-blue-950/50"
+                          >
+                            <Ticket className="h-3.5 w-3.5 shrink-0" />
+                            <span>{p.order.participations.length} fichas</span>
+                          </button>
+                        ) : null}
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      {p.order.participations && p.order.participations.length > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedFichas({
-                              title: `${p.order.publicReference} · ${p.order.customer.fullName}`,
-                              subtitle: p.order.campaign.title,
-                              entries: [
-                                {
-                                  label: comboLabel,
-                                  sublabel: `${p.order.participations!.length} fichas`,
-                                  numbers: p.order.participations!,
-                                },
-                              ],
-                            })
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          Fichas ({p.order.participations.length})
-                        </button>
-                      ) : null}
+                        {proof?.signedUrl ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedProof({
+                                payment: p,
+                                url: proof.signedUrl!,
+                                mimeType: proof.mimeType,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 active:scale-95 transition dark:text-slate-300 dark:hover:bg-slate-800"
+                          >
+                            <FileCheck2 className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
+                            <span>Comprobante</span>
+                          </button>
+                        ) : null}
+                      </div>
 
-                      {proof?.signedUrl ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedProof({
-                              payment: p,
-                              url: proof.signedUrl!,
-                              mimeType: proof.mimeType,
-                            })
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          Comprobante
-                        </button>
-                      ) : null}
-
-                      {renderReviewActions(p, canCancelOrder)}
+                      <div className="shrink-0">{renderReviewActions(p, canCancelOrder, true)}</div>
                     </div>
                   </div>
                 );
@@ -635,7 +646,8 @@ export default function AdminPedidosPage() {
                 const isPartner = p.order.channel === 'PARTNER';
                 const isSeller = p.order.channel === 'SELLER';
                 const canCancelOrder =
-                  p.order.status === 'CONFIRMED' && p.order.campaign.status === 'ACTIVE';
+                  (p.order.status === 'CONFIRMED' || p.order.status === 'PENDING_PAYMENT') &&
+                  p.order.campaign.status === 'ACTIVE';
                 const proof = p.proofs[0];
                 return (
                   <tr key={p.id} className="hover:bg-slate-50/60">
@@ -686,24 +698,33 @@ export default function AdminPedidosPage() {
                           {p.order.items?.map((item) => item.comboNameSnapshot).join(', ') || 'Combo'}
                         </span>
                         {p.order.participations && p.order.participations.length > 0 ? (
-                          <ViewChip
-                            label={`Ver (${p.order.participations.length})`}
-                            onClick={() =>
-                              setSelectedFichas({
-                                title: `${p.order.publicReference} · ${p.order.customer.fullName}`,
-                                subtitle: p.order.campaign.title,
-                                entries: [
-                                  {
-                                    label:
-                                      p.order.items?.map((item) => item.comboNameSnapshot).join(', ') ||
-                                      'Combo',
-                                    sublabel: `${p.order.participations!.length} fichas`,
-                                    numbers: p.order.participations!,
-                                  },
-                                ],
-                              })
-                            }
-                          />
+                          <div className="inline-flex items-center gap-1">
+                            <span className="text-xs text-slate-500">
+                              · {p.order.participations.length} fichas
+                            </span>
+                            <ActionIconButton
+                              label={`Ver ${p.order.participations.length} fichas`}
+                              tone="blue"
+                              tooltipAlign="left"
+                              onClick={() =>
+                                setSelectedFichas({
+                                  title: `${p.order.publicReference} · ${p.order.customer.fullName}`,
+                                  subtitle: p.order.campaign.title,
+                                  entries: [
+                                    {
+                                      label:
+                                        p.order.items?.map((item) => item.comboNameSnapshot).join(', ') ||
+                                        'Combo',
+                                      sublabel: `${p.order.participations!.length} fichas`,
+                                      numbers: p.order.participations!,
+                                    },
+                                  ],
+                                })
+                              }
+                            >
+                              <Ticket className="h-4 w-4" />
+                            </ActionIconButton>
+                          </div>
                         ) : (
                           <span className="text-xs text-slate-400">Sin números</span>
                         )}
@@ -714,8 +735,10 @@ export default function AdminPedidosPage() {
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap align-top">
                       {proof?.signedUrl ? (
-                        <ViewChip
-                          label="Ver"
+                        <ActionIconButton
+                          label="Ver comprobante"
+                          tone="blue"
+                          tooltipAlign="left"
                           onClick={() =>
                             setSelectedProof({
                               payment: p,
@@ -723,7 +746,9 @@ export default function AdminPedidosPage() {
                               mimeType: proof.mimeType,
                             })
                           }
-                        />
+                        >
+                          <FileCheck2 className="h-4 w-4" />
+                        </ActionIconButton>
                       ) : (
                         <span className="text-xs text-slate-400">—</span>
                       )}

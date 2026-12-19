@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ApiError } from '@/lib/api';
@@ -321,35 +322,29 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
                     ]}
                   />
 
-                  <button
-                    type="button"
+                  <ActionIconButton
+                    label="Cambiar contraseña"
+                    tone="slate"
                     onClick={() => {
                       setResetTarget(u);
                       setResetPasswordInput('');
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition"
                   >
-                    <KeyRound className="h-3.5 w-3.5" />
-                    Clave
-                  </button>
+                    <KeyRound className="h-4 w-4" />
+                  </ActionIconButton>
 
-                  <button
-                    type="button"
+                  <ActionIconButton
+                    label={u.isActive ? 'Desactivar usuario' : 'Activar usuario'}
+                    tone={u.isActive ? 'red' : 'emerald'}
                     disabled={isSelf || updateMutation.isPending}
                     onClick={() => setPendingToggleUser(u)}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50 active:scale-95 transition ${
-                      u.isActive
-                        ? 'bg-red-50 text-red-700 hover:bg-red-100'
-                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                    }`}
                   >
                     {u.isActive ? (
-                      <UserX className="h-3.5 w-3.5" />
+                      <UserX className="h-4 w-4" />
                     ) : (
-                      <UserCheck className="h-3.5 w-3.5" />
+                      <UserCheck className="h-4 w-4" />
                     )}
-                    {u.isActive ? 'Desactivar' : 'Activar'}
-                  </button>
+                  </ActionIconButton>
                 </div>
               </div>
             );

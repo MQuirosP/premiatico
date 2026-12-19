@@ -16,12 +16,14 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { EligibleParticipantsModal } from '@/components/admin/eligible-participants-modal';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { ViewMode } from '@/components/ui/view-mode-toggle';
 import { ApiError } from '@/lib/api';
 import { CAMPAIGN_STATUS, PRIZE_CATEGORY } from '@/lib/domain-constants';
-import { buildPrizeWinnerMessage, getPrizeRuleBadges, normalizeCostaRicaPhone } from '@/lib/prize-helpers';
+import { buildPrizeWinnerMessage, getPrizeRuleBadges } from '@/lib/prize-helpers';
 import { formatCRC } from '@/lib/utils';
+import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import {
   drawRandomAdminPrizeWinner,
   evaluateAdminPrizeWinner,
@@ -271,41 +273,38 @@ export function PrizeEvaluationCard({
             ) : null}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             {!isEvaluationClosed && !isEvaluated && !isBeforeDrawAt ? (
-              <button
-                type="button"
+              <ActionIconButton
+                label="Evaluar ganador"
+                tone="amber"
                 onClick={() => {
                   setIsEvaluating(true);
                   setWinningNumber(prize.winningNumber ?? '');
                   setNotes(prize.winnerNotes ?? '');
                 }}
-                className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-200 active:scale-95 transition"
               >
-                <Trophy className="h-3 w-3" />
-                Evaluar
-              </button>
+                <Trophy className="h-4 w-4" />
+              </ActionIconButton>
             ) : null}
             {isEvaluated && !isEvaluationClosed ? (
-              <button
-                type="button"
+              <ActionIconButton
+                label="Revertir evaluación"
+                tone="slate"
                 disabled={resetMutation.isPending}
                 onClick={() => setConfirmResetOpen(true)}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 active:scale-95 transition"
               >
-                <RotateCcw className="h-3 w-3" />
-                Revertir
-              </button>
+                <RotateCcw className="h-4 w-4" />
+              </ActionIconButton>
             ) : null}
             {!isEvaluated ? (
-              <button
-                type="button"
+              <ActionIconButton
+                label="Ver elegibles"
+                tone="blue"
                 onClick={() => setEligibleModalOpen(true)}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition"
               >
-                <Users className="h-3 w-3" />
-                Elegibles
-              </button>
+                <Users className="h-4 w-4" />
+              </ActionIconButton>
             ) : null}
           </div>
         </div>
@@ -451,38 +450,39 @@ export function PrizeEvaluationCard({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <a
-                  href={`https://wa.me/${normalizeCostaRicaPhone(
+                <ActionIconButton
+                  label="Enviar WhatsApp al ganador"
+                  tone="emerald"
+                  tooltipAlign="left"
+                  href={buildWhatsAppUrl(
                     prize.winningOrder.customer.phone,
-                  )}?text=${encodeURIComponent(buildPrizeWinnerMessage(prize))}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                    buildPrizeWinnerMessage(prize),
+                  )}
+                  external
                 >
-                  <MessageCircle className="h-3 w-3" />
-                  WhatsApp
-                </a>
-                <button
-                  type="button"
+                  <MessageCircle className="h-4 w-4" />
+                </ActionIconButton>
+                <ActionIconButton
+                  label="Compartir resultado"
+                  tone="emerald"
+                  tooltipAlign="left"
                   onClick={() => void handleNativeShare()}
-                  className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
                 >
-                  <Share2 className="h-3 w-3" />
-                  Compartir
-                </button>
-                <button
-                  type="button"
+                  <Share2 className="h-4 w-4" />
+                </ActionIconButton>
+                <ActionIconButton
+                  label={notifyEmailMutation.isPending ? 'Enviando correo...' : 'Notificar por correo'}
+                  tone="blue"
+                  tooltipAlign="left"
                   disabled={notifyEmailMutation.isPending}
                   onClick={() => notifyEmailMutation.mutate(false)}
-                  className="inline-flex items-center gap-1 rounded-md border border-blue-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-blue-800 hover:bg-blue-50 disabled:opacity-60"
                 >
                   {notifyEmailMutation.isPending ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Mail className="h-3 w-3" />
+                    <Mail className="h-4 w-4" />
                   )}
-                  {notifyEmailMutation.isPending ? 'Enviando...' : 'Enviar correo'}
-                </button>
+                </ActionIconButton>
                 <a
                   href={`mailto:${prize.winningOrder.customer.email}?subject=${encodeURIComponent(
                     `¡Ganaste ${prize.name} en Premiático!`,

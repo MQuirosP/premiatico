@@ -19,6 +19,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
+import { buildWhatsAppUrl, usePreferDesktopWhatsApp } from '@/lib/whatsapp';
 import {
   cancelSellerOrderRequest,
   getSellerOrderStatusRequest,
@@ -142,16 +143,17 @@ export function SellerSinpeQrCard({ order, onReset }: SellerSinpeQrCardProps) {
 
   if (!sinpe) return null;
 
+  const preferDesktopWhatsApp = usePreferDesktopWhatsApp();
   const customerDigits = order.customer.phone.replace(/\D/g, '');
-  const whatsappText = encodeURIComponent(
-    `Hola ${order.customer.fullName}, aquí tenés los datos para pagar tu pase ${order.publicReference} (${order.campaignTitle}):\n• SINPE Móvil: ${formatSinpePhone(sinpe.receiverPhone)}\n• Monto exacto: ${formatCRC(order.totalAmount)}\n• Detalle/Referencia: ${order.publicReference}\n\nTambién podés ver tu pase y subir el comprobante aquí: ${order.trackingUrl}`,
+  const whatsappText = `Hola ${order.customer.fullName}, aquí tenés los datos para pagar tu pase ${order.publicReference} (${order.campaignTitle}):\n• SINPE Móvil: ${formatSinpePhone(sinpe.receiverPhone)}\n• Monto exacto: ${formatCRC(order.totalAmount)}\n• Detalle/Referencia: ${order.publicReference}\n\nTambién podés ver tu pase y subir el comprobante aquí: ${order.trackingUrl}`;
+  const whatsappHref = buildWhatsAppUrl(
+    customerDigits ? order.customer.phone : null,
+    whatsappText,
+    preferDesktopWhatsApp,
   );
-  const whatsappHref = customerDigits
-    ? `https://wa.me/${customerDigits.length === 8 ? `506${customerDigits}` : customerDigits}?text=${whatsappText}`
-    : `https://wa.me/?text=${whatsappText}`;
 
   return (
-    <div className="rounded-2xl border border-blue-200 bg-white p-4 sm:p-6 shadow-sm space-y-5 overflow-hidden dark:border-blue-900/60 dark:bg-slate-900">
+    <div className="w-full max-w-full min-w-0 rounded-2xl border border-blue-200 bg-white p-4 sm:p-6 shadow-sm space-y-5 overflow-hidden dark:border-blue-900/60 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4 dark:border-slate-800">
         <div className="min-w-0">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-200">
@@ -216,7 +218,7 @@ export function SellerSinpeQrCard({ order, onReset }: SellerSinpeQrCardProps) {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[240px_1fr] items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[240px_1fr] items-start min-w-0">
         {/* QR Code */}
         <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center dark:border-slate-800 dark:bg-slate-800/50">
           <div className="rounded-xl bg-white p-3 shadow-xs border">
@@ -483,8 +485,8 @@ export function SellerSinpeQrCard({ order, onReset }: SellerSinpeQrCardProps) {
               </div>
 
               {selectedFile ? (
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 dark:border-blue-800/60 dark:bg-blue-950/50">
-                  <span className="min-w-0 flex-1 text-xs font-medium text-blue-900 dark:text-blue-100 truncate">
+                <div className="min-w-0 overflow-hidden flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 dark:border-blue-800/60 dark:bg-blue-950/50">
+                  <span className="block min-w-0 max-w-full flex-1 text-xs font-medium text-blue-900 dark:text-blue-100 truncate">
                     {selectedFile.name}
                   </span>
                   <button

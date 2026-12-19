@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Pencil, Plus, Sparkles, Ticket, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ApiError } from '@/lib/api';
 import { isCampaignReadOnly } from '@/lib/domain-constants';
@@ -718,28 +719,26 @@ export function CampaignDetailCombosPanel({
                 </div>
 
                 {canEdit ? (
-                  <div className="flex items-center justify-end gap-1.5 pt-1">
-                    <button
-                      type="button"
+                  <div className="flex items-center justify-end gap-1 pt-1">
+                    <ActionIconButton
+                      label={hasLinkedPass ? 'Editar combo' : 'Vincular pase / Editar combo'}
+                      tone="blue"
                       onClick={() => openEditForm(combo)}
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 active:scale-95 transition"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
-                      {hasLinkedPass ? 'Editar' : 'Vincular pase / Editar'}
-                    </button>
-                    <button
-                      type="button"
+                      <Pencil className="h-4 w-4" />
+                    </ActionIconButton>
+                    <ActionIconButton
+                      label="Eliminar o desactivar combo"
+                      tone="red"
                       disabled={isDeletingThis}
                       onClick={() => setComboToDelete({ id: combo.id, name: combo.name })}
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60 active:scale-95 transition"
                     >
                       {isDeletingThis ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       )}
-                      Eliminar
-                    </button>
+                    </ActionIconButton>
                   </div>
                 ) : null}
               </div>

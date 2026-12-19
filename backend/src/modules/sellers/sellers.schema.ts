@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import {
+  crPhoneSchema,
+  optionalEmailSchema,
+  sanitizedString,
+  sanitizeText,
+} from '../../core/input-sanitizers.js';
 
 export const createSellerOrderSchema = z.object({
   campaignId: z.string().trim().min(1, 'Seleccioná una campaña'),
@@ -10,13 +16,9 @@ export const createSellerOrderSchema = z.object({
   paymentMethod: z.enum(['CASH', 'SINPE_MOVIL']),
   idempotencyKey: z.string().trim().min(8).max(120).optional(),
   customer: z.object({
-    fullName: z.string().trim().min(2, 'Ingresá el nombre del cliente').max(120),
-    phone: z.string().trim().min(6, 'Ingresá un teléfono válido').max(30),
-    email: z
-      .union([z.string().trim().email('Correo inválido').max(160), z.literal('')])
-      .optional()
-      .nullable()
-      .transform((v) => (v && v.length > 0 ? v.toLowerCase() : null)),
+    fullName: sanitizedString(2, 120, 'Ingresá el nombre del cliente'),
+    phone: crPhoneSchema,
+    email: optionalEmailSchema,
   }),
 });
 
@@ -45,7 +47,7 @@ export const createSellerMovementSchema = z.object({
     .number()
     .int()
     .refine((v) => v !== 0, 'El monto no puede ser cero'),
-  notes: z.string().trim().max(300).optional(),
+  notes: z.string().max(300).transform(sanitizeText).optional(),
 });
 
 export const reverseSellerMovementParamsSchema = z.object({
@@ -54,7 +56,7 @@ export const reverseSellerMovementParamsSchema = z.object({
 });
 
 export const reverseSellerMovementSchema = z.object({
-  reason: z.string().trim().max(250).optional(),
+  reason: z.string().max(250).transform(sanitizeText).optional(),
 });
 
 export const sellerReportQuerySchema = z.object({

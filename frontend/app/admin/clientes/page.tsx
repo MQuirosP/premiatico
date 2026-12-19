@@ -17,10 +17,17 @@ import { useEffect, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { FichasModal, type FichasModalEntry } from '@/components/shared/fichas-modal';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
+import { FieldErrorTooltip } from '@/components/ui/field-error-tooltip';
 import { TableSkeleton } from '@/components/ui/skeleton';
-import { ViewChip } from '@/components/ui/view-chip';
 import { ApiError } from '@/lib/api';
+import {
+  normalizePhoneInput,
+  sanitizeInputText,
+  validateCustomerField,
+  type CustomerFieldName,
+} from '@/lib/form-validators';
 import {
   getAdminCustomerOrdersRequest,
   listAdminCustomersRequest,
@@ -68,6 +75,35 @@ export default function AdminClientesPage() {
   const [editPhone, setEditPhone] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
+  const [editFieldErrors, setEditFieldErrors] = useState<{
+    fullName?: string;
+    phone?: string;
+    email?: string;
+  }>({});
+  const [editTouchedFields, setEditTouchedFields] = useState<
+    Partial<Record<CustomerFieldName, boolean>>
+  >({});
+
+  const handleEditFieldChange = (field: CustomerFieldName, value: string) => {
+    if (field === 'fullName') setEditFullName(value);
+    else if (field === 'phone') setEditPhone(value);
+    else setEditEmail(value);
+
+    if (editTouchedFields[field] || editFieldErrors[field]) {
+      setEditFieldErrors((prev) => ({
+        ...prev,
+        [field]: validateCustomerField(field, value),
+      }));
+    }
+  };
+
+  const handleEditFieldBlur = (field: CustomerFieldName, value: string) => {
+    setEditTouchedFields((prev) => ({ ...prev, [field]: true }));
+    setEditFieldErrors((prev) => ({
+      ...prev,
+      [field]: validateCustomerField(field, value),
+    }));
+  };
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'warn'; text: string } | null>(null);
 
   const { data: campaigns } = useQuery({
@@ -349,30 +385,30 @@ export default function AdminClientesPage() {
                         {c._count.orders} {c._count.orders === 1 ? 'pedido' : 'pedidos'}
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {c._count.orders > 0 ? (
-                        <button
-                          type="button"
+                        <ActionIconButton
+                          label={`Ver fichas (${c._count.orders})`}
+                          tone="blue"
+                          tooltipAlign="left"
                           disabled={isLoadingRow}
                           onClick={() => void handleOpenCustomerOrders(c)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60"
                         >
                           {isLoadingRow ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
-                            <Eye className="h-3.5 w-3.5" />
+                            <Eye className="h-4 w-4" />
                           )}
-                          Ver fichas ({c._count.orders})
-                        </button>
+                        </ActionIconButton>
                       ) : null}
-                      <button
-                        type="button"
+                      <ActionIconButton
+                        label="Editar cliente"
+                        tone="slate"
+                        tooltipAlign="left"
                         onClick={() => openEditModal(c)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                       >
-                        <Pencil className="h-3.5 w-3.5" />
-                        Editar
-                      </button>
+                        <Pencil className="h-4 w-4" />
+                      </ActionIconButton>
                     </div>
                   </div>
                 );
@@ -409,22 +445,30 @@ export default function AdminClientesPage() {
                               {c._count.orders} {c._count.orders === 1 ? 'pedido' : 'pedidos'}
                             </span>
                             {c._count.orders > 0 ? (
-                              <ViewChip
-                                label={isLoadingRow ? 'Cargando...' : 'Ver'}
+                              <ActionIconButton
+                                label={isLoadingRow ? 'Cargando fichas...' : 'Ver fichas'}
+                                tone="blue"
+                                tooltipAlign="left"
+                                disabled={isLoadingRow}
                                 onClick={() => void handleOpenCustomerOrders(c)}
-                              />
+                              >
+                                {isLoadingRow ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Eye className="h-4 w-4" />
+                                )}
+                              </ActionIconButton>
                             ) : null}
                           </div>
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <button
-                            type="button"
+                          <ActionIconButton
+                            label="Editar cliente"
+                            tone="slate"
                             onClick={() => openEditModal(c)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 hover:shadow-sm active:scale-95 transition"
                           >
-                            <Pencil className="h-3.5 w-3.5" />
-                            Editar
-                          </button>
+                            <Pencil className="h-4 w-4" />
+                          </ActionIconButton>
                         </td>
                       </tr>
                     );
@@ -469,54 +513,89 @@ export default function AdminClientesPage() {
             ) : null}
 
             <form
+              noValidate
               onSubmit={(e) => {
                 e.preventDefault();
+                setEditError(null);
+                setEditTouchedFields({ fullName: true, phone: true, email: true });
+                const cleanName = sanitizeInputText(editFullName);
+                const cleanEmail = editEmail.trim().toLowerCase();
+                const nextErrors: { fullName?: string; phone?: string; email?: string } = {
+                  fullName: validateCustomerField('fullName', editFullName),
+                  phone: validateCustomerField('phone', editPhone),
+                  email: validateCustomerField('email', editEmail),
+                };
+                if (nextErrors.fullName || nextErrors.phone || nextErrors.email) {
+                  setEditFieldErrors(nextErrors);
+                  return;
+                }
+                setEditFieldErrors({});
                 updateMutation.mutate({
                   id: editingCustomer.id,
-                  fullName: editFullName.trim(),
-                  phone: editPhone.trim(),
-                  email: editEmail.trim() || null,
+                  fullName: cleanName,
+                  phone: normalizePhoneInput(editPhone),
+                  email: cleanEmail || null,
                 });
               }}
               className="space-y-3"
             >
-              <div>
+              <div className="relative">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Nombre completo *
                 </label>
                 <input
-                  required
-                  minLength={2}
                   value={editFullName}
-                  onChange={(e) => setEditFullName(e.target.value)}
-                  className="w-full rounded-xl border px-3 py-2 text-sm"
+                  onChange={(e) => handleEditFieldChange('fullName', e.target.value)}
+                  onBlur={(e) => handleEditFieldBlur('fullName', e.target.value)}
+                  aria-invalid={Boolean(editFieldErrors.fullName)}
+                  className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                    editFieldErrors.fullName
+                      ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                  }`}
                 />
+                <FieldErrorTooltip message={editFieldErrors.fullName} />
               </div>
 
-              <div>
+              <div className="relative">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Teléfono / WhatsApp *
                 </label>
                 <input
-                  required
-                  minLength={6}
+                  type="tel"
+                  inputMode="tel"
                   value={editPhone}
-                  onChange={(e) => setEditPhone(e.target.value)}
-                  className="w-full rounded-xl border px-3 py-2 text-sm"
+                  onChange={(e) => handleEditFieldChange('phone', e.target.value)}
+                  onBlur={(e) => handleEditFieldBlur('phone', e.target.value)}
+                  aria-invalid={Boolean(editFieldErrors.phone)}
+                  className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                    editFieldErrors.phone
+                      ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                  }`}
                 />
+                <FieldErrorTooltip message={editFieldErrors.phone} />
               </div>
 
-              <div>
+              <div className="relative">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Correo electrónico (opcional)
                 </label>
                 <input
                   type="email"
+                  inputMode="email"
                   value={editEmail}
-                  onChange={(e) => setEditEmail(e.target.value)}
+                  onChange={(e) => handleEditFieldChange('email', e.target.value)}
+                  onBlur={(e) => handleEditFieldBlur('email', e.target.value)}
                   placeholder="cliente@correo.com"
-                  className="w-full rounded-xl border px-3 py-2 text-sm"
+                  aria-invalid={Boolean(editFieldErrors.email)}
+                  className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                    editFieldErrors.email
+                      ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                  }`}
                 />
+                <FieldErrorTooltip message={editFieldErrors.email} />
               </div>
 
               <p className="text-[11px] text-slate-500 bg-slate-50 border rounded-lg px-3 py-2">

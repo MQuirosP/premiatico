@@ -2,6 +2,30 @@
 
 Todos los cambios notables de **Premiático** se documentan en este archivo.
 
+## [1.6.1] - 2026-12-19
+
+### Agregado
+
+- **Estándar global de Acciones con Ícono + Tooltip (`ActionIconButton`)**:
+  - Nuevo componente `frontend/components/ui/action-icon-button.tsx` sin bordes ni círculos contenedores, con tooltip oscuro flotante aislado mediante grupo nombrado (`group/action` y `group-hover/action:block`) para evitar activación accidental desde contenedores padre.
+  - Aplicado de forma uniforme en pedidos/SINPE, vendedores/movimientos, finanzas, clientes, mis ventas, pases, galería de campañas (`CampaignImagesCarousel`), combos, diseño de sorteos y evaluaciones.
+  - Separación estricta entre datos y acciones (ej. conteo de fichas mostrado como dato aparte del ícono `<Eye />`).
+- **Control numérico `PercentStepper`**:
+  - Nuevo componente `frontend/components/ui/percent-stepper.tsx` con botones `-` / `+`, `.no-spinner` y fondo transparente compatible con modo oscuro (`!bg-transparent`), aplicado en el esquema de comisiones de `/admin/vendedores`.
+  - Espacio reservado en `SellerBaseCommissionRow` con acciones `Descartar` y `Guardar` deshabilitadas cuando no hay cambios para evitar desplazamientos horizontales entre filas.
+- **Validación en tiempo real y sanitización (`FieldErrorTooltip`, `form-validators.ts`, `input-sanitizers.ts`)**:
+  - Nuevos helpers de sanitización y normalización de teléfonos CR/correos en backend (`backend/src/core/input-sanitizers.ts`) y frontend (`frontend/lib/form-validators.ts`).
+  - Nuevo componente `frontend/components/ui/field-error-tooltip.tsx` con validación en tiempo real sin deformar la altura de los formularios.
+
+### Cambiado
+
+- **UX Mobile-first y Red Local**:
+  - Vistas de *Pedidos y revisión SINPE*, *Conciliación de pedidos y SINPE*, *Kardex de vendedores* y comprobantes públicos optimizadas para móvil sin scroll horizontal ni deformaciones tras subir comprobantes.
+  - Soporte en `frontend/lib/api.ts` para resolver dinámicamente el host de API en desarrollo al probar desde dispositivos móviles en la red local.
+  - Enlaces de WhatsApp unificados en `frontend/lib/whatsapp.ts` mediante `https://wa.me/...`.
+- **Documentación y Reglas para Agentes**:
+  - Actualizados `.agent/rules/premiatico-rules.md`, `.agent/skills/module-verification/SKILL.md` y `README.md` con los estándares de diseño UI/UX (`ActionIconButton`, `PercentStepper`, `FieldErrorTooltip`, separación datos/acciones y responsive móvil).
+
 ## [1.6.0] - 2026-12-17
 
 ### Agregado

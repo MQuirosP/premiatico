@@ -7,6 +7,7 @@ import {
   FileDown,
   FileSpreadsheet,
   Loader2,
+  MoreHorizontal,
   RotateCcw,
   UserCheck,
 } from 'lucide-react';
@@ -92,6 +93,8 @@ export function ReportsPanel() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [expandedLedgerId, setExpandedLedgerId] = useState<string | null>(null);
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
 
   const { data: commissionMatrix } = useQuery({
     queryKey: ['seller-commission-matrix'],
@@ -470,7 +473,109 @@ export function ReportsPanel() {
                   Sin movimientos registrados para este vendedor en el período seleccionado.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <>
+                  <div className="md:hidden divide-y dark:divide-slate-800">
+                    {ledgerData.entries.map((entry) => {
+                      const hasExtra = Boolean(
+                        entry.notes ||
+                          entry.createdByName ||
+                          entry.orderReference ||
+                          entry.orderTotalAmount != null,
+                      );
+                      const isExpanded = expandedLedgerId === entry.id;
+                      return (
+                        <div key={entry.id} className="p-3.5 space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
+                                {MOVEMENT_LABELS[entry.type] ?? entry.type}
+                              </p>
+                              <p className="text-[11px] text-slate-500">
+                                {new Date(entry.createdAt).toLocaleDateString('es-CR')}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <div className="text-right">
+                                <p
+                                  className={`text-xs font-bold tabular-nums ${getSignedBalanceClass(
+                                    entry.amount,
+                                  )}`}
+                                >
+                                  {formatSignedCRC(entry.amount)}
+                                </p>
+                                <p
+                                  className={`text-[11px] font-medium tabular-nums ${getSignedBalanceClass(
+                                    entry.balanceAfter,
+                                  )}`}
+                                >
+                                  Saldo: {formatSignedCRC(entry.balanceAfter)}
+                                </p>
+                              </div>
+                              {hasExtra ? (
+                                <button
+                                  type="button"
+                                  aria-expanded={isExpanded}
+                                  aria-label="Ver detalle del movimiento"
+                                  onClick={() =>
+                                    setExpandedLedgerId((prev) =>
+                                      prev === entry.id ? null : entry.id,
+                                    )
+                                  }
+                                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+                                    isExpanded
+                                      ? 'border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300'
+                                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                  }`}
+                                >
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </button>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          {isExpanded && hasExtra ? (
+                            <div className="rounded-lg bg-slate-50 border border-slate-200/80 p-2.5 text-xs space-y-1.5 dark:bg-slate-800/50 dark:border-slate-700/70">
+                              <p className="text-[11px] text-slate-500">
+                                {new Date(entry.createdAt).toLocaleString('es-CR')}
+                              </p>
+                              {entry.orderReference ? (
+                                <p className="text-slate-700 dark:text-slate-200">
+                                  <span className="font-mono font-semibold">
+                                    {entry.orderReference}
+                                  </span>
+                                  {entry.campaignTitle ? ` · ${entry.campaignTitle}` : ''}
+                                </p>
+                              ) : null}
+                              {entry.orderTotalAmount != null ? (
+                                <div className="flex flex-wrap gap-3 text-[11px]">
+                                  <span className="text-slate-600 dark:text-slate-300">
+                                    Venta: <strong>{formatCRC(entry.orderTotalAmount)}</strong>
+                                  </span>
+                                  {entry.commissionAmount != null ? (
+                                    <span className="text-emerald-600 dark:text-emerald-400">
+                                      Comisión: <strong>{formatCRC(entry.commissionAmount)}</strong>
+                                    </span>
+                                  ) : null}
+                                </div>
+                              ) : null}
+                              {entry.notes ? (
+                                <p className="text-[11px] text-slate-600 dark:text-slate-300 break-words">
+                                  {entry.notes}
+                                </p>
+                              ) : null}
+                              {entry.createdByName ? (
+                                <p className="text-[11px] text-slate-400">
+                                  Por: {entry.createdByName}
+                                </p>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead className="bg-slate-50 border-b text-xs uppercase text-slate-500 dark:bg-slate-800/60 dark:border-slate-800">
                       <tr>
@@ -549,7 +654,8 @@ export function ReportsPanel() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                  </div>
+                </>
               )}
             </div>
           </div>
@@ -702,7 +808,93 @@ export function ReportsPanel() {
               No hay pedidos confirmados en el período seleccionado.
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              <div className="md:hidden divide-y dark:divide-slate-800">
+                {accountingData.orders.map((o) => {
+                  const isExpanded = expandedOrderId === o.id;
+                  return (
+                    <div key={o.id} className="p-3.5 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
+                              {o.reference}
+                            </span>
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                              {o.paymentMethod}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300 truncate">
+                            {o.customerName}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="text-right">
+                            <p className="text-xs font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                              {formatCRC(o.netCompanyAmount)}
+                            </p>
+                            <p className="text-[10px] text-slate-400">Neto empresa</p>
+                          </div>
+                          <button
+                            type="button"
+                            aria-expanded={isExpanded}
+                            aria-label="Ver detalle de conciliación"
+                            onClick={() =>
+                              setExpandedOrderId((prev) => (prev === o.id ? null : o.id))
+                            }
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+                              isExpanded
+                                ? 'border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300'
+                                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                            }`}
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {isExpanded ? (
+                        <div className="rounded-lg bg-slate-50 border border-slate-200/80 p-2.5 text-xs space-y-1.5 dark:bg-slate-800/50 dark:border-slate-700/70">
+                          <p className="text-[11px] text-slate-500">
+                            {new Date(o.createdAt).toLocaleString('es-CR')}
+                          </p>
+                          <p className="font-medium text-slate-800 dark:text-slate-100">
+                            {o.campaignTitle}
+                          </p>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                            Tel: {o.customerPhone} · Canal: <strong>{o.channel}</strong>
+                            {o.sellerName ? ` (${o.sellerName})` : ''}
+                          </p>
+                          {o.sinpeReference ? (
+                            <p className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                              Ref. SINPE: {o.sinpeReference}
+                            </p>
+                          ) : null}
+                          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px]">
+                            <div>
+                              <span className="text-slate-500">Bruto: </span>
+                              <strong className="tabular-nums text-slate-800 dark:text-slate-100">
+                                {formatCRC(o.totalAmount)}
+                              </strong>
+                            </div>
+                            <div className="text-right">
+                              <span className="text-slate-500">Comisión: </span>
+                              <strong className="tabular-nums text-amber-700 dark:text-amber-400">
+                                {o.sellerCommissionAmount > 0
+                                  ? `-${formatCRC(o.sellerCommissionAmount)}`
+                                  : '₡0'}
+                              </strong>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 border-b uppercase text-slate-500 dark:bg-slate-800/60 dark:border-slate-800">
                   <tr>
@@ -762,7 +954,8 @@ export function ReportsPanel() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </div>
       )}

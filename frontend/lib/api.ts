@@ -14,6 +14,26 @@ export class ApiError extends Error {
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
 
+/**
+ * En desarrollo, si el frontend apunta a localhost pero se abre desde otra IP
+ * de la red local (p. ej. un teléfono en 192.168.x.x), redirige al mismo host.
+ */
+function getApiBaseUrl(): string {
+  if (typeof window === 'undefined') return API_BASE_URL;
+  try {
+    const parsed = new URL(API_BASE_URL);
+    const isLocalTarget = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+    const currentHost = window.location.hostname;
+    if (isLocalTarget && currentHost && currentHost !== 'localhost' && currentHost !== '127.0.0.1') {
+      parsed.hostname = currentHost;
+      return parsed.toString().replace(/\/$/, '');
+    }
+  } catch {
+    // fallback al valor configurado
+  }
+  return API_BASE_URL;
+}
+
 const ADMIN_TOKEN_STORAGE_KEY = 'premiatico_admin_token';
 
 export function getAdminSessionToken(): string | null {
@@ -61,7 +81,7 @@ export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const url = `${API_BASE_URL}${path}`;
+  const url = `${getApiBaseUrl()}${path}`;
   const isFormData = options.body instanceof FormData;
   const adminToken = path.startsWith('/admin') ? getAdminSessionToken() : null;
 

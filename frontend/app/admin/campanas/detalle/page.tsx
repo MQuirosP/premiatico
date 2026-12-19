@@ -9,8 +9,8 @@ import { CampaignWizard } from '@/components/admin/campaign-wizard';
 import { CampaignProgressBar } from '@/components/shared/campaign-progress';
 import { FichasModal, type FichasModalEntry } from '@/components/shared/fichas-modal';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AdminCampaignDetailSkeleton } from '@/components/ui/skeleton';
-import { ViewChip } from '@/components/ui/view-chip';
 import { apiRequest, ApiError } from '@/lib/api';
 import {
   CAMPAIGN_STATUS,
@@ -173,32 +173,39 @@ function CampaignDetailInner() {
                     </span>
                     <div className="flex items-center gap-2">
                       {participations.length > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedFichas({
-                              title: `${order.publicReference} · ${order.customer?.fullName ?? 'Cliente'}`,
-                              subtitle: campaign.title,
-                              entries: [
-                                {
-                                  label: comboLabel,
-                                  sublabel: `${participations.length} fichas`,
-                                  numbers: participations,
-                                },
-                              ],
-                            })
-                          }
-                          className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 active:scale-95 transition"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          Ver ({participations.length})
-                        </button>
+                        <div className="inline-flex items-center gap-1">
+                          <span className="text-xs font-medium text-slate-600">
+                            {participations.length} fichas
+                          </span>
+                          <ActionIconButton
+                            label={`Ver ${participations.length} fichas`}
+                            tone="blue"
+                            tooltipAlign="left"
+                            onClick={() =>
+                              setSelectedFichas({
+                                title: `${order.publicReference} · ${order.customer?.fullName ?? 'Cliente'}`,
+                                subtitle: campaign.title,
+                                entries: [
+                                  {
+                                    label: comboLabel,
+                                    sublabel: `${participations.length} fichas`,
+                                    numbers: participations,
+                                  },
+                                ],
+                              })
+                            }
+                          >
+                            <Eye className="h-4 w-4" />
+                          </ActionIconButton>
+                        </div>
                       ) : (
                         <span className="text-xs text-slate-400">Sin números</span>
                       )}
                       {canCancel ? (
-                        <button
-                          type="button"
+                        <ActionIconButton
+                          label="Anular orden"
+                          tone="red"
+                          tooltipAlign="left"
                           onClick={() => {
                             setCancelError(null);
                             setCancelReason('');
@@ -210,11 +217,9 @@ function CampaignDetailInner() {
                               customerName: order.customer?.fullName ?? 'Cliente',
                             });
                           }}
-                          className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 hover:border-red-400 hover:shadow-sm active:scale-95 transition"
                         >
-                          <XCircle className="h-3.5 w-3.5" />
-                          Anular
-                        </button>
+                          <XCircle className="h-4 w-4" />
+                        </ActionIconButton>
                       ) : null}
                     </div>
                   </div>
@@ -265,22 +270,31 @@ function CampaignDetailInner() {
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         {participations.length > 0 ? (
-                          <ViewChip
-                            label={`Ver (${participations.length})`}
-                            onClick={() =>
-                              setSelectedFichas({
-                                title: `${order.publicReference} · ${order.customer?.fullName ?? 'Cliente'}`,
-                                subtitle: campaign.title,
-                                entries: [
-                                  {
-                                    label: comboLabel,
-                                    sublabel: `${participations.length} fichas`,
-                                    numbers: participations,
-                                  },
-                                ],
-                              })
-                            }
-                          />
+                          <div className="inline-flex items-center gap-1">
+                            <span className="text-xs font-medium text-slate-600">
+                              {participations.length} fichas
+                            </span>
+                            <ActionIconButton
+                              label={`Ver ${participations.length} fichas`}
+                              tone="blue"
+                              tooltipAlign="left"
+                              onClick={() =>
+                                setSelectedFichas({
+                                  title: `${order.publicReference} · ${order.customer?.fullName ?? 'Cliente'}`,
+                                  subtitle: campaign.title,
+                                  entries: [
+                                    {
+                                      label: comboLabel,
+                                      sublabel: `${participations.length} fichas`,
+                                      numbers: participations,
+                                    },
+                                  ],
+                                })
+                              }
+                            >
+                              <Eye className="h-4 w-4" />
+                            </ActionIconButton>
+                          </div>
                         ) : (
                           <span className="text-xs text-slate-400">Sin números</span>
                         )}
@@ -293,8 +307,9 @@ function CampaignDetailInner() {
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         {canCancel ? (
-                          <button
-                            type="button"
+                          <ActionIconButton
+                            label="Anular orden"
+                            tone="red"
                             onClick={() => {
                               setCancelError(null);
                               setCancelReason('');
@@ -306,11 +321,9 @@ function CampaignDetailInner() {
                                 customerName: order.customer?.fullName ?? 'Cliente',
                               });
                             }}
-                            className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 hover:border-red-400 hover:shadow-sm active:scale-95 transition"
                           >
-                            <XCircle className="h-3.5 w-3.5" />
-                            Anular
-                          </button>
+                            <XCircle className="h-4 w-4" />
+                          </ActionIconButton>
                         ) : (
                           <span className="text-xs text-slate-400">—</span>
                         )}

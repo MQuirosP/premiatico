@@ -2,6 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
 import { getGroupVariantLabel, groupDigitalPasses } from '@/lib/pass-groups';
 import type { AdminCampaign, DigitalPass } from '@/types/campaign';
@@ -118,15 +119,14 @@ export function CampaignCombosPanel({
                   <span className="font-bold text-blue-700">
                     ₡{combo.price.toLocaleString('es-CR')}
                   </span>
-                  <button
-                    type="button"
-                    title="Eliminar o desactivar combo"
+                  <ActionIconButton
+                    label="Eliminar o desactivar combo"
+                    tone="red"
                     disabled={isDeleting}
                     onClick={() => onDeleteCombo(combo.id)}
-                    className="rounded p-1 text-red-600 hover:bg-red-50"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                    <Trash2 className="h-4 w-4" />
+                  </ActionIconButton>
                 </div>
               </div>
             ))}

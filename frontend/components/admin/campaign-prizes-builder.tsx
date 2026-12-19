@@ -5,6 +5,7 @@ import { ArrowRight, Award, Calendar, HelpCircle, Loader2, Pencil, Plus, Trash2 
 import Link from 'next/link';
 import { useState } from 'react';
 import { DrawModeTutorialModal, type TutorialTab } from '@/components/admin/draw-mode-tutorial-modal';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
 import {
   PremiumDatePicker,
@@ -777,28 +778,26 @@ export function CampaignPrizesBuilder({
                 </div>
 
                 {canEdit && !isEvaluated ? (
-                  <div className="flex justify-end gap-2 pt-1">
-                    <button
-                      type="button"
+                  <div className="flex justify-end gap-1 pt-1">
+                    <ActionIconButton
+                      label="Editar premio"
+                      tone="blue"
                       onClick={() => startEditingPrize(prize)}
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 active:scale-95 transition"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
-                      Editar
-                    </button>
-                    <button
-                      type="button"
+                      <Pencil className="h-4 w-4" />
+                    </ActionIconButton>
+                    <ActionIconButton
+                      label="Eliminar premio"
+                      tone="red"
                       disabled={isDeletingThis}
                       onClick={() => deleteMutation.mutate(prize.id)}
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60 active:scale-95 transition"
                     >
                       {isDeletingThis ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       )}
-                      Eliminar
-                    </button>
+                    </ActionIconButton>
                   </div>
                 ) : null}
               </div>

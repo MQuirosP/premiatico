@@ -29,11 +29,13 @@ Plataforma digital para gestionar campañas promocionales con premios en Costa R
 ## Reglas de desarrollo
 
 1. TypeScript `strict: true` obligatorio en frontend y backend.
-2. Toda la lógica de negocio reside en `backend/` (el frontend es 100% estático).
+2. Toda la lógica de negocio reside en `backend/` (el frontend es 100% estático, desplegable con `npm --prefix frontend run deploy`).
 3. Moneda en CRC representada en enteros (`Int`) o `Decimal`, nunca `Float`.
 4. Números de participación almacenados como `String` (2 a 5 dígitos según `totalFichas`).
 5. Terminología comercial obligatoria: **Pase**, **Ficha**, **Fichas de regalo**, **Combo**.
 6. Separación estricta entre `PaymentSettings` (solo SINPE Móvil) y `SiteSettings` (Web Pública, Redes, Empresa y Legal).
+7. Estándares UI/UX de componentes: `ActionIconButton` (solo ícono sin círculo + tooltip aislado), `PercentStepper` para porcentajes, `FieldErrorTooltip` para validación en tiempo real sin deformar formularios, `AppSelect` para selectores y tarjetas móviles (`sm:hidden`) sin scroll horizontal.
+8. Sanitización y validación de entradas compartida entre frontend (`frontend/lib/form-validators.ts`) y backend (`backend/src/core/input-sanitizers.ts`).
 
 ## Documentación
 

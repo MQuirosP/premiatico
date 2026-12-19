@@ -10,6 +10,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { OrderLookupSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
+import { normalizeLookupIdentifier } from '@/lib/form-validators';
 import {
   getPublicOrderRequest,
   lookupPublicOrdersByCustomerRequest,
@@ -441,8 +442,9 @@ function OrderLookupContent() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (identifierInput.trim()) {
-              setCustomerQuery(identifierInput.trim());
+            const normalized = normalizeLookupIdentifier(identifierInput);
+            if (normalized) {
+              setCustomerQuery(normalized);
             }
           }}
           className="rounded-2xl border bg-white p-6 shadow-sm space-y-4"

@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { ConflictError, NotFoundError } from '../../core/errors.js';
+import { emailSchema, sanitizedString } from '../../core/input-sanitizers.js';
 import { prisma } from '../../core/prisma.js';
 import { requireAdminAuth, requireAdminRole } from '../../middlewares/authAdmin.js';
 import { validate } from '../../middlewares/validate.js';
@@ -26,14 +27,14 @@ const adminUserIdParamSchema = z.object({
 });
 
 const createAdminUserSchema = z.object({
-  name: z.string().trim().min(2, 'Ingresá el nombre completo').max(100),
+  name: sanitizedString(2, 100, 'Ingresá el nombre completo'),
   username: z
     .string()
     .trim()
     .regex(/^[a-zA-Z0-9._-]{3,40}$/, 'Usuario inválido (3-40 caracteres alfanuméricos, . _ -)')
     .optional()
     .nullable(),
-  email: z.string().trim().email('Correo electrónico inválido').max(160),
+  email: emailSchema,
   password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres').max(128),
   role: z
     .enum([AdminRole.OPERATOR, AdminRole.SUPER_ADMIN, AdminRole.SELLER])
@@ -44,7 +45,7 @@ const createAdminUserSchema = z.object({
 
 const updateAdminUserSchema = z
   .object({
-    name: z.string().trim().min(2).max(100).optional(),
+    name: sanitizedString(2, 100).optional(),
     username: z
       .string()
       .trim()

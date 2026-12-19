@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, ImagePlus, Star, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import type { CampaignGalleryImage } from '@/types/campaign';
 
 export const MAX_CAMPAIGN_IMAGES = 7;
@@ -195,29 +196,29 @@ export function CampaignImagesCarouselEditor({
                 </div>
 
                 {!disabled ? (
-                  <div className="flex items-center justify-between gap-1.5 p-2 border-t bg-slate-50/70">
+                  <div className="flex items-center justify-between gap-1.5 px-2.5 py-2 border-t bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/60">
                     {img.isCover ? (
-                      <span className="text-[11px] font-semibold text-blue-700 px-1">
+                      <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-400">
                         Predeterminada
                       </span>
                     ) : (
-                      <button
-                        type="button"
+                      <ActionIconButton
+                        label="Usar como portada"
+                        tone="blue"
+                        tooltipAlign="left"
                         onClick={() => setAsCover(img.key)}
-                        className="rounded-md bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 truncate"
                       >
-                        Usar portada
-                      </button>
+                        <Star className="h-4 w-4" />
+                      </ActionIconButton>
                     )}
 
-                    <button
-                      type="button"
+                    <ActionIconButton
+                      label="Eliminar foto"
+                      tone="red"
                       onClick={() => removeImage(img.key)}
-                      aria-label="Eliminar foto"
-                      className="inline-flex items-center justify-center rounded-md bg-red-50 p-1.5 text-red-700 hover:bg-red-100 shrink-0"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                      <Trash2 className="h-4 w-4" />
+                    </ActionIconButton>
                   </div>
                 ) : null}
               </div>
