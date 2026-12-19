@@ -238,7 +238,6 @@ export async function listRecentPublicWinners(limit = 5) {
     loader: async () => {
       const rows = await prisma.drawWinner.findMany({
         where: {
-          orderId: { not: null },
           deliveryStatus: { not: WinnerDeliveryStatus.REVERTED },
         },
         orderBy: { evaluatedAt: 'desc' },

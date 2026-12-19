@@ -191,7 +191,9 @@ function AdminDrawsCenterInner() {
     (campaign?.drawMode ?? CAMPAIGN_DRAW_MODE.SINGLE_WINNER) ===
     CAMPAIGN_DRAW_MODE.SINGLE_WINNER;
   const digits = campaign?.numberDigits ?? 5;
-  const evaluatedPrizes = sortPrizesByDrawDate(allPrizes.filter((p) => Boolean(p.winnerEvaluatedAt)));
+  const evaluatedPrizes = sortPrizesByDrawDate(
+    allPrizes.filter((p) => Boolean(p.winnerEvaluatedAt)),
+  ).reverse();
 
   const hasPendingMainWinner = Boolean(isSingleWinner && campaign && !campaign.winnerResult);
   const hasEvaluatedMainWinner = Boolean(isSingleWinner && campaign && campaign.winnerResult);
