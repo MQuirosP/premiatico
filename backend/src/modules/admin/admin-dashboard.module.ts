@@ -177,7 +177,7 @@ adminDashboardRouter.get(
           LIMIT 1
         ) p ON true
         WHERE o."status" = 'CONFIRMED'
-          AND c."status" = 'ACTIVE'
+          AND c."status" IN ('ACTIVE', 'CLOSED')
         GROUP BY 1, 2
       `,
       prisma.$queryRaw<
