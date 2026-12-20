@@ -25,6 +25,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTheme } from '@/components/theme-provider';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { getAdminRoleLabel } from '@/lib/domain-constants';
 import { getAdminDashboardRequest } from '@/services/admin';
 import { getAdminMeRequest, logoutAdminRequest } from '@/services/auth';
@@ -63,6 +64,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
 
   const isLoginPage = pathname === '/admin/login' || pathname === '/admin/login/';
 
@@ -109,6 +111,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const logoutMutation = useMutation({
     mutationFn: logoutAdminRequest,
     onSuccess: () => {
+      setConfirmLogoutOpen(false);
       queryClient.clear();
       router.replace('/admin/login');
     },
@@ -224,7 +227,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </div>
           <button
             type="button"
-            onClick={() => logoutMutation.mutate()}
+            onClick={() => setConfirmLogoutOpen(true)}
             className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
           >
             <LogOut className="h-4 w-4" />
@@ -273,7 +276,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </div>
             <button
               type="button"
-              onClick={() => logoutMutation.mutate()}
+              onClick={() => {
+                setDrawerOpen(false);
+                setConfirmLogoutOpen(true);
+              }}
               className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
             >
               <LogOut className="h-4 w-4" />
@@ -284,6 +290,18 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       </div>
 
       <main className="flex-1 min-w-0 h-full overflow-y-auto p-4 sm:p-6 lg:p-8">{children}</main>
+
+      <ConfirmDialog
+        open={confirmLogoutOpen}
+        title="¿Cerrar sesión?"
+        description="Se cerrará tu sesión actual en el panel administrativo. Tendrás que volver a iniciar sesión para continuar."
+        confirmLabel="Cerrar sesión"
+        cancelLabel="Cancelar"
+        variant="danger"
+        isPending={logoutMutation.isPending}
+        onConfirm={() => logoutMutation.mutate()}
+        onCancel={() => setConfirmLogoutOpen(false)}
+      />
     </div>
   );
 }

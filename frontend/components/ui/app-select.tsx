@@ -1,7 +1,7 @@
 'use client';
 
-import { Check, ChevronDown, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +23,8 @@ interface AppSelectProps {
   className?: string;
   ariaLabel?: string;
   title?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
 }
 
 interface PopoverPosition {
@@ -44,6 +46,8 @@ export function AppSelect({
   className,
   ariaLabel,
   title,
+  searchable = false,
+  searchPlaceholder = 'Buscar...',
 }: AppSelectProps) {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -52,10 +56,36 @@ export function AppSelect({
   const [isMobile, setIsMobile] = useState(false);
   const [popoverPos, setPopoverPos] = useState<PopoverPosition | null>(null);
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const filteredOptions = useMemo(() => {
+    if (!searchable) return options;
+    const normalized = searchQuery
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toLowerCase();
+    if (!normalized) return options;
+    return options.filter((opt) => {
+      const labelMatch = opt.label
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .includes(normalized);
+      const hintMatch = opt.hint
+        ? opt.hint
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .includes(normalized)
+        : false;
+      return labelMatch || hintMatch;
+    });
+  }, [options, searchable, searchQuery]);
 
   const selectedOption = options.find((opt) => opt.value === value) ?? null;
 
@@ -90,36 +120,39 @@ export function AppSelect({
   };
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setSearchQuery('');
+      return;
+    }
     computePosition();
-    const idx = options.findIndex((o) => o.value === value && !o.disabled);
-    setHighlightedIndex(idx >= 0 ? idx : options.findIndex((o) => !o.disabled));
+    const idx = filteredOptions.findIndex((o) => o.value === value && !o.disabled);
+    setHighlightedIndex(idx >= 0 ? idx : filteredOptions.findIndex((o) => !o.disabled));
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         setOpen(false);
         triggerRef.current?.focus();
-      } else if (e.key === 'ArrowDown') {
+      } else if (e.key === 'ArrowDown' && filteredOptions.length > 0) {
         e.preventDefault();
         setHighlightedIndex((prev) => {
-          for (let offset = 1; offset <= options.length; offset++) {
-            const next = (prev + offset) % options.length;
-            if (!options[next]?.disabled) return next;
+          for (let offset = 1; offset <= filteredOptions.length; offset++) {
+            const next = (prev + offset) % filteredOptions.length;
+            if (!filteredOptions[next]?.disabled) return next;
           }
           return prev;
         });
-      } else if (e.key === 'ArrowUp') {
+      } else if (e.key === 'ArrowUp' && filteredOptions.length > 0) {
         e.preventDefault();
         setHighlightedIndex((prev) => {
-          for (let offset = 1; offset <= options.length; offset++) {
-            const next = (prev - offset + options.length) % options.length;
-            if (!options[next]?.disabled) return next;
+          for (let offset = 1; offset <= filteredOptions.length; offset++) {
+            const next = (prev - offset + filteredOptions.length) % filteredOptions.length;
+            if (!filteredOptions[next]?.disabled) return next;
           }
           return prev;
         });
       } else if (e.key === 'Enter' && highlightedIndex >= 0) {
-        const chosen = options[highlightedIndex];
+        const chosen = filteredOptions[highlightedIndex];
         if (chosen && !chosen.disabled) {
           e.preventDefault();
           onChange(chosen.value);
@@ -156,7 +189,7 @@ export function AppSelect({
       window.removeEventListener('resize', handleScrollOrResize);
       window.removeEventListener('scroll', handleScrollOrResize, true);
     };
-  }, [open, options, value, highlightedIndex, onChange]);
+  }, [open, filteredOptions, value, highlightedIndex, onChange]);
 
   const sizeClasses =
     size === 'sm'
@@ -169,12 +202,44 @@ export function AppSelect({
     setOpen(false);
   };
 
+  const renderSearchBar = (mobileSheet: boolean) =>
+    searchable ? (
+      <div className="sticky top-0 z-10 border-b border-slate-100 bg-white p-2 dark:border-slate-800 dark:bg-slate-900">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setHighlightedIndex(0);
+            }}
+            placeholder={searchPlaceholder}
+            autoFocus={!mobileSheet}
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-7 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              aria-label="Limpiar búsqueda"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+        </div>
+      </div>
+    ) : null;
+
   const renderOptionsList = (mobileSheet: boolean) => (
     <div className="p-1.5 space-y-0.5">
-      {options.length === 0 ? (
-        <div className="px-3 py-4 text-center text-xs text-slate-400">Sin opciones disponibles</div>
+      {filteredOptions.length === 0 ? (
+        <div className="px-3 py-4 text-center text-xs text-slate-400">
+          {options.length === 0 ? 'Sin opciones disponibles' : 'Sin coincidencias'}
+        </div>
       ) : (
-        options.map((opt, index) => {
+        filteredOptions.map((opt, index) => {
           const isSelected = opt.value === value;
           const isHighlighted = index === highlightedIndex;
           return (
@@ -276,6 +341,7 @@ export function AppSelect({
                     </button>
                   </div>
                   <div className="max-h-[60dvh] overflow-y-auto overscroll-contain">
+                    {renderSearchBar(true)}
                     {renderOptionsList(true)}
                   </div>
                 </div>
@@ -294,6 +360,7 @@ export function AppSelect({
                 }}
                 className="z-[100] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl ring-1 ring-slate-950/5 dark:border-slate-700 dark:bg-slate-900 dark:ring-white/10"
               >
+                {renderSearchBar(false)}
                 {renderOptionsList(false)}
               </div>
             ) : null,

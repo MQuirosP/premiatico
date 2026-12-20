@@ -407,6 +407,8 @@ export default function AdminPedidosPage() {
             value={campaignFilter}
             onChange={setCampaignFilter}
             ariaLabel="Filtrar por campaña"
+            searchable={campaignOptions.length > 6}
+            searchPlaceholder="Buscar campaña..."
             className="sm:w-52"
             options={[
               { value: 'ACTIVE_ONLY', label: 'Campañas activas' },
@@ -419,21 +421,39 @@ export default function AdminPedidosPage() {
           />
           <AppSelect
             size="sm"
-            value={channelFilter}
+            value={
+              channelFilter === 'ALL_SELLERS' || channelFilter.startsWith('SELLER:')
+                ? 'ALL_SELLERS'
+                : channelFilter
+            }
             onChange={setChannelFilter}
-            ariaLabel="Filtrar por canal o vendedor"
-            className="sm:w-52"
+            ariaLabel="Filtrar por canal"
+            className="sm:w-44"
             options={[
               { value: 'ALL', label: 'Todos los canales' },
               { value: 'WEB', label: 'Solo Web' },
-              { value: 'ALL_SELLERS', label: 'Todos los vendedores' },
-              ...sellerOptions.map(([id, name]) => ({
-                value: `SELLER:${id}`,
-                label: `Vendedor: ${name}`,
-              })),
+              { value: 'ALL_SELLERS', label: 'Vendedores' },
               { value: 'PARTNER', label: 'Bancas / Partner' },
             ]}
           />
+          {channelFilter === 'ALL_SELLERS' || channelFilter.startsWith('SELLER:') ? (
+            <AppSelect
+              size="sm"
+              value={channelFilter}
+              onChange={setChannelFilter}
+              ariaLabel="Filtrar por vendedor"
+              searchable={sellerOptions.length > 5}
+              searchPlaceholder="Buscar vendedor..."
+              className="sm:w-52"
+              options={[
+                { value: 'ALL_SELLERS', label: 'Todos los vendedores' },
+                ...sellerOptions.map(([id, name]) => ({
+                  value: `SELLER:${id}`,
+                  label: name,
+                })),
+              ]}
+            />
+          ) : null}
         </div>
 
         <div className="flex flex-wrap gap-1.5">
