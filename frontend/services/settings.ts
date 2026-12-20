@@ -1,6 +1,15 @@
 import { apiRequest } from '@/lib/api';
 
-export type PublicAccentTheme = 'cobalt' | 'emerald' | 'slate';
+export type PublicAccentTheme =
+  | 'cobalt'
+  | 'emerald'
+  | 'slate'
+  | 'crimson'
+  | 'violet'
+  | 'sunset'
+  | 'ocean'
+  | 'magenta'
+  | 'gold';
 
 export interface PaymentSettingsData {
   sinpePhone: string;

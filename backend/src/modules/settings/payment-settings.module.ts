@@ -14,7 +14,26 @@ import { requireAdminAuth, requireAdminRole } from '../../middlewares/authAdmin.
 import { validate } from '../../middlewares/validate.js';
 import { recordAuditLog } from '../audit/audit.service.js';
 
-export type PublicAccentTheme = 'cobalt' | 'emerald' | 'slate';
+export const PUBLIC_ACCENT_THEMES = [
+  'cobalt',
+  'emerald',
+  'slate',
+  'crimson',
+  'violet',
+  'sunset',
+  'ocean',
+  'magenta',
+  'gold',
+] as const;
+
+export type PublicAccentTheme = (typeof PUBLIC_ACCENT_THEMES)[number];
+
+function normalizePublicAccentTheme(value?: string | null): PublicAccentTheme {
+  if (value && (PUBLIC_ACCENT_THEMES as readonly string[]).includes(value)) {
+    return value as PublicAccentTheme;
+  }
+  return 'cobalt';
+}
 
 export interface SinpeReceiverConfig {
   sinpePhone: string;
@@ -97,7 +116,7 @@ export const updateSiteSettingsSchema = z.object({
   instagramUrl: optionalUrlSchema,
   publicHeroTitle: optionalText(140),
   publicHeroSubtitle: optionalText(260),
-  publicAccentTheme: z.enum(['cobalt', 'emerald', 'slate']).optional(),
+  publicAccentTheme: z.enum(PUBLIC_ACCENT_THEMES).optional(),
   publicShowHeroPass: z.boolean().optional(),
   publicShowHowItWorks: z.boolean().optional(),
   companyBrandName: optionalText(100),
@@ -151,10 +170,7 @@ export async function getSiteSettings(): Promise<
     instagramUrl: row.instagramUrl ?? null,
     publicHeroTitle: row.publicHeroTitle ?? null,
     publicHeroSubtitle: row.publicHeroSubtitle ?? null,
-    publicAccentTheme:
-      row.publicAccentTheme === 'emerald' || row.publicAccentTheme === 'slate'
-        ? row.publicAccentTheme
-        : 'cobalt',
+    publicAccentTheme: normalizePublicAccentTheme(row.publicAccentTheme),
     publicShowHeroPass: row.publicShowHeroPass ?? true,
     publicShowHowItWorks: row.publicShowHowItWorks ?? true,
     companyBrandName: row.companyBrandName ?? DEFAULT_SITE_SETTINGS.companyBrandName,
@@ -292,10 +308,7 @@ export async function updateSiteSettings(
         ? input.publicHeroSubtitle
         : previous?.publicHeroSubtitle ?? null,
     publicAccentTheme:
-      input.publicAccentTheme ??
-      (previous?.publicAccentTheme === 'emerald' || previous?.publicAccentTheme === 'slate'
-        ? previous.publicAccentTheme
-        : 'cobalt'),
+      input.publicAccentTheme ?? normalizePublicAccentTheme(previous?.publicAccentTheme),
     publicShowHeroPass: input.publicShowHeroPass ?? previous?.publicShowHeroPass ?? true,
     publicShowHowItWorks: input.publicShowHowItWorks ?? previous?.publicShowHowItWorks ?? true,
     companyBrandName:
@@ -342,10 +355,7 @@ export async function updateSiteSettings(
     instagramUrl: saved.instagramUrl ?? null,
     publicHeroTitle: saved.publicHeroTitle ?? null,
     publicHeroSubtitle: saved.publicHeroSubtitle ?? null,
-    publicAccentTheme:
-      saved.publicAccentTheme === 'emerald' || saved.publicAccentTheme === 'slate'
-        ? saved.publicAccentTheme
-        : 'cobalt',
+    publicAccentTheme: normalizePublicAccentTheme(saved.publicAccentTheme),
     publicShowHeroPass: saved.publicShowHeroPass,
     publicShowHowItWorks: saved.publicShowHowItWorks,
     companyBrandName: saved.companyBrandName ?? DEFAULT_SITE_SETTINGS.companyBrandName,
