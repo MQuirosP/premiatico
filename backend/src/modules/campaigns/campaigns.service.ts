@@ -355,7 +355,10 @@ export async function getPublicCampaignBySlug(slug: string) {
         },
       });
 
-      if (!campaign || campaign.status !== CampaignStatus.ACTIVE) {
+      if (
+        !campaign ||
+        (campaign.status !== CampaignStatus.ACTIVE && campaign.status !== CampaignStatus.CLOSED)
+      ) {
         throw new NotFoundError('Campaña no encontrada o no disponible');
       }
 
