@@ -66,6 +66,15 @@ function CampaignDetailContent() {
   const theme = getCampaignTheme(campaign.themeColor);
   const safeTotalFichas = Math.max(10, Math.min(100000, Math.trunc(campaign.totalFichas)));
   const numberDigits = Math.min(5, Math.max(2, String(safeTotalFichas - 1).length));
+  const nowMs = Date.now();
+  const canBuy =
+    campaign.status === 'ACTIVE' &&
+    new Date(campaign.endAt).getTime() > nowMs &&
+    campaign.progress.availableFichas > 0;
+  const isAwaitingDraw =
+    (campaign.status === 'CLOSED' ||
+      (campaign.status === 'ACTIVE' && new Date(campaign.endAt).getTime() <= nowMs)) &&
+    Boolean(campaign.drawAt && new Date(campaign.drawAt).getTime() > nowMs);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
@@ -317,45 +326,77 @@ function CampaignDetailContent() {
         })()}
 
         <section id="elegir-combo" className="space-y-4 scroll-mt-20">
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">1. Elegí tu combo</h2>
-            <p className="text-sm text-slate-500">
-              Seleccioná la cantidad de pases digitales que querés adquirir y recibí tus fichas de regalo.
-            </p>
-          </div>
-
-          <ComboSelector
-            combos={campaign.combos}
-            selectedComboId={selectedCombo?.id ?? null}
-            themeColor={campaign.themeColor}
-            activePrizes={(campaign.prizes ?? []).filter((p) => !p.winnerEvaluatedAt)}
-            onSelect={(combo) => {
-              setSelectedCombo(combo);
-              setModalOpen(true);
-            }}
-          />
-
-          {selectedCombo ? (
-            <div
-              className={`rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${theme.summaryBox}`}
-            >
+          {canBuy ? (
+            <>
               <div>
-                <p className="font-bold text-slate-900">
-                  Combo seleccionado: {selectedCombo.name} ({formatCRC(selectedCombo.price)})
-                </p>
-                <p className="text-sm text-slate-600">
-                  Incluye {selectedCombo.passQuantity} pases y {selectedCombo.fichaQuantity} fichas de regalo (hasta {campaign.maxNumberChanges} cambios de números).
+                <h2 className="text-xl font-bold text-slate-900">1. Elegí tu combo</h2>
+                <p className="text-sm text-slate-500">
+                  Seleccioná la cantidad de pases digitales que querés adquirir y recibí tus fichas de regalo.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(true)}
-                className={`inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-bold shadow-sm transition ${theme.ctaButton}`}
-              >
-                Descubrí tus fichas
-              </button>
+
+              <ComboSelector
+                combos={campaign.combos}
+                selectedComboId={selectedCombo?.id ?? null}
+                themeColor={campaign.themeColor}
+                activePrizes={(campaign.prizes ?? []).filter((p) => !p.winnerEvaluatedAt)}
+                onSelect={(combo) => {
+                  setSelectedCombo(combo);
+                  setModalOpen(true);
+                }}
+              />
+
+              {selectedCombo ? (
+                <div
+                  className={`rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${theme.summaryBox}`}
+                >
+                  <div>
+                    <p className="font-bold text-slate-900">
+                      Combo seleccionado: {selectedCombo.name} ({formatCRC(selectedCombo.price)})
+                    </p>
+                    <p className="text-sm text-slate-600">
+                      Incluye {selectedCombo.passQuantity} pases y {selectedCombo.fichaQuantity} fichas de regalo (hasta {campaign.maxNumberChanges} cambios de números).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(true)}
+                    className={`inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-bold shadow-sm transition ${theme.ctaButton}`}
+                  >
+                    Descubrí tus fichas
+                  </button>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-6 space-y-3">
+              <div className="space-y-1">
+                <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                  Ventas cerradas
+                </span>
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  Participación cerrada · Esperando el sorteo
+                </h2>
+                <p className="text-sm text-slate-600">
+                  Ya no se aceptan nuevas compras para esta campaña. Seguí la cuenta regresiva en vivo o consultá tus fichas confirmadas.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <Link
+                  href="/pedido"
+                  className="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 active:scale-95 transition"
+                >
+                  Consultar mis fichas
+                </Link>
+                <Link
+                  href="/ganadores"
+                  className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition"
+                >
+                  Ver ganadores recientes
+                </Link>
+              </div>
             </div>
-          ) : null}
+          )}
         </section>
 
         <section className="rounded-2xl border bg-white p-6 space-y-3 mb-16 md:mb-0">
@@ -375,7 +416,7 @@ function CampaignDetailContent() {
         </section>
       </main>
 
-      {campaign.combos.length > 0 && !modalOpen ? (
+      {canBuy && campaign.combos.length > 0 && !modalOpen ? (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
             <div className="min-w-0">
@@ -399,6 +440,25 @@ function CampaignDetailContent() {
             </a>
           </div>
         </div>
+      ) : isAwaitingDraw ? (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                Ventas cerradas
+              </p>
+              <p className="text-xs font-semibold text-slate-700 truncate">
+                Esperando el sorteo
+              </p>
+            </div>
+            <Link
+              href="/pedido"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition active:scale-95"
+            >
+              Consultar mis fichas →
+            </Link>
+          </div>
+        </div>
       ) : null}
 
       <PackageFichasModal
@@ -413,7 +473,7 @@ function CampaignDetailContent() {
       />
       <SiteFooter />
 
-      {campaign.status !== 'ACTIVE' || campaign.progress.availableFichas <= 0 ? (
+      {!canBuy && !isAwaitingDraw ? (
         <CampaignWaitOverlay showHomeLink />
       ) : null}
     </div>

@@ -168,9 +168,17 @@ export async function listPublicCampaigns() {
       const now = new Date();
       const campaigns = await prisma.campaign.findMany({
         where: {
-          status: CampaignStatus.ACTIVE,
-          endAt: { gt: now },
-          OR: [{ drawAt: null }, { drawAt: { gt: now } }],
+          OR: [
+            {
+              status: CampaignStatus.ACTIVE,
+              endAt: { gt: now },
+              OR: [{ drawAt: null }, { drawAt: { gt: now } }],
+            },
+            {
+              status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] },
+              drawAt: { gt: now },
+            },
+          ],
         },
         orderBy: { startAt: 'asc' },
         include: {

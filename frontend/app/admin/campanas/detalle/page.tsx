@@ -371,7 +371,8 @@ function CampaignDetailInner() {
             <Trophy className="h-3.5 w-3.5" />
             Centro de Sorteos
           </Link>
-          {campaign.status === CAMPAIGN_STATUS.ACTIVE ? (
+          {campaign.status === CAMPAIGN_STATUS.ACTIVE ||
+          campaign.status === CAMPAIGN_STATUS.CLOSED ? (
             <Link
               href={`/campana?slug=${encodeURIComponent(campaign.slug)}`}
               target="_blank"
