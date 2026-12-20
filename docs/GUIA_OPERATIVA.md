@@ -20,7 +20,9 @@ Esta guía explica en lenguaje sencillo cómo usar la plataforma **Premiático**
 ## 2. Guía para Administradores
 
 ### 2.1 Configuración general (`/admin/configuracion`)
+
 Desde aquí se controla todo lo que ve el público y cómo opera el negocio:
+
 1. **Apariencia**: tema claro u oscuro del panel administrativo.
 2. **Web Pública**: título y subtítulo principal, paleta de acento, mostrar u ocultar el pase interactivo de prueba y la franja *"¿Cómo funciona?"*. Los cambios se sincronizan de forma automática en la web pública.
 3. **Empresa y Legal**: nombre comercial, cédula/razón social, correo y textos legales que alimentan automáticamente las páginas `/condiciones-de-compra`, `/reglas-de-promociones` y `/privacidad`.
@@ -30,12 +32,15 @@ Desde aquí se controla todo lo que ve el público y cómo opera el negocio:
 7. **Seguridad y Equipo**: cambio de contraseña personal, creación de administradores, operadores y vendedores, edición de roles, activación/desactivación y restablecimiento de contraseñas.
 
 ### 2.2 Pases Digitales (`/admin/pases`)
+
 Antes de activar una campaña conviene tener listo su pase digital:
+
 - Subí el diseño base (JPG, PNG, WEBP o PDF).
 - Probá el estampado vectorial para confirmar que el número de ficha y los datos del comprador se lean con claridad.
 - Podés usar el generador de tema con IA para adaptar colores al diseño del pase.
 
 ### 2.3 Campañas (`/admin/campanas`)
+
 1. **Crear o editar campaña**: definí título, subtítulo opcional, categoría, slug URL, cantidad de fichas (`totalFichas`, de 2 a 5 dígitos), fecha de cierre de ventas (`closesAt`) y fecha/hora del sorteo principal (`drawAt`).
 2. **Combos**: configurá los paquetes de fichas (pase + fichas + fichas de regalo + precio en CRC).
 3. **Edición con ventas cerradas (`CLOSED`)**:
@@ -46,14 +51,18 @@ Antes de activar una campaña conviene tener listo su pase digital:
    - La campaña sigue visible con la etiqueta **"Ventas cerradas · Esperando sorteo"** (sin permitir nuevas compras, pero permitiendo consultar fichas y ver la cuenta regresiva al sorteo).
 
 ### 2.4 Vendedores, Caja y Liquidación por Campaña (`/admin/vendedores`)
+
 Esta sección tiene tres pestañas principales:
 
 #### A. Comisiones y Cajas (vista general)
+
 - **Porcentaje de comisión**: podés definir una comisión base por vendedor y excepciones específicas por campaña usando los controles de porcentaje.
 - **Estado de cuenta**: muestra cuánto efectivo tiene pendiente de entregar el vendedor, cuánto se le debe en comisiones, su **saldo neto**, y su **fondo de caja** (garantía/base).
 
 #### B. Movimientos de Caja (abonos y giros parciales)
-Durante una campaña podés ir registrando entregas o pagos parciales sin esperar al cierre:
+
+Dentro de **Caja, Cobros y Pagos → Cuenta corriente y movimientos**, podés ir registrando entregas o pagos parciales sin esperar al cierre:
+
 - **Cobro recibido (`COLLECTION`)**: el vendedor entregó efectivo de sus ventas a la administración.
 - **Pago de comisión (`COMMISSION_PAYOUT`)**: la administración le pagó comisiones ganadas al vendedor.
 - **Fondo de caja (`FUND_ADD` / `FUND_RETURN`)**: entrega o devolución de fondo/garantía.
@@ -62,7 +71,9 @@ Durante una campaña podés ir registrando entregas o pagos parciales sin espera
 - **Reversar movimiento**: si te equivocaste en un monto o tipo, usá el botón de reverso; nunca se borra el historial, se crea un asiento inverso auditable.
 
 #### C. Liquidación Definitiva por Campaña (cierre formal)
-Cuando una campaña termina (o si necesitás hacer un corte formal anticipado mientras sigue activa), usá la pestaña **Liquidación por campaña**:
+
+Cuando una campaña termina (o si necesitás hacer un corte formal anticipado mientras sigue activa), ingresá a **Caja, Cobros y Pagos → Liquidación por campaña**:
+
 1. Elegí la campaña a liquidar.
 2. Revisá por cada vendedor:
    - **Ventas confirmadas** (desglosadas en Efectivo y SINPE).
@@ -82,6 +93,7 @@ Cuando una campaña termina (o si necesitás hacer un corte formal anticipado mi
    - **Revertir liquidación (`REVERSED`)**: si hubo un error o el vendedor finalmente pagó y se regularizó el caso, podés revertir la liquidación con un motivo obligatorio. Esto revierte el asiento de cierre (si existía) y te permite volver a liquidar correctamente o reactivar al usuario desde Configuración.
 
 ### 2.5 Centro de Sorteos y Entregas (`/admin/sorteos`)
+
 - Seleccioná la campaña y el premio a evaluar.
 - Podés ingresar el número ganador oficial (ej. referencia JPS) o ejecutar sorteo aleatorio cuando corresponda.
 - El sistema bloquea la evaluación antes de la fecha/hora programada (`drawAt`) para evitar errores.
@@ -89,6 +101,7 @@ Cuando una campaña termina (o si necesitás hacer un corte formal anticipado mi
 - Desde la misma vista se lleva el control de **notificación y entrega de premios** a cada ganador.
 
 ### 2.6 Finanzas (`/admin/finanzas`) y Auditoría (`/admin/auditoria`)
+
 - **Finanzas**: registrá gastos operativos/premios por campaña para conocer la **utilidad neta real** (recaudación confirmada menos comisiones y gastos).
 - **Auditoría y Reportes**: consultá el historial de acciones administrativas, exportá conciliaciones de pedidos/SINPE en CSV (UTF-8) y descargá estados de cuenta en PDF.
 
@@ -97,7 +110,9 @@ Cuando una campaña termina (o si necesitás hacer un corte formal anticipado mi
 ## 3. Guía para Operadores
 
 ### 3.1 Pedidos y Revisión SINPE (`/admin/pedidos`)
+
 Tu flujo principal es verificar los pagos de los clientes para liberar sus fichas:
+
 1. **Filtrar**: usá la barra superior para filtrar por campaña, canal/vendedor o estado (**En revisión SINPE**, **Pendientes**, **Aprobados**, **Rechazados SINPE**, **Anulados**).
 2. **Revisar comprobante**: abrí el visor del comprobante adjunto, verificá el monto, la referencia y la fecha contra la cuenta bancaria SINPE configurada.
 3. **Aprobar pago**:
@@ -108,6 +123,7 @@ Tu flujo principal es verificar los pagos de los clientes para liberar sus ficha
    - Podés adjuntar un comprobante manualmente, aprobar directamente dejando una nota de respaldo (si verificaste el ingreso por otro medio), o **anular** el pedido si el cliente no concretó el pago.
 
 ### 3.2 Apoyo en Sorteos y Consultas
+
 - Consultá rápidamente pedidos o fichas de clientes desde `/admin/pedidos` o `/pedido` en la web pública.
 - Coordiná la entrega de premios y marcá los estados de seguimiento en `/admin/sorteos` según los permisos asignados.
 
@@ -116,6 +132,7 @@ Tu flujo principal es verificar los pagos de los clientes para liberar sus ficha
 ## 4. Guía para Vendedores
 
 ### 4.1 Registrar una venta (`/admin/vender`)
+
 1. Seleccioná la **campaña activa** y el **combo** que desea el cliente.
 2. Elegí cómo se asignan las fichas (aleatorias o selección manual).
 3. Ingresá los datos del cliente (nombre, teléfono, correo electrónico).
@@ -125,11 +142,14 @@ Tu flujo principal es verificar los pagos de los clientes para liberar sus ficha
 5. Al confirmar, podés compartir el comprobante/resumen directamente con el cliente por **WhatsApp**.
 
 ### 4.2 Mis Ventas (`/admin/mis-ventas`)
+
 - Consultá todos tus pedidos registrados, filtrando por campaña, método de pago, estado o rango de fechas.
 - Podés reenviar el enlace o detalle por WhatsApp al cliente o cancelar pedidos propios que aún sigan pendientes de pago.
 
 ### 4.3 Mi Caja y Liquidaciones (`/admin/mi-caja`)
+
 En esta vista ves tu situación financiera en tiempo real:
+
 - **Resumen superior**:
   - Cuánto **efectivo tenés por entregar** a la administración.
   - Cuánto tenés **a favor en comisiones** (por ejemplo, de ventas que tus clientes pagaron por SINPE directo a la empresa).

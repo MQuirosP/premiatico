@@ -42,7 +42,7 @@ import {
   type SellerMovementType,
 } from '@/services/sellers';
 
-type TabKey = 'reports' | 'cash' | 'settlements' | 'commissions';
+type TabKey = 'reports' | 'cash' | 'commissions';
 
 const MOVEMENT_LABELS: Record<SellerMovementType, string> = {
   OPENING_FUND: 'Fondo de caja asignado',
@@ -102,7 +102,14 @@ function AdminVendedoresInner() {
 
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabKey>(
-    tabParam === 'cash' ? 'cash' : tabParam === 'commissions' ? 'commissions' : 'reports',
+    tabParam === 'cash' || tabParam === 'settlements'
+      ? 'cash'
+      : tabParam === 'commissions'
+        ? 'commissions'
+        : 'reports',
+  );
+  const [cashSubTab, setCashSubTab] = useState<'account' | 'settlements'>(
+    tabParam === 'settlements' ? 'settlements' : 'account',
   );
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -336,18 +343,6 @@ function AdminVendedoresInner() {
           >
             <Wallet className="h-4 w-4" />
             Caja, Cobros y Pagos
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('settlements')}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
-              activeTab === 'settlements'
-                ? 'bg-blue-600 text-white'
-                : 'bg-white border text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            Liquidación por campaña
           </button>
           <button
             type="button"
@@ -614,6 +609,45 @@ function AdminVendedoresInner() {
       {/* TAB 2: CASH / COLLECTIONS / PAYOUTS */}
       {activeTab === 'cash' ? (
         <div className="space-y-5">
+          {/* Sub-navegación dentro de Caja, Cobros y Pagos */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-2.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setCashSubTab('account')}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  cashSubTab === 'account'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Wallet className="h-3.5 w-3.5" />
+                Cuenta corriente y movimientos
+              </button>
+              <button
+                type="button"
+                onClick={() => setCashSubTab('settlements')}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  cashSubTab === 'settlements'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Liquidación por campaña
+              </button>
+            </div>
+            <span className="px-2 text-[11px] text-slate-500 dark:text-slate-400">
+              {cashSubTab === 'account'
+                ? 'Cobros, pagos de comisión, fondo de caja e historial por vendedor'
+                : 'Cierre formal de campaña, faltantes/bloqueos y reversos'}
+            </span>
+          </div>
+
+          {cashSubTab === 'settlements' ? (
+            <SellerSettlementsPanel campaigns={campaigns} onFeedback={setFeedback} />
+          ) : (
+            <>
           {/* Bloque 1: Selector de vendedor + 3 KPI Cards */}
           <div className="rounded-2xl border bg-white p-4 sm:p-5 shadow-sm flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-3">
@@ -978,15 +1012,12 @@ function AdminVendedoresInner() {
               </div>
             </div>
           ) : null}
+            </>
+          )}
         </div>
       ) : null}
 
-      {/* TAB 3: LIQUIDACIONES POR CAMPAÑA */}
-      {activeTab === 'settlements' ? (
-        <SellerSettlementsPanel campaigns={campaigns} onFeedback={setFeedback} />
-      ) : null}
-
-      {/* TAB 4: COMMISSIONS */}
+      {/* TAB 3: COMMISSIONS */}
       {activeTab === 'commissions' ? (
         <div className="space-y-5">
           {matrixLoading ? (
