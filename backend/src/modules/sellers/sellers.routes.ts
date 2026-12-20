@@ -12,10 +12,20 @@ import {
   publicReferenceParamSchema,
   reverseSellerMovementParamsSchema,
   reverseSellerMovementSchema,
+  reverseSettlementSchema,
   sellerIdParamSchema,
   sellerReportQuerySchema,
+  settlementCampaignQuerySchema,
+  settlementIdParamSchema,
+  settleSellerCampaignSchema,
   upsertCampaignCommissionSchema,
 } from './sellers.schema.js';
+import {
+  getCampaignSettlementSummary,
+  listSellerOwnSettlements,
+  reverseSellerCampaignSettlement,
+  settleSellerCampaign,
+} from './sellers-settlement.service.js';
 import {
   cancelSellerOrder,
   createManualSellerMovement,
@@ -178,6 +188,15 @@ sellerPortalRouter.get('/orders', async (req: Request, res: Response, next: Next
   }
 });
 
+sellerPortalRouter.get('/settlements', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const settlements = await listSellerOwnSettlements(req.admin!.id);
+    res.status(200).json({ success: true, data: { settlements } });
+  } catch (error) {
+    next(error);
+  }
+});
+
 sellerPortalRouter.get('/account', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { limit, cursor } = parseCursorPagination(req.query, 20, 100);
@@ -246,6 +265,49 @@ adminSellersRouter.delete(
         actorId: req.admin!.id,
       });
       res.status(200).json({ success: true, data: { deleted: true } });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+adminSellersRouter.get(
+  '/settlements',
+  validate({ query: settlementCampaignQuerySchema }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const summary = await getCampaignSettlementSummary(String(req.query.campaignId));
+      res.status(200).json({ success: true, data: summary });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+adminSellersRouter.post(
+  '/settlements',
+  validate({ body: settleSellerCampaignSchema }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const settlement = await settleSellerCampaign(req.body, req.admin!.id);
+      res.status(201).json({ success: true, data: { settlement } });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+adminSellersRouter.post(
+  '/settlements/:settlementId/reverse',
+  validate({ params: settlementIdParamSchema, body: reverseSettlementSchema }),
+  async (req: Request<{ settlementId: string }>, res: Response, next: NextFunction) => {
+    try {
+      const settlement = await reverseSellerCampaignSettlement({
+        settlementId: req.params.settlementId,
+        actorId: req.admin!.id,
+        reason: (req.body as { reason?: string }).reason,
+      });
+      res.status(200).json({ success: true, data: { settlement } });
     } catch (error) {
       next(error);
     }

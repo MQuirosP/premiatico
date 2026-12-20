@@ -20,6 +20,7 @@ import {
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { SellerSettlementsPanel } from '@/components/admin/seller-settlements-panel';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
@@ -41,7 +42,7 @@ import {
   type SellerMovementType,
 } from '@/services/sellers';
 
-type TabKey = 'reports' | 'cash' | 'commissions';
+type TabKey = 'reports' | 'cash' | 'settlements' | 'commissions';
 
 const MOVEMENT_LABELS: Record<SellerMovementType, string> = {
   OPENING_FUND: 'Fondo de caja asignado',
@@ -125,6 +126,7 @@ function AdminVendedoresInner() {
     'COLLECTION' | 'PAYOUT' | 'OPENING_FUND' | 'FUND_RETURN' | 'ADJUSTMENT'
   >(actionParam === 'PAYOUT' ? 'PAYOUT' : 'COLLECTION');
   const [movementAmount, setMovementAmount] = useState('');
+  const [movementCampaignId, setMovementCampaignId] = useState('');
   const [movementNotes, setMovementNotes] = useState('');
   const [movementToReverse, setMovementToReverse] = useState<SellerAccountMovementRecord | null>(
     null,
@@ -214,6 +216,7 @@ function AdminVendedoresInner() {
       createSellerMovementRequest(selectedSellerId, {
         type: movementType,
         amount: Number.parseInt(movementAmount, 10),
+        campaignId: movementCampaignId || undefined,
         notes: movementNotes.trim() || undefined,
       }),
     onSuccess: () => {
@@ -223,6 +226,7 @@ function AdminVendedoresInner() {
       void queryClient.invalidateQueries({ queryKey: ['admin-seller-account', selectedSellerId] });
       void queryClient.invalidateQueries({ queryKey: ['admin-sellers-report'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-sellers-commissions'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-seller-settlements'] });
     },
     onError: (err) => {
       setFeedback({
@@ -332,6 +336,18 @@ function AdminVendedoresInner() {
           >
             <Wallet className="h-4 w-4" />
             Caja, Cobros y Pagos
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('settlements')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              activeTab === 'settlements'
+                ? 'bg-blue-600 text-white'
+                : 'bg-white border text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            Liquidación por campaña
           </button>
           <button
             type="button"
@@ -731,7 +747,7 @@ function AdminVendedoresInner() {
               </div>
             ) : null}
 
-            <div className="grid gap-3 md:grid-cols-[1.4fr_0.9fr_1.4fr_auto] items-end">
+            <div className="grid gap-3 md:grid-cols-[1.3fr_1.1fr_0.8fr_1.2fr_auto] items-end">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
                   Tipo de movimiento
@@ -755,6 +771,20 @@ function AdminVendedoresInner() {
                     { value: 'OPENING_FUND', label: 'Asignar fondo de caja' },
                     { value: 'FUND_RETURN', label: 'Devolución de fondo de caja' },
                     { value: 'ADJUSTMENT', label: 'Ajuste manual (+/-)' },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Campaña (opcional)
+                </label>
+                <AppSelect
+                  value={movementCampaignId}
+                  onChange={setMovementCampaignId}
+                  ariaLabel="Imputar movimiento a campaña"
+                  options={[
+                    { value: '', label: 'General (sin campaña)' },
+                    ...campaigns.map((c) => ({ value: c.id, label: c.title })),
                   ]}
                 />
               </div>
@@ -951,7 +981,12 @@ function AdminVendedoresInner() {
         </div>
       ) : null}
 
-      {/* TAB 3: COMMISSIONS */}
+      {/* TAB 3: LIQUIDACIONES POR CAMPAÑA */}
+      {activeTab === 'settlements' ? (
+        <SellerSettlementsPanel campaigns={campaigns} onFeedback={setFeedback} />
+      ) : null}
+
+      {/* TAB 4: COMMISSIONS */}
       {activeTab === 'commissions' ? (
         <div className="space-y-5">
           {matrixLoading ? (

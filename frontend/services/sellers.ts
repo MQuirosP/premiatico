@@ -359,6 +359,7 @@ export async function createSellerMovementRequest(
   payload: {
     type: 'OPENING_FUND' | 'FUND_RETURN' | 'COLLECTION' | 'PAYOUT' | 'ADJUSTMENT';
     amount: number;
+    campaignId?: string;
     notes?: string;
   },
 ) {
@@ -379,5 +380,126 @@ export async function reverseSellerMovementRequest(
       method: 'POST',
       body: JSON.stringify(reason ? { reason } : {}),
     },
+  );
+}
+
+export type SellerSettlementStatus = 'SETTLED' | 'DEFAULTED' | 'REVERSED';
+export type CampaignSellerSettlementRowStatus =
+  | 'PENDING'
+  | 'BALANCED'
+  | 'SETTLED'
+  | 'REOPENED'
+  | 'DEFAULTED'
+  | 'RECOVERED'
+  | 'NO_ACTIVITY';
+
+export interface SellerCampaignSettlementRecord {
+  id: string;
+  campaignId: string;
+  sellerId: string;
+  status: SellerSettlementStatus;
+  grossSales: number;
+  cashSales: number;
+  sinpeSales: number;
+  commissionEarned: number;
+  netCashToCollect: number;
+  priorCollections: number;
+  priorPayouts: number;
+  settledAmount: number;
+  unpaidAmount: number;
+  heldFundAmount: number;
+  fundReturnedAmount: number;
+  notes: string | null;
+  settledAt: string;
+  reversedAt: string | null;
+  reversalReason: string | null;
+  settledBy?: { id: string; name: string } | null;
+  reversedBy?: { id: string; name: string } | null;
+  campaign?: { id: string; title: string; slug: string; status: string };
+}
+
+export interface CampaignSettlementSummaryRow {
+  seller: {
+    id: string;
+    name: string;
+    email: string;
+    isActive: boolean;
+    cashFundAmount: number;
+  };
+  confirmedOrdersCount: number;
+  pendingOrdersCount: number;
+  grossSales: number;
+  cashSales: number;
+  sinpeSales: number;
+  commissionEarned: number;
+  netCashToCollect: number;
+  priorCollections: number;
+  priorPayouts: number;
+  netCampaignBalance: number;
+  rowStatus: CampaignSellerSettlementRowStatus;
+  activeSettlement: SellerCampaignSettlementRecord | null;
+  lastReversedSettlement: SellerCampaignSettlementRecord | null;
+}
+
+export interface CampaignSettlementSummaryResponse {
+  campaign: {
+    id: string;
+    title: string;
+    slug: string;
+    status: string;
+    endAt: string;
+    drawAt: string | null;
+  };
+  rows: CampaignSettlementSummaryRow[];
+  totals: {
+    grossSales: number;
+    commissionEarned: number;
+    pendingCollect: number;
+    pendingPayout: number;
+    settledCount: number;
+    defaultedCount: number;
+    pendingCount: number;
+  };
+}
+
+export async function getCampaignSettlementSummaryRequest(
+  campaignId: string,
+): Promise<CampaignSettlementSummaryResponse> {
+  return apiRequest<CampaignSettlementSummaryResponse>(
+    `/admin/sellers/settlements?campaignId=${encodeURIComponent(campaignId)}`,
+  );
+}
+
+export async function settleSellerCampaignRequest(payload: {
+  campaignId: string;
+  sellerId: string;
+  mode: 'SETTLE' | 'DEFAULT_BLOCK';
+  includeFundReturn?: boolean;
+  notes?: string;
+}) {
+  return apiRequest<{ settlement: SellerCampaignSettlementRecord }>('/admin/sellers/settlements', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function reverseSellerCampaignSettlementRequest(
+  settlementId: string,
+  reason?: string,
+) {
+  return apiRequest<{ settlement: SellerCampaignSettlementRecord }>(
+    `/admin/sellers/settlements/${encodeURIComponent(settlementId)}/reverse`,
+    {
+      method: 'POST',
+      body: JSON.stringify(reason ? { reason } : {}),
+    },
+  );
+}
+
+export async function listSellerOwnSettlementsRequest(): Promise<{
+  settlements: SellerCampaignSettlementRecord[];
+}> {
+  return apiRequest<{ settlements: SellerCampaignSettlementRecord[] }>(
+    '/admin/seller/settlements',
   );
 }

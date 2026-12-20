@@ -39,6 +39,7 @@ Plataforma digital para gestionar campañas promocionales con premios en Costa R
 
 ## Documentación
 
+- [Guía Operativa (Administradores, Operadores y Vendedores)](./docs/GUIA_OPERATIVA.md)
 - [Referencia completa de Endpoints API](./docs/API_ENDPOINTS.md)
 - [Historial de cambios (CHANGELOG)](./CHANGELOG.md)
 - [Checklist de implementación por fases](./docs/CHECKLIST.md)

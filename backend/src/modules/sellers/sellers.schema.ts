@@ -47,7 +47,28 @@ export const createSellerMovementSchema = z.object({
     .number()
     .int()
     .refine((v) => v !== 0, 'El monto no puede ser cero'),
+  campaignId: z.string().trim().min(1).optional(),
   notes: z.string().max(300).transform(sanitizeText).optional(),
+});
+
+export const settlementCampaignQuerySchema = z.object({
+  campaignId: z.string().trim().min(1, 'Seleccioná una campaña'),
+});
+
+export const settleSellerCampaignSchema = z.object({
+  campaignId: z.string().trim().min(1),
+  sellerId: z.string().trim().min(1),
+  mode: z.enum(['SETTLE', 'DEFAULT_BLOCK']).default('SETTLE'),
+  includeFundReturn: z.boolean().default(false),
+  notes: z.string().max(300).transform(sanitizeText).optional(),
+});
+
+export const settlementIdParamSchema = z.object({
+  settlementId: z.string().trim().min(1),
+});
+
+export const reverseSettlementSchema = z.object({
+  reason: z.string().max(250).transform(sanitizeText).optional(),
 });
 
 export const reverseSellerMovementParamsSchema = z.object({
@@ -68,4 +89,5 @@ export const sellerReportQuerySchema = z.object({
 
 export type CreateSellerOrderInput = z.infer<typeof createSellerOrderSchema>;
 export type CreateSellerMovementInput = z.infer<typeof createSellerMovementSchema>;
+export type SettleSellerCampaignInput = z.infer<typeof settleSellerCampaignSchema>;
 export type SellerReportQuery = z.infer<typeof sellerReportQuerySchema>;

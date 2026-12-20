@@ -44,6 +44,7 @@ export async function appendSellerMovement(
   tx: Prisma.TransactionClient,
   params: {
     sellerId: string;
+    campaignId?: string | null;
     orderId?: string | null;
     type: SellerMovementType;
     amount: number;
@@ -53,6 +54,15 @@ export async function appendSellerMovement(
   },
 ) {
   await tx.$queryRaw`SELECT id FROM "AdminUser" WHERE id = ${params.sellerId} FOR UPDATE`;
+
+  let resolvedCampaignId = params.campaignId ?? null;
+  if (!resolvedCampaignId && params.orderId) {
+    const orderRef = await tx.order.findUnique({
+      where: { id: params.orderId },
+      select: { campaignId: true },
+    });
+    resolvedCampaignId = orderRef?.campaignId ?? null;
+  }
 
   const lastMovement = await tx.sellerAccountMovement.findFirst({
     where: { sellerId: params.sellerId },
@@ -66,6 +76,7 @@ export async function appendSellerMovement(
   const movement = await tx.sellerAccountMovement.create({
     data: {
       sellerId: params.sellerId,
+      campaignId: resolvedCampaignId,
       orderId: params.orderId ?? null,
       type: params.type,
       amount: params.amount,
@@ -1075,6 +1086,7 @@ export async function createManualSellerMovement(params: {
   return prisma.$transaction(async (tx) => {
     const movement = await appendSellerMovement(tx, {
       sellerId: params.sellerId,
+      campaignId: params.input.campaignId ?? null,
       type: params.input.type,
       amount: signedAmount,
       notes: params.input.notes ?? null,
@@ -1157,6 +1169,7 @@ export async function reverseManualSellerMovement(params: {
     const reasonText = params.reason?.trim() ? `: ${params.reason.trim()}` : '';
     const reversal = await appendSellerMovement(tx, {
       sellerId: params.sellerId,
+      campaignId: movement.campaignId,
       type: 'ADJUSTMENT',
       amount: compensatingAmount,
       reversedMovementId: movement.id,

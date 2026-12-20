@@ -17,7 +17,11 @@ import { PremiumDatePicker } from '@/components/ui/premium-date-time-picker';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { downloadSellerLedgerPdf } from '@/lib/seller-ledger-pdf';
 import { formatCRC } from '@/lib/utils';
-import { getSellerAccountRequest, type SellerMovementType } from '@/services/sellers';
+import {
+  getSellerAccountRequest,
+  listSellerOwnSettlementsRequest,
+  type SellerMovementType,
+} from '@/services/sellers';
 
 const MOVEMENT_LABELS: Record<SellerMovementType, string> = {
   OPENING_FUND: 'Fondo de caja asignado',
@@ -90,6 +94,11 @@ export default function MiCajaPage() {
         from: fromDate || undefined,
         to: toDate || undefined,
       }),
+  });
+
+  const { data: ownSettlementsData } = useQuery({
+    queryKey: ['seller-own-settlements'],
+    queryFn: () => listSellerOwnSettlementsRequest(),
   });
 
   if (isLoading || !data) {
@@ -470,6 +479,83 @@ export default function MiCajaPage() {
         onNext={() => pagination.goNext(data.nextCursor)}
         itemLabel="movimientos"
       />
+
+      {ownSettlementsData && ownSettlementsData.settlements.length > 0 && (
+        <section className="glass-panel p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+            <div>
+              <h2 className="text-base font-bold text-[var(--text-primary)]">
+                Liquidaciones cerradas por campaña
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Historial oficial de cierres de caja realizados con la administración.
+              </p>
+            </div>
+            <span className="rounded-full bg-[var(--surface-panel)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)]">
+              {ownSettlementsData.settlements.length} registros
+            </span>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            {ownSettlementsData.settlements.map((s) => {
+              const statusMeta =
+                s.status === 'SETTLED'
+                  ? { label: 'Liquidada', cls: 'bg-emerald-500/15 text-emerald-400' }
+                  : s.status === 'DEFAULTED'
+                    ? { label: 'Bloqueada / Incumplimiento', cls: 'bg-rose-500/15 text-rose-400' }
+                    : { label: 'Revertida', cls: 'bg-amber-500/15 text-amber-400' };
+              const netDisplay =
+                s.status === 'DEFAULTED'
+                  ? `Faltante ${formatCRC(s.unpaidAmount)}`
+                  : s.settledAmount > 0
+                    ? `Entregaste ${formatCRC(s.settledAmount)}`
+                    : s.settledAmount < 0
+                      ? `Te pagaron ${formatCRC(Math.abs(s.settledAmount))}`
+                      : 'Saldo en cero';
+              return (
+                <div
+                  key={s.id}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)]/50 p-4 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-bold text-[var(--text-primary)]">
+                        {s.campaign?.title ?? 'Campaña'}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        {new Date(s.settledAt).toLocaleString('es-CR', {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })}
+                      </p>
+                    </div>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusMeta.cls}`}>
+                      {statusMeta.label}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
+                    <div>
+                      <span className="text-[var(--text-muted)] block">Comisiones ganadas</span>
+                      <span className="font-semibold text-[var(--text-primary)]">
+                        {formatCRC(s.commissionEarned)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[var(--text-muted)] block">Cierre neto</span>
+                      <span className="font-semibold text-[var(--text-primary)]">{netDisplay}</span>
+                    </div>
+                  </div>
+                  {s.notes && (
+                    <p className="text-[11px] text-[var(--text-secondary)] border-t border-[var(--border-subtle)] pt-2">
+                      {s.notes}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

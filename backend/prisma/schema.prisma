@@ -112,6 +112,12 @@ enum SellerMovementType {
   ADJUSTMENT
 }
 
+enum SellerSettlementStatus {
+  SETTLED
+  DEFAULTED
+  REVERSED
+}
+
 enum CampaignExpenseCategory {
   PRIZE
   MARKETING
@@ -158,9 +164,12 @@ model AdminUser {
   siteSettingsUpdates    SiteSettings[]
   ordersSold             Order[]                    @relation("SellerOrders")
   campaignCommissions    SellerCampaignCommission[]
-  accountMovements       SellerAccountMovement[]    @relation("SellerMovements")
-  createdSellerMovements SellerAccountMovement[]    @relation("SellerMovementCreator")
-  campaignExpenses       CampaignExpense[]
+  accountMovements         SellerAccountMovement[]    @relation("SellerMovements")
+  createdSellerMovements   SellerAccountMovement[]    @relation("SellerMovementCreator")
+  campaignSettlements      SellerCampaignSettlement[] @relation("SellerSettlements")
+  settledCampaigns         SellerCampaignSettlement[] @relation("SellerSettlementActor")
+  reversedSettlements      SellerCampaignSettlement[] @relation("SellerSettlementReverser")
+  campaignExpenses         CampaignExpense[]
 
   @@index([role, isActive])
 }
@@ -210,6 +219,8 @@ model Campaign {
   reservationSessions ReservationSession[]
   drawWinners         DrawWinner[]
   sellerCommissions   SellerCampaignCommission[]
+  sellerMovements     SellerAccountMovement[]
+  sellerSettlements   SellerCampaignSettlement[]
   expenses            CampaignExpense[]
 
   @@index([status, startAt, endAt])
@@ -578,6 +589,7 @@ model SellerCampaignCommission {
 model SellerAccountMovement {
   id                 String             @id @default(cuid())
   sellerId           String
+  campaignId         String?
   orderId            String?
   type               SellerMovementType
   amount             Int
@@ -587,14 +599,56 @@ model SellerAccountMovement {
   createdById        String?
   createdAt          DateTime           @default(now())
 
-  seller           AdminUser              @relation("SellerMovements", fields: [sellerId], references: [id], onDelete: Cascade)
-  order            Order?                 @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  createdBy        AdminUser?             @relation("SellerMovementCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  reversedMovement SellerAccountMovement? @relation("MovementReversal", fields: [reversedMovementId], references: [id], onDelete: SetNull)
-  reversalMovement SellerAccountMovement? @relation("MovementReversal")
+  seller              AdminUser                  @relation("SellerMovements", fields: [sellerId], references: [id], onDelete: Cascade)
+  campaign            Campaign?                  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  order               Order?                     @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  createdBy           AdminUser?                 @relation("SellerMovementCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  reversedMovement    SellerAccountMovement?     @relation("MovementReversal", fields: [reversedMovementId], references: [id], onDelete: SetNull)
+  reversalMovement    SellerAccountMovement?     @relation("MovementReversal")
+  settlementMain      SellerCampaignSettlement?  @relation("SettlementMainMovement")
+  settlementFund      SellerCampaignSettlement?  @relation("SettlementFundMovement")
 
   @@index([sellerId, createdAt, id])
+  @@index([sellerId, campaignId, createdAt])
   @@index([orderId])
+}
+
+model SellerCampaignSettlement {
+  id                   String                 @id @default(cuid())
+  campaignId           String
+  sellerId             String
+  status               SellerSettlementStatus @default(SETTLED)
+  grossSales           Int                    @default(0)
+  cashSales            Int                    @default(0)
+  sinpeSales           Int                    @default(0)
+  commissionEarned     Int                    @default(0)
+  netCashToCollect     Int                    @default(0)
+  priorCollections     Int                    @default(0)
+  priorPayouts         Int                    @default(0)
+  settledAmount        Int                    @default(0)
+  unpaidAmount         Int                    @default(0)
+  heldFundAmount       Int                    @default(0)
+  fundReturnedAmount   Int                    @default(0)
+  movementId           String?                @unique
+  fundReturnMovementId String?                @unique
+  notes                String?
+  settledById          String?
+  settledAt            DateTime               @default(now())
+  reversedById         String?
+  reversedAt           DateTime?
+  reversalReason       String?
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+
+  campaign           Campaign               @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  seller             AdminUser              @relation("SellerSettlements", fields: [sellerId], references: [id], onDelete: Cascade)
+  settledBy          AdminUser?             @relation("SellerSettlementActor", fields: [settledById], references: [id], onDelete: SetNull)
+  reversedBy         AdminUser?             @relation("SellerSettlementReverser", fields: [reversedById], references: [id], onDelete: SetNull)
+  movement           SellerAccountMovement? @relation("SettlementMainMovement", fields: [movementId], references: [id], onDelete: SetNull)
+  fundReturnMovement SellerAccountMovement? @relation("SettlementFundMovement", fields: [fundReturnMovementId], references: [id], onDelete: SetNull)
+
+  @@index([campaignId, sellerId, status])
+  @@index([sellerId, settledAt])
 }
 
 model CampaignExpense {
