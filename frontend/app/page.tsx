@@ -331,65 +331,82 @@ export default function HomePage() {
                 return (
                   <article
                     key={campaign.id}
-                    className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
+                    className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
                   >
-                    <div>
-                      <div className={`h-1.5 w-full ${campaignTheme.comboBanner}`} />
-                      {campaign.coverImageUrl ? (
-                        <div className="aspect-[16/10] w-full overflow-hidden bg-slate-900">
-                          <img
-                            src={campaign.coverImageUrl}
-                            alt={campaign.title}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                      ) : null}
-                      <div className="p-6 space-y-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                              {campaign.category}
-                            </span>
-                            {hasPendingFlash ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
-                                <Zap className="h-3 w-3 text-amber-600" />
-                                Incluye Flash
-                              </span>
-                            ) : null}
-                          </div>
-                          {salesClosed ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
-                              Ventas cerradas · Esperando sorteo
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                              <Calendar className="h-3.5 w-3.5" />
-                              Cierra {new Date(campaign.endAt).toLocaleDateString('es-CR')}
-                            </span>
-                          )}
-                        </div>
+                    <div className={`h-1.5 w-full shrink-0 ${campaignTheme.comboBanner}`} />
+                    {campaign.coverImageUrl ? (
+                      <div className="aspect-[16/10] w-full shrink-0 overflow-hidden bg-slate-900">
+                        <img
+                          src={campaign.coverImageUrl}
+                          alt={campaign.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ) : null}
 
-                        <div>
-                          <h3 className="text-xl font-bold text-slate-900">{campaign.title}</h3>
-                          {campaign.subtitle ? (
-                            <p className="mt-0.5 text-sm font-semibold text-slate-500">
-                              {campaign.subtitle}
-                            </p>
+                    <div className="flex flex-1 flex-col p-6">
+                      <div className="flex items-center justify-between gap-2 min-h-[28px]">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 whitespace-nowrap">
+                            {campaign.category}
+                          </span>
+                          {hasPendingFlash ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800 whitespace-nowrap">
+                              <Zap className="h-3 w-3 text-amber-600 shrink-0" />
+                              Flash
+                            </span>
                           ) : null}
-                          <p className="mt-1 line-clamp-3 text-sm text-slate-600 whitespace-pre-line">
-                            {campaign.description}
-                          </p>
+                        </div>
+                        {salesClosed ? (
+                          <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 whitespace-nowrap shrink-0">
+                            Ventas cerradas
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-xs text-slate-500 whitespace-nowrap shrink-0">
+                            <Calendar className="h-3.5 w-3.5" />
+                            Cierra {new Date(campaign.endAt).toLocaleDateString('es-CR')}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-4 flex-1">
+                        <h3 className="text-xl font-bold text-slate-900 line-clamp-1">
+                          {campaign.title}
+                        </h3>
+                        <p className="mt-0.5 text-sm font-semibold text-slate-500 line-clamp-1 min-h-[20px]">
+                          {campaign.subtitle || '\u00A0'}
+                        </p>
+                        <p className="mt-1.5 line-clamp-3 min-h-[60px] text-sm text-slate-600 whitespace-pre-line">
+                          {campaign.description}
+                        </p>
+                      </div>
+
+                      <div className="mt-4 space-y-3">
+                        <p
+                          className="text-xs font-medium text-amber-700 truncate min-h-[16px]"
+                          title={
+                            campaign.drawAt || campaign.drawReference
+                              ? `${
+                                  campaign.drawAt
+                                    ? `Juega ${new Date(campaign.drawAt).toLocaleDateString('es-CR')}`
+                                    : 'Sorteo'
+                                }${campaign.drawReference ? ` · ${campaign.drawReference}` : ''}`
+                              : undefined
+                          }
+                        >
                           {campaign.drawAt || campaign.drawReference ? (
-                            <p className="mt-2 text-xs font-medium text-amber-700">
+                            <>
                               {campaign.drawAt
                                 ? `Juega ${new Date(campaign.drawAt).toLocaleDateString('es-CR')}`
                                 : 'Sorteo'}
                               {campaign.drawReference ? ` · ${campaign.drawReference}` : ''}
-                            </p>
-                          ) : null}
-                        </div>
+                            </>
+                          ) : (
+                            '\u00A0'
+                          )}
+                        </p>
 
                         <CampaignProgressBar progress={campaign.progress} />
                       </div>
