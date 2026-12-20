@@ -128,6 +128,7 @@ function ConfiguracionContent() {
   const [publicHeroSubtitle, setPublicHeroSubtitle] = useState('');
   const [publicAccentTheme, setPublicAccentTheme] = useState<PublicAccentTheme>('cobalt');
   const [publicShowHeroPass, setPublicShowHeroPass] = useState(true);
+  const [publicHeroPassGlow, setPublicHeroPassGlow] = useState(true);
   const [publicShowHowItWorks, setPublicShowHowItWorks] = useState(true);
   const [companyBrandName, setCompanyBrandName] = useState('Premiático');
   const [companyLegalName, setCompanyLegalName] = useState('');
@@ -182,6 +183,7 @@ function ConfiguracionContent() {
     setPublicHeroSubtitle(siteData.publicHeroSubtitle ?? '');
     setPublicAccentTheme(siteData.publicAccentTheme ?? 'cobalt');
     setPublicShowHeroPass(siteData.publicShowHeroPass ?? true);
+    setPublicHeroPassGlow(siteData.publicHeroPassGlow ?? true);
     setPublicShowHowItWorks(siteData.publicShowHowItWorks ?? true);
     setCompanyBrandName(siteData.companyBrandName ?? 'Premiático');
     setCompanyLegalName(siteData.companyLegalName ?? '');
@@ -265,6 +267,7 @@ function ConfiguracionContent() {
       publicHeroSubtitle: publicHeroSubtitle.trim() || null,
       publicAccentTheme,
       publicShowHeroPass,
+      publicHeroPassGlow,
       publicShowHowItWorks,
       companyBrandName: companyBrandName.trim() || null,
       companyLegalName: companyLegalName.trim() || null,
@@ -1105,6 +1108,28 @@ function ConfiguracionContent() {
                   />
                 </label>
 
+                <label
+                  className={`flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 ${
+                    publicShowHeroPass ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900">
+                      Borde brillante rotativo en el pase
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Anima el borde del pase de muestra con los colores de la paleta elegida.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    disabled={!isSuperAdmin || !publicShowHeroPass}
+                    checked={publicHeroPassGlow}
+                    onChange={(e) => setPublicHeroPassGlow(e.target.checked)}
+                    className="h-4 w-4 shrink-0 accent-blue-600"
+                  />
+                </label>
+
                 <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-900">
@@ -1165,11 +1190,27 @@ function ConfiguracionContent() {
                     </span>
                   </div>
                   {publicShowHeroPass ? (
-                    <div className="rounded-xl bg-white p-3 text-slate-900 shadow-lg space-y-1.5">
-                      <p className="text-[10px] font-bold text-slate-500">Pase de muestra</p>
-                      <div className="grid grid-cols-2 gap-1 font-mono text-[10px] font-bold">
-                        <span className="rounded bg-slate-100 py-1 text-center">04192</span>
-                        <span className="rounded bg-slate-100 py-1 text-center">18734</span>
+                    <div
+                      className={`relative rounded-xl ${
+                        publicHeroPassGlow ? 'p-[2px] overflow-hidden shadow-lg' : 'shadow-lg'
+                      }`}
+                    >
+                      {publicHeroPassGlow ? (
+                        <div
+                          aria-hidden="true"
+                          className="animate-hero-pass-spin pointer-events-none absolute -inset-[100%]"
+                          style={{
+                            backgroundImage:
+                              getPublicAccentTheme(publicAccentTheme).passGlowGradient,
+                          }}
+                        />
+                      ) : null}
+                      <div className="relative rounded-[10px] bg-white p-3 text-slate-900 space-y-1.5">
+                        <p className="text-[10px] font-bold text-slate-500">Pase de muestra</p>
+                        <div className="grid grid-cols-2 gap-1 font-mono text-[10px] font-bold">
+                          <span className="rounded bg-slate-100 py-1 text-center">04192</span>
+                          <span className="rounded bg-slate-100 py-1 text-center">18734</span>
+                        </div>
                       </div>
                     </div>
                   ) : null}

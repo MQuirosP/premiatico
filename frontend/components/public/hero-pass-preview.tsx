@@ -2,6 +2,8 @@
 
 import { RefreshCw, ShieldCheck, Ticket } from 'lucide-react';
 import { useState } from 'react';
+import { getPublicAccentTheme } from '@/lib/public-accent';
+import type { PublicAccentTheme } from '@/services/settings';
 
 const SAMPLE_SETS: Array<{ ref: string; numbers: string[]; draw: string }> = [
   { ref: 'PRM-84F2A', numbers: ['04192', '18734', '52091', '79410'], draw: 'Juega viernes · 7:30 p. m.' },
@@ -9,9 +11,16 @@ const SAMPLE_SETS: Array<{ ref: string; numbers: string[]; draw: string }> = [
   { ref: 'PRM-67E4D', numbers: ['11508', '39247', '64812', '95031'], draw: 'Juega domingo · 7:30 p. m.' },
 ];
 
-export function HeroPassPreview() {
+export function HeroPassPreview({
+  accentTheme,
+  glowEnabled = true,
+}: {
+  accentTheme?: PublicAccentTheme | null;
+  glowEnabled?: boolean;
+}) {
   const [index, setIndex] = useState(0);
   const sample = SAMPLE_SETS[index] ?? SAMPLE_SETS[0]!;
+  const accent = getPublicAccentTheme(accentTheme);
 
   const handleShuffle = () => {
     setIndex((prev) => (prev + 1) % SAMPLE_SETS.length);
@@ -19,7 +28,36 @@ export function HeroPassPreview() {
 
   return (
     <div className="relative mx-auto w-full max-w-sm">
-      <div className="relative rounded-3xl border border-white/20 bg-white text-slate-900 shadow-2xl overflow-hidden">
+      {glowEnabled ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1.5 rounded-[28px] opacity-65 blur-md overflow-hidden"
+        >
+          <div
+            className="animate-hero-pass-spin absolute -inset-[100%]"
+            style={{ backgroundImage: accent.passGlowGradient }}
+          />
+        </div>
+      ) : null}
+
+      <div
+        className={`relative rounded-[26px] ${
+          glowEnabled ? 'p-[2px] overflow-hidden shadow-2xl' : ''
+        }`}
+      >
+        {glowEnabled ? (
+          <div
+            aria-hidden="true"
+            className="animate-hero-pass-spin pointer-events-none absolute -inset-[100%]"
+            style={{ backgroundImage: accent.passGlowGradient }}
+          />
+        ) : null}
+
+        <div
+          className={`relative rounded-3xl ${
+            glowEnabled ? '' : 'border border-white/20 shadow-2xl'
+          } bg-white text-slate-900 overflow-hidden`}
+        >
         {/* Franja superior tipo boleto */}
         <div className="flex items-center justify-between bg-slate-950 px-5 py-3.5 text-white">
           <div className="flex items-center gap-2">
@@ -71,6 +109,7 @@ export function HeroPassPreview() {
             </button>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

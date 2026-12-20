@@ -557,6 +557,7 @@ model SiteSettings {
   publicHeroSubtitle   String?
   publicAccentTheme    String   @default("cobalt")
   publicShowHeroPass   Boolean  @default(true)
+  publicHeroPassGlow   Boolean  @default(true)
   publicShowHowItWorks Boolean  @default(true)
   companyBrandName     String?
   companyLegalName     String?

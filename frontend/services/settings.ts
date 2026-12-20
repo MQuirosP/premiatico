@@ -27,6 +27,7 @@ export interface SiteSettingsData {
   publicHeroSubtitle: string | null;
   publicAccentTheme: PublicAccentTheme;
   publicShowHeroPass: boolean;
+  publicHeroPassGlow: boolean;
   publicShowHowItWorks: boolean;
   companyBrandName: string | null;
   companyLegalName: string | null;
@@ -68,6 +69,7 @@ export async function updateAdminSiteSettingsRequest(payload: {
   publicHeroSubtitle?: string | null;
   publicAccentTheme?: PublicAccentTheme;
   publicShowHeroPass?: boolean;
+  publicHeroPassGlow?: boolean;
   publicShowHowItWorks?: boolean;
   companyBrandName?: string | null;
   companyLegalName?: string | null;

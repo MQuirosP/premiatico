@@ -11,6 +11,7 @@ export interface PublicAccentTokens {
   stepBadge: string;
   primaryBtn: string;
   swatchClass: string;
+  passGlowGradient: string;
 }
 
 export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens> = {
@@ -25,6 +26,8 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     stepBadge: 'bg-blue-50 text-blue-700 border-blue-200',
     primaryBtn: 'bg-blue-600 hover:bg-blue-700 text-white',
     swatchClass: 'from-blue-700 to-amber-400',
+    passGlowGradient:
+      'conic-gradient(from 0deg, transparent 0deg, #60a5fa 60deg, #fbbf24 120deg, transparent 180deg, #3b82f6 240deg, #fde68a 300deg, transparent 360deg)',
   },
   emerald: {
     id: 'emerald',
@@ -37,6 +40,8 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     stepBadge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     primaryBtn: 'bg-emerald-600 hover:bg-emerald-700 text-white',
     swatchClass: 'from-emerald-700 to-amber-400',
+    passGlowGradient:
+      'conic-gradient(from 0deg, transparent 0deg, #34d399 60deg, #fbbf24 120deg, transparent 180deg, #10b981 240deg, #fde68a 300deg, transparent 360deg)',
   },
   slate: {
     id: 'slate',
@@ -49,6 +54,8 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     stepBadge: 'bg-slate-100 text-slate-800 border-slate-300',
     primaryBtn: 'bg-slate-900 hover:bg-slate-800 text-white',
     swatchClass: 'from-slate-900 to-amber-400',
+    passGlowGradient:
+      'conic-gradient(from 0deg, transparent 0deg, #94a3b8 60deg, #fbbf24 120deg, transparent 180deg, #cbd5e1 240deg, #f59e0b 300deg, transparent 360deg)',
   },
   crimson: {
     id: 'crimson',
@@ -61,6 +68,8 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     stepBadge: 'bg-red-50 text-red-700 border-red-200',
     primaryBtn: 'bg-red-600 hover:bg-red-700 text-white',
     swatchClass: 'from-red-600 to-amber-400',
+    passGlowGradient:
+      'conic-gradient(from 0deg, transparent 0deg, #f87171 60deg, #fbbf24 120deg, transparent 180deg, #ef4444 240deg, #fde68a 300deg, transparent 360deg)',
   },
   violet: {
     id: 'violet',
@@ -73,6 +82,8 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     stepBadge: 'bg-violet-50 text-violet-700 border-violet-200',
     primaryBtn: 'bg-violet-600 hover:bg-violet-700 text-white',
     swatchClass: 'from-violet-600 to-fuchsia-400',
+    passGlowGradient:
+      'conic-gradient(from 0deg, transparent 0deg, #a78bfa 60deg, #e879f9 120deg, transparent 180deg, #8b5cf6 240deg, #f0abfc 300deg, transparent 360deg)',
   },
   sunset: {
     id: 'sunset',
@@ -85,6 +96,8 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     stepBadge: 'bg-orange-50 text-orange-700 border-orange-200',
     primaryBtn: 'bg-orange-600 hover:bg-orange-700 text-white',
     swatchClass: 'from-orange-600 to-amber-400',
+    passGlowGradient:
+      'conic-gradient(from 0deg, transparent 0deg, #fb923c 60deg, #fbbf24 120deg, transparent 180deg, #f97316 240deg, #fde68a 300deg, transparent 360deg)',
   },
   ocean: {
     id: 'ocean',
@@ -97,6 +110,8 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     stepBadge: 'bg-cyan-50 text-cyan-700 border-cyan-200',
     primaryBtn: 'bg-cyan-600 hover:bg-cyan-700 text-white',
     swatchClass: 'from-cyan-600 to-sky-400',
+    passGlowGradient:
+      'conic-gradient(from 0deg, transparent 0deg, #22d3ee 60deg, #38bdf8 120deg, transparent 180deg, #06b6d4 240deg, #7dd3fc 300deg, transparent 360deg)',
   },
   magenta: {
     id: 'magenta',
@@ -109,6 +124,8 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     stepBadge: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
     primaryBtn: 'bg-fuchsia-600 hover:bg-fuchsia-700 text-white',
     swatchClass: 'from-fuchsia-600 to-pink-400',
+    passGlowGradient:
+      'conic-gradient(from 0deg, transparent 0deg, #e879f9 60deg, #f472b6 120deg, transparent 180deg, #d946ef 240deg, #f9a8d4 300deg, transparent 360deg)',
   },
   gold: {
     id: 'gold',
@@ -121,6 +138,8 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     stepBadge: 'bg-amber-50 text-amber-800 border-amber-200',
     primaryBtn: 'bg-amber-500 hover:bg-amber-600 text-slate-950',
     swatchClass: 'from-neutral-900 to-amber-400',
+    passGlowGradient:
+      'conic-gradient(from 0deg, transparent 0deg, #fbbf24 60deg, #fef08a 120deg, transparent 180deg, #d97706 240deg, #fde047 300deg, transparent 360deg)',
   },
 };
 

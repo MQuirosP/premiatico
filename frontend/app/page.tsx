@@ -68,6 +68,7 @@ export default function HomePage() {
   const heroTitle = support?.publicHeroTitle?.trim() || DEFAULT_HERO_TITLE;
   const heroSubtitle = support?.publicHeroSubtitle?.trim() || DEFAULT_HERO_SUBTITLE;
   const showHeroPass = support?.publicShowHeroPass ?? true;
+  const heroPassGlow = support?.publicHeroPassGlow ?? true;
   const showHowItWorks = support?.publicShowHowItWorks ?? true;
 
   const campaignCount = campaigns?.length ?? 0;
@@ -120,7 +121,7 @@ export default function HomePage() {
 
             {showHeroPass ? (
               <div className="lg:justify-self-end w-full">
-                <HeroPassPreview />
+                <HeroPassPreview accentTheme={accent.id} glowEnabled={heroPassGlow} />
               </div>
             ) : null}
           </div>

@@ -7,16 +7,10 @@ import {
   sinpePhoneSchema,
 } from '../../core/input-sanitizers.js';
 import { prisma } from '../../core/prisma.js';
-import { getOrSetRedisJson } from '../../core/redis.js';
 import { requireAdminRole } from '../../middlewares/authAdmin.js';
 import { validate } from '../../middlewares/validate.js';
 import { recordAuditLog } from '../audit/audit.service.js';
-import { getSiteSettings, type SiteSettingsConfig } from './site-settings.module.js';
-import {
-  clearPublicSupportCache,
-  SUPPORT_CACHE_KEY,
-  SUPPORT_CACHE_TTL_SECONDS,
-} from './support-cache.js';
+import { clearPublicSupportCache } from './support-cache.js';
 
 export interface SinpeReceiverConfig {
   sinpePhone: string;
@@ -84,43 +78,6 @@ export async function getPaymentSettings(): Promise<
   };
 }
 
-export interface PublicSupportInfo extends SinpeReceiverConfig, SiteSettingsConfig {
-  supportWhatsapp: string;
-  siteUpdatedAt: Date | null;
-}
-
-export async function getPublicSupportInfo(): Promise<PublicSupportInfo> {
-  return getOrSetRedisJson({
-    key: SUPPORT_CACHE_KEY,
-    ttlSeconds: SUPPORT_CACHE_TTL_SECONDS,
-    loader: async () => {
-      const [payment, site] = await Promise.all([getPaymentSettings(), getSiteSettings()]);
-      return {
-        sinpePhone: payment.sinpePhone,
-        sinpeHolderName: payment.sinpeHolderName,
-        sinpeBankName: payment.sinpeBankName,
-        sinpeInstructions: payment.sinpeInstructions,
-        sinpeDetailNotice: payment.sinpeDetailNotice,
-        facebookUrl: site.facebookUrl,
-        instagramUrl: site.instagramUrl,
-        publicHeroTitle: site.publicHeroTitle,
-        publicHeroSubtitle: site.publicHeroSubtitle,
-        publicAccentTheme: site.publicAccentTheme,
-        publicShowHeroPass: site.publicShowHeroPass,
-        publicShowHowItWorks: site.publicShowHowItWorks,
-        companyBrandName: site.companyBrandName,
-        companyLegalName: site.companyLegalName,
-        companyLegalId: site.companyLegalId,
-        companyAddress: site.companyAddress,
-        companyEmail: site.companyEmail,
-        companyWebsite: site.companyWebsite,
-        supportWhatsapp: payment.sinpePhone,
-        siteUpdatedAt: site.updatedAt ?? payment.updatedAt,
-      };
-    },
-  });
-}
-
 export async function updatePaymentSettings(
   input: z.infer<typeof updatePaymentSettingsSchema>,
   actorId: string,
@@ -182,21 +139,6 @@ export async function updatePaymentSettings(
     updatedAt: saved.updatedAt,
   };
 }
-
-export const publicSupportRouter = Router();
-
-publicSupportRouter.get(
-  '/info',
-  async (_req: Request, res: Response, next: NextFunction) => {
-    try {
-      const support = await getPublicSupportInfo();
-      res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json({ success: true, data: { support } });
-    } catch (error) {
-      next(error);
-    }
-  },
-);
 
 export const adminPaymentSettingsRouter = Router();
 

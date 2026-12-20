@@ -13,6 +13,7 @@ export interface PublicSupportInfo {
   publicHeroSubtitle: string | null;
   publicAccentTheme: PublicAccentTheme;
   publicShowHeroPass: boolean;
+  publicHeroPassGlow: boolean;
   publicShowHowItWorks: boolean;
   companyBrandName: string | null;
   companyLegalName: string | null;

@@ -327,3 +327,16 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@keyframes hero-pass-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-hero-pass-spin {
+  animation: hero-pass-spin 5.5s linear infinite;
+}

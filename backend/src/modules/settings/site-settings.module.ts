@@ -39,6 +39,7 @@ export interface SiteSettingsConfig {
   publicHeroSubtitle: string | null;
   publicAccentTheme: PublicAccentTheme;
   publicShowHeroPass: boolean;
+  publicHeroPassGlow: boolean;
   publicShowHowItWorks: boolean;
   companyBrandName: string | null;
   companyLegalName: string | null;
@@ -55,6 +56,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsConfig = {
   publicHeroSubtitle: null,
   publicAccentTheme: 'cobalt',
   publicShowHeroPass: true,
+  publicHeroPassGlow: true,
   publicShowHowItWorks: true,
   companyBrandName: 'Premiático',
   companyLegalName: null,
@@ -80,6 +82,7 @@ export const updateSiteSettingsSchema = z.object({
   publicHeroSubtitle: optionalText(260),
   publicAccentTheme: z.enum(PUBLIC_ACCENT_THEMES).optional(),
   publicShowHeroPass: z.boolean().optional(),
+  publicHeroPassGlow: z.boolean().optional(),
   publicShowHowItWorks: z.boolean().optional(),
   companyBrandName: optionalText(100),
   companyLegalName: optionalText(160),
@@ -110,6 +113,7 @@ export async function getSiteSettings(): Promise<
     publicHeroSubtitle: row.publicHeroSubtitle ?? null,
     publicAccentTheme: normalizePublicAccentTheme(row.publicAccentTheme),
     publicShowHeroPass: row.publicShowHeroPass ?? true,
+    publicHeroPassGlow: row.publicHeroPassGlow ?? true,
     publicShowHowItWorks: row.publicShowHowItWorks ?? true,
     companyBrandName: row.companyBrandName ?? DEFAULT_SITE_SETTINGS.companyBrandName,
     companyLegalName: row.companyLegalName ?? null,
@@ -145,6 +149,7 @@ export async function updateSiteSettings(
     publicAccentTheme:
       input.publicAccentTheme ?? normalizePublicAccentTheme(previous?.publicAccentTheme),
     publicShowHeroPass: input.publicShowHeroPass ?? previous?.publicShowHeroPass ?? true,
+    publicHeroPassGlow: input.publicHeroPassGlow ?? previous?.publicHeroPassGlow ?? true,
     publicShowHowItWorks: input.publicShowHowItWorks ?? previous?.publicShowHowItWorks ?? true,
     companyBrandName:
       input.companyBrandName !== undefined
@@ -192,6 +197,7 @@ export async function updateSiteSettings(
     publicHeroSubtitle: saved.publicHeroSubtitle ?? null,
     publicAccentTheme: normalizePublicAccentTheme(saved.publicAccentTheme),
     publicShowHeroPass: saved.publicShowHeroPass,
+    publicHeroPassGlow: saved.publicHeroPassGlow,
     publicShowHowItWorks: saved.publicShowHowItWorks,
     companyBrandName: saved.companyBrandName ?? DEFAULT_SITE_SETTINGS.companyBrandName,
     companyLegalName: saved.companyLegalName ?? null,
