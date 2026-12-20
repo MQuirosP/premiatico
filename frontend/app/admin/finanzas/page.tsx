@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
@@ -35,6 +36,11 @@ export default function AdminFinanzasPage() {
   });
 
   const [expandedCampaignId, setExpandedCampaignId] = useState<string | null>(null);
+  const [expenseToDelete, setExpenseToDelete] = useState<{
+    id: string;
+    description: string;
+    amount: number;
+  } | null>(null);
   const [category, setCategory] = useState<CampaignExpenseCategory>('PRIZE');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -242,7 +248,7 @@ export default function AdminFinanzasPage() {
                           value={amount}
                           onChange={(e) => setAmount(e.target.value)}
                           placeholder="50000"
-                          className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
+                          className="no-spinner w-full rounded-xl border bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
                         />
                       </div>
                       <button
@@ -276,7 +282,13 @@ export default function AdminFinanzasPage() {
                               <ActionIconButton
                                 label="Eliminar gasto"
                                 tone="red"
-                                onClick={() => deleteMutation.mutate(exp.id)}
+                                onClick={() =>
+                                  setExpenseToDelete({
+                                    id: exp.id,
+                                    description: exp.description,
+                                    amount: exp.amount,
+                                  })
+                                }
                               >
                                 <Trash2 className="h-4 w-4" />
                               </ActionIconButton>
@@ -296,6 +308,24 @@ export default function AdminFinanzasPage() {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(expenseToDelete)}
+        title="Eliminar gasto de campaña"
+        description={`¿Seguro que querés eliminar "${expenseToDelete?.description ?? ''}" (${
+          expenseToDelete ? formatCRC(expenseToDelete.amount) : ''
+        })?`}
+        confirmLabel="Eliminar gasto"
+        variant="danger"
+        isPending={deleteMutation.isPending}
+        onCancel={() => setExpenseToDelete(null)}
+        onConfirm={() => {
+          if (!expenseToDelete) return;
+          deleteMutation.mutate(expenseToDelete.id, {
+            onSettled: () => setExpenseToDelete(null),
+          });
+        }}
+      />
     </div>
   );
 }

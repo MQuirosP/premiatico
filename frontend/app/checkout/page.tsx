@@ -354,10 +354,14 @@ function CheckoutContent() {
               >
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="relative">
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    <label
+                      htmlFor="checkout-first-name"
+                      className="block text-sm font-semibold text-slate-700 mb-1"
+                    >
                       Nombre <span className="text-red-500">*</span>
                     </label>
                     <input
+                      id="checkout-first-name"
                       autoComplete="given-name"
                       {...register('firstName')}
                       className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 ${
@@ -370,10 +374,14 @@ function CheckoutContent() {
                     <FieldErrorTooltip message={errors.firstName?.message} />
                   </div>
                   <div className="relative">
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    <label
+                      htmlFor="checkout-last-name"
+                      className="block text-sm font-semibold text-slate-700 mb-1"
+                    >
                       Apellidos <span className="text-red-500">*</span>
                     </label>
                     <input
+                      id="checkout-last-name"
                       autoComplete="family-name"
                       {...register('lastName')}
                       className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 ${
@@ -388,10 +396,14 @@ function CheckoutContent() {
                 </div>
 
                 <div className="relative">
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="checkout-phone"
+                    className="block text-sm font-semibold text-slate-700 mb-1"
+                  >
                     Teléfono (SINPE / WhatsApp) <span className="text-red-500">*</span>
                   </label>
                   <input
+                    id="checkout-phone"
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
@@ -407,10 +419,14 @@ function CheckoutContent() {
                 </div>
 
                 <div className="relative">
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="checkout-email"
+                    className="block text-sm font-semibold text-slate-700 mb-1"
+                  >
                     Dirección de correo electrónico <span className="text-red-500">*</span>
                   </label>
                   <input
+                    id="checkout-email"
                     type="email"
                     autoComplete="email"
                     {...register('email')}

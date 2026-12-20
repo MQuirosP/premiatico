@@ -116,6 +116,37 @@ export function PackageFichasModal({
     if (!open || !combo || !campaignId) return;
 
     setErrorMsg(null);
+    // Limpiar reservas previas de otros combos de la misma campaña para no dejar sesiones huérfanas
+    try {
+      const prefix = `premiatico_res_${campaignId}_`;
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < sessionStorage.length; i += 1) {
+        const k = sessionStorage.key(i);
+        if (k && k.startsWith(prefix) && k !== storageKey) {
+          keysToRemove.push(k);
+        }
+      }
+      for (const k of keysToRemove) {
+        const rawPrev = sessionStorage.getItem(k);
+        sessionStorage.removeItem(k);
+        if (rawPrev) {
+          try {
+            const prevParsed = JSON.parse(rawPrev) as ReservationSessionData;
+            if (prevParsed.sessionId && prevParsed.sessionToken) {
+              void cancelReservationRequest({
+                sessionId: prevParsed.sessionId,
+                sessionToken: prevParsed.sessionToken,
+              }).catch(() => undefined);
+            }
+          } catch {
+            // ignore
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+
     try {
       const cached = sessionStorage.getItem(storageKey);
       if (cached) {
@@ -182,11 +213,16 @@ export function PackageFichasModal({
 
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [open, onClose]);
 
   if (!open || !combo) return null;
@@ -210,7 +246,7 @@ export function PackageFichasModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="package-fichas-modal-title"
@@ -231,7 +267,7 @@ export function PackageFichasModal({
             Tu paquete · {campaignTitle}
           </p>
           <h2 id="package-fichas-modal-title" className="text-2xl font-extrabold text-slate-900">
-            Estos son tus fichas
+            Estas son tus fichas
           </h2>
           <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
             <span>
@@ -303,46 +339,14 @@ export function PackageFichasModal({
           ) : null}
 
           {selectionMode === 'MANUAL' && !session ? (
-            <div className="space-y-4">
-              <NumberPicker
-                campaignId={campaignId}
-                totalFichas={totalFichas}
-                digits={numberDigits}
-                maxSelectable={combo.fichaQuantity}
-                selectedNumbers={manualNumbers}
-                onChange={setManualNumbers}
-              />
-              <button
-                type="button"
-                disabled={reserveMutation.isPending}
-                onClick={() => {
-                  if (manualNumbers.length === 0) {
-                    reserveMutation.mutate({
-                      campaignId,
-                      comboId: combo.id,
-                      selectionMode: 'RANDOM',
-                    });
-                    return;
-                  }
-                  reserveMutation.mutate({
-                    campaignId,
-                    comboId: combo.id,
-                    selectionMode: 'MANUAL',
-                    selectedNumbers: manualNumbers,
-                  });
-                }}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"
-              >
-                <Sparkles className="h-4 w-4" />
-                {reserveMutation.isPending
-                  ? 'Reservando...'
-                  : manualNumbers.length === 0
-                    ? 'Asignar al azar y continuar'
-                    : manualNumbers.length < combo.fichaQuantity
-                      ? `Reservar ${manualNumbers.length} elegidos + ${combo.fichaQuantity - manualNumbers.length} al azar`
-                      : 'Reservar mis números'}
-              </button>
-            </div>
+            <NumberPicker
+              campaignId={campaignId}
+              totalFichas={totalFichas}
+              digits={numberDigits}
+              maxSelectable={combo.fichaQuantity}
+              selectedNumbers={manualNumbers}
+              onChange={setManualNumbers}
+            />
           ) : reserveMutation.isPending || !session ? (
             <div className="py-10 text-center text-sm text-slate-500">
               Escogiendo tus fichas de la suerte...
@@ -483,7 +487,40 @@ export function PackageFichasModal({
         </div>
 
         {/* Fixed Footer */}
-        {session && !isExpired ? (
+        {selectionMode === 'MANUAL' && !session ? (
+          <div className="px-6 pt-3 pb-6 border-t border-slate-100 bg-slate-50/50 shrink-0">
+            <button
+              type="button"
+              disabled={reserveMutation.isPending}
+              onClick={() => {
+                if (manualNumbers.length === 0) {
+                  reserveMutation.mutate({
+                    campaignId,
+                    comboId: combo.id,
+                    selectionMode: 'RANDOM',
+                  });
+                  return;
+                }
+                reserveMutation.mutate({
+                  campaignId,
+                  comboId: combo.id,
+                  selectionMode: 'MANUAL',
+                  selectedNumbers: manualNumbers,
+                });
+              }}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+            >
+              <Sparkles className="h-4 w-4" />
+              {reserveMutation.isPending
+                ? 'Reservando...'
+                : manualNumbers.length === 0
+                  ? 'Asignar al azar y continuar'
+                  : manualNumbers.length < combo.fichaQuantity
+                    ? `Reservar ${manualNumbers.length} elegidos + ${combo.fichaQuantity - manualNumbers.length} al azar`
+                    : 'Reservar mis números'}
+            </button>
+          </div>
+        ) : session && !isExpired ? (
           <div className="px-6 pt-3 pb-6 border-t border-slate-100 bg-slate-50/50 space-y-2.5 shrink-0">
             <p className="text-xs text-slate-500">
               Oportunidades para cambiar:{' '}

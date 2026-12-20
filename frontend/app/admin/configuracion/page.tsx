@@ -304,11 +304,13 @@ function ConfiguracionContent() {
       {/* Category tabs */}
       <nav
         aria-label="Categorías de configuración"
-        className="flex gap-2 overflow-x-auto rounded-2xl border bg-white p-2 shadow-sm"
+        className="no-scrollbar flex gap-2 overflow-x-auto rounded-2xl border bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900"
       >
         {visibleTabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = effectiveActiveTab === tab.id;
+          const displayLabel =
+            tab.id === 'seguridad' && !isSuperAdmin ? 'Seguridad' : tab.label;
           return (
             <button
               key={tab.id}
@@ -321,7 +323,7 @@ function ConfiguracionContent() {
               }`}
             >
               <Icon className="h-4 w-4" />
-              <span>{tab.label}</span>
+              <span>{displayLabel}</span>
             </button>
           );
         })}

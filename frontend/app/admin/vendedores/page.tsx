@@ -24,6 +24,7 @@ import { SellerSettlementsPanel } from '@/components/admin/seller-settlements-pa
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PercentStepper } from '@/components/ui/percent-stepper';
 import { PremiumDatePicker } from '@/components/ui/premium-date-time-picker';
 import { TableSkeleton } from '@/components/ui/skeleton';
@@ -139,6 +140,12 @@ function AdminVendedoresInner() {
     null,
   );
   const [reverseReason, setReverseReason] = useState('');
+  const [overrideToDelete, setOverrideToDelete] = useState<{
+    sId: string;
+    cId: string;
+    sellerName: string;
+    campaignTitle: string;
+  } | null>(null);
 
   // Commission state
   const [overrideSellerId, setOverrideSellerId] = useState('');
@@ -1257,9 +1264,11 @@ function AdminVendedoresInner() {
                                 label={`Eliminar regla de ${ov.seller.name} en ${ov.campaign.title}`}
                                 tone="red"
                                 onClick={() =>
-                                  deleteOverrideMutation.mutate({
+                                  setOverrideToDelete({
                                     sId: ov.sellerId,
                                     cId: ov.campaignId,
+                                    sellerName: ov.seller.name,
+                                    campaignTitle: ov.campaign.title,
                                   })
                                 }
                               >
@@ -1346,6 +1355,25 @@ function AdminVendedoresInner() {
           </div>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(overrideToDelete)}
+        title="Eliminar excepción de comisión"
+        description={`¿Seguro que querés eliminar la excepción de comisión para ${
+          overrideToDelete?.sellerName ?? ''
+        } en "${overrideToDelete?.campaignTitle ?? ''}"? Volverá a aplicar su comisión base.`}
+        confirmLabel="Eliminar excepción"
+        variant="danger"
+        isPending={deleteOverrideMutation.isPending}
+        onCancel={() => setOverrideToDelete(null)}
+        onConfirm={() => {
+          if (!overrideToDelete) return;
+          deleteOverrideMutation.mutate(
+            { sId: overrideToDelete.sId, cId: overrideToDelete.cId },
+            { onSettled: () => setOverrideToDelete(null) },
+          );
+        }}
+      />
     </div>
   );
 }

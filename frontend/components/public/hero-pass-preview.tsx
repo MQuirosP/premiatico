@@ -92,9 +92,9 @@ export function HeroPassPreview({
 
           {/* Separador perforado */}
           <div className="relative flex items-center py-1">
-            <span className="-ml-7 h-4 w-4 rounded-full bg-blue-900/80 border border-white/15 shrink-0" />
+            <span className="-ml-7 h-4 w-4 rounded-full bg-slate-900/75 border border-white/15 shrink-0" />
             <div className="w-full border-t border-dashed border-slate-300" />
-            <span className="-mr-7 h-4 w-4 rounded-full bg-blue-900/80 border border-white/15 shrink-0" />
+            <span className="-mr-7 h-4 w-4 rounded-full bg-slate-900/75 border border-white/15 shrink-0" />
           </div>
 
           <div className="flex items-center justify-between gap-2">

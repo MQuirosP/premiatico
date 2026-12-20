@@ -51,32 +51,35 @@ export default function AdminLoginPage() {
         : null;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
-      <div className="w-full max-w-md rounded-2xl border bg-white p-8 shadow-sm">
-        <div className="flex items-center gap-2 text-blue-600 font-bold text-xl mb-2">
+    <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4 dark:bg-slate-950">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-xl mb-2">
           <Sparkles className="h-6 w-6 text-amber-500" />
           <span>Premiático</span>
         </div>
-        <p className="text-sm text-slate-500 mb-6">
+        <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
           Ingresá con tu usuario o correo para acceder a tu panel.
         </p>
 
         {errorMessage ? (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300">
             {errorMessage}
           </div>
         ) : null}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
-            <label htmlFor="identifier" className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor="identifier"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
+            >
               Usuario o correo electrónico
             </label>
             <input
               id="identifier"
               type="text"
               autoComplete="username"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               placeholder="usuario o correo@premiatico.com"
               {...register('identifier')}
             />

@@ -23,6 +23,7 @@ import { CampaignCombosPanel } from '@/components/admin/campaign-combos-panel';
 import { CampaignWizard } from '@/components/admin/campaign-wizard';
 import { SpotlightTour, type SpotlightStep } from '@/components/admin/spotlight-tour';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import {
@@ -87,6 +88,12 @@ export default function AdminCampaignsPage() {
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [campaignToDelete, setCampaignToDelete] = useState<{ id: string; title: string } | null>(
+    null,
+  );
+  const [campaignToClose, setCampaignToClose] = useState<{ id: string; title: string } | null>(
+    null,
+  );
 
   const { data: meData } = useQuery({
     queryKey: ['admin-me'],
@@ -284,7 +291,7 @@ export default function AdminCampaignsPage() {
           label={isDeletingRow ? 'Eliminando...' : 'Eliminar campaña'}
           tone="red"
           disabled={rowBusy}
-          onClick={() => deleteCampaignMutation.mutate(c.id)}
+          onClick={() => setCampaignToDelete({ id: c.id, title: c.title })}
         >
           {isDeletingRow ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -298,7 +305,7 @@ export default function AdminCampaignsPage() {
           label={transitionAction === 'close' ? 'Cerrando...' : 'Cerrar campaña'}
           tone="red"
           disabled={rowBusy}
-          onClick={() => transitionMutation.mutate({ id: c.id, action: 'close' })}
+          onClick={() => setCampaignToClose({ id: c.id, title: c.title })}
         >
           {transitionAction === 'close' ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -307,20 +314,24 @@ export default function AdminCampaignsPage() {
           )}
         </ActionIconButton>
       )}
-      <ActionIconButton
-        label="Configurar campaña"
-        tone="slate"
-        href={`/admin/campanas/detalle?id=${encodeURIComponent(c.id)}`}
-      >
-        <Settings className="h-4 w-4" />
-      </ActionIconButton>
-      <ActionIconButton
-        label="Centro de sorteos"
-        tone="amber"
-        href={`/admin/sorteos?campaignId=${encodeURIComponent(c.id)}`}
-      >
-        <Trophy className="h-4 w-4" />
-      </ActionIconButton>
+      <span data-tour="configure-btn" className="inline-flex">
+        <ActionIconButton
+          label="Configurar campaña"
+          tone="slate"
+          href={`/admin/campanas/detalle?id=${encodeURIComponent(c.id)}`}
+        >
+          <Settings className="h-4 w-4" />
+        </ActionIconButton>
+      </span>
+      <span data-tour="draws-btn" className="inline-flex">
+        <ActionIconButton
+          label="Centro de sorteos"
+          tone="amber"
+          href={`/admin/sorteos?campaignId=${encodeURIComponent(c.id)}`}
+        >
+          <Trophy className="h-4 w-4" />
+        </ActionIconButton>
+      </span>
     </div>
     );
   };
@@ -500,39 +511,80 @@ export default function AdminCampaignsPage() {
       </div>
 
       {legalCampaignId ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            approveLegalMutation.mutate({ id: legalCampaignId, reference: legalRef });
-          }}
-          className="rounded-xl border bg-white p-5 shadow-sm space-y-3"
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
         >
-          <h2 className="text-sm font-bold text-slate-900">Registrar autorización legal</h2>
-          <input
-            required
-            value={legalRef}
-            onChange={(e) => setLegalRef(e.target.value)}
-            placeholder="Número de oficio / resolución (ej. MEIC-DAC-2026-001)"
-            className="w-full rounded-lg border px-3 py-2 text-sm"
-          />
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setLegalCampaignId(null)}
-              className="rounded-lg border px-3 py-1.5 text-xs font-medium text-slate-600"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={approveLegalMutation.isPending}
-              className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
-            >
-              Marcar APPROVED
-            </button>
-          </div>
-        </form>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              approveLegalMutation.mutate({ id: legalCampaignId, reference: legalRef });
+            }}
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl space-y-3 dark:border-slate-800 dark:bg-slate-900"
+          >
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              Registrar autorización legal
+            </h2>
+            <input
+              required
+              value={legalRef}
+              onChange={(e) => setLegalRef(e.target.value)}
+              placeholder="Número de oficio / resolución (ej. MEIC-DAC-2026-001)"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setLegalCampaignId(null)}
+                className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={approveLegalMutation.isPending}
+                className="rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+              >
+                Marcar APPROVED
+              </button>
+            </div>
+          </form>
+        </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(campaignToDelete)}
+        title="Eliminar campaña en borrador"
+        description={`¿Seguro que querés eliminar la campaña "${campaignToDelete?.title ?? ''}"? Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar campaña"
+        variant="danger"
+        isPending={deleteCampaignMutation.isPending}
+        onCancel={() => setCampaignToDelete(null)}
+        onConfirm={() => {
+          if (!campaignToDelete) return;
+          deleteCampaignMutation.mutate(campaignToDelete.id, {
+            onSettled: () => setCampaignToDelete(null),
+          });
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(campaignToClose)}
+        title="Cerrar ventas de campaña"
+        description={`¿Seguro que querés cerrar las ventas de "${campaignToClose?.title ?? ''}"? Los clientes ya no podrán comprar fichas nuevas.`}
+        confirmLabel="Cerrar campaña"
+        variant="danger"
+        isPending={transitionMutation.isPending}
+        onCancel={() => setCampaignToClose(null)}
+        onConfirm={() => {
+          if (!campaignToClose) return;
+          transitionMutation.mutate(
+            { id: campaignToClose.id, action: 'close' },
+            { onSettled: () => setCampaignToClose(null) },
+          );
+        }}
+      />
 
       <CampaignCombosPanel
         campaign={campaigns?.find((item) => item.id === comboCampaignId)}

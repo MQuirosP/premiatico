@@ -19,6 +19,7 @@ import { FichasModal, type FichasModalEntry } from '@/components/shared/fichas-m
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { PAYMENT_STATUS_BADGES } from '@/lib/domain-constants';
@@ -86,6 +87,12 @@ export default function AdminPedidosPage() {
   } | null>(null);
   const [cancelReason, setCancelReason] = useState<string>('');
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [paymentToApprove, setPaymentToApprove] = useState<{
+    id: string;
+    publicReference: string;
+    customerName: string;
+    amount: number;
+  } | null>(null);
   const [selectedProof, setSelectedProof] = useState<{
     payment: AdminPaymentRow;
     url: string;
@@ -325,7 +332,14 @@ export default function AdminPedidosPage() {
               tone="emerald"
               tooltipAlign={tooltipAlign}
               disabled={rowBusy}
-              onClick={() => approveMutation.mutate(p.id)}
+              onClick={() =>
+                setPaymentToApprove({
+                  id: p.id,
+                  publicReference: p.order.publicReference,
+                  customerName: p.order.customer.fullName,
+                  amount: p.amount,
+                })
+              }
             >
               {isApprovingRow ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -1006,6 +1020,26 @@ export default function AdminPedidosPage() {
           </div>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(paymentToApprove)}
+        title="Confirmar aprobación de pago SINPE"
+        description={`¿Confirmás aprobar el pago de ${
+          paymentToApprove ? formatCRC(paymentToApprove.amount) : ''
+        } para el pedido ${paymentToApprove?.publicReference ?? ''} (${
+          paymentToApprove?.customerName ?? ''
+        })? Se confirmarán las fichas y se enviarán los pases al cliente.`}
+        confirmLabel="Aprobar pago"
+        variant="primary"
+        isPending={approveMutation.isPending}
+        onCancel={() => setPaymentToApprove(null)}
+        onConfirm={() => {
+          if (!paymentToApprove) return;
+          approveMutation.mutate(paymentToApprove.id, {
+            onSettled: () => setPaymentToApprove(null),
+          });
+        }}
+      />
     </div>
   );
 }

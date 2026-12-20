@@ -259,6 +259,9 @@
   :where(.dark) .text-emerald-900 {
     color: rgb(110 231 183);
   }
+  :where(.dark) .text-slate-400 {
+    color: rgb(148 163 184);
+  }
 
   /* Ámbar */
   :where(.dark) .bg-amber-50,

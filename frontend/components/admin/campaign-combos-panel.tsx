@@ -4,6 +4,7 @@ import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { getGroupVariantLabel, groupDigitalPasses } from '@/lib/pass-groups';
 import type { AdminCampaign, DigitalPass } from '@/types/campaign';
 
@@ -44,6 +45,7 @@ export function CampaignCombosPanel({
   const [comboFichaQty, setComboFichaQty] = useState(4);
   const [comboBadge, setComboBadge] = useState('');
   const [selectedGroupKey, setSelectedGroupKey] = useState('');
+  const [comboToDelete, setComboToDelete] = useState<{ id: string; name: string } | null>(null);
 
   if (!campaign) return null;
 
@@ -123,7 +125,7 @@ export function CampaignCombosPanel({
                     label="Eliminar o desactivar combo"
                     tone="red"
                     disabled={isDeleting}
-                    onClick={() => onDeleteCombo(combo.id)}
+                    onClick={() => setComboToDelete({ id: combo.id, name: combo.name })}
                   >
                     <Trash2 className="h-4 w-4" />
                   </ActionIconButton>
@@ -236,6 +238,21 @@ export function CampaignCombosPanel({
           {isCreating ? 'Guardando...' : 'Agregar combo'}
         </button>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(comboToDelete)}
+        title="Eliminar o desactivar combo"
+        description={`¿Seguro que querés eliminar o desactivar el combo "${comboToDelete?.name ?? ''}"?`}
+        confirmLabel="Eliminar"
+        variant="danger"
+        isPending={isDeleting}
+        onCancel={() => setComboToDelete(null)}
+        onConfirm={() => {
+          if (!comboToDelete) return;
+          onDeleteCombo(comboToDelete.id);
+          setComboToDelete(null);
+        }}
+      />
     </form>
   );
 }

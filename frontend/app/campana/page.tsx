@@ -10,7 +10,6 @@ import { CampaignProgressBar } from '@/components/shared/campaign-progress';
 import { CampaignPublicGallery } from '@/components/public/campaign-public-gallery';
 import { ComboSelector } from '@/components/public/combo-selector';
 import { PackageFichasModal } from '@/components/public/package-fichas-modal';
-import { CampaignWaitOverlay } from '@/components/public/campaign-wait-overlay';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { CampaignDetailSkeleton } from '@/components/ui/skeleton';
@@ -35,9 +34,13 @@ function CampaignDetailContent() {
 
   if (!slug) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
-        <p className="text-slate-600">No se especificó ninguna campaña.</p>
-        <NavChip href="/" label="Volver al inicio" />
+      <div className="min-h-screen flex flex-col bg-slate-50">
+        <SiteHeader />
+        <main className="flex-1 mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
+          <p className="text-slate-600">No se especificó ninguna campaña.</p>
+          <NavChip href="/" label="Volver al inicio" />
+        </main>
+        <SiteFooter />
       </div>
     );
   }
@@ -56,9 +59,13 @@ function CampaignDetailContent() {
 
   if (isError || !campaign) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
-        <p className="text-red-600 font-medium">No encontramos la campaña solicitada.</p>
-        <NavChip href="/" label="Volver al catálogo" />
+      <div className="min-h-screen flex flex-col bg-slate-50">
+        <SiteHeader />
+        <main className="flex-1 mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
+          <p className="text-red-600 font-medium">No encontramos la campaña solicitada.</p>
+          <NavChip href="/" label="Volver al catálogo" />
+        </main>
+        <SiteFooter />
       </div>
     );
   }
@@ -72,10 +79,12 @@ function CampaignDetailContent() {
     campaign.status === 'ACTIVE' &&
     new Date(campaign.endAt).getTime() > nowMs &&
     campaign.progress.availableFichas > 0;
+  const isSoldOut = campaign.progress.availableFichas <= 0;
   const isAwaitingDraw =
     (campaign.status === 'CLOSED' ||
       (campaign.status === 'ACTIVE' && new Date(campaign.endAt).getTime() <= nowMs)) &&
     Boolean(campaign.drawAt && new Date(campaign.drawAt).getTime() > nowMs);
+  const hasStickyBar = (canBuy && hasCombos && !modalOpen) || isAwaitingDraw;
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
@@ -187,7 +196,11 @@ function CampaignDetailContent() {
                 </span>
                 <div className="min-w-0 leading-tight">
                   <p className="text-xs font-bold text-slate-900">Descubrí tus fichas</p>
-                  <p className="text-[11px] text-slate-500">Números asignados al instante</p>
+                  <p className="text-[11px] text-slate-500">
+                    {campaign.allowManualSelection !== false
+                      ? 'Elegí tus números o recibilos al azar'
+                      : 'Números asignados al instante'}
+                  </p>
                 </div>
               </div>
 
@@ -412,7 +425,10 @@ function CampaignDetailContent() {
                       Combo seleccionado: {selectedCombo.name} ({formatCRC(selectedCombo.price)})
                     </p>
                     <p className="text-sm text-slate-600">
-                      Incluye {selectedCombo.passQuantity} pases y {selectedCombo.fichaQuantity} fichas de regalo (hasta {campaign.maxNumberChanges} cambios de números).
+                      Incluye {selectedCombo.passQuantity} pases y {selectedCombo.fichaQuantity} fichas de regalo
+                      {campaign.maxNumberChanges > 0
+                        ? ` (hasta ${campaign.maxNumberChanges} cambios de números).`
+                        : '.'}
                     </p>
                   </div>
                   <button
@@ -441,13 +457,17 @@ function CampaignDetailContent() {
             <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-6 space-y-3 dark:border-amber-800/60 dark:bg-amber-950/35">
               <div className="space-y-1">
                 <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-300">
-                  Ventas cerradas
+                  {isSoldOut ? '100% vendido' : 'Ventas cerradas'}
                 </span>
                 <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-                  ¡Ventas cerradas! Esperando el sorteo
+                  {isSoldOut
+                    ? '¡Agotado! Todas las fichas fueron asignadas'
+                    : '¡Ventas cerradas! Esperando el sorteo'}
                 </h2>
                 <p className="text-sm text-slate-600 dark:text-slate-300">
-                  No se reciben más compras para esta campaña. Seguí la cuenta regresiva en vivo o consultá tus fichas confirmadas.
+                  {isSoldOut
+                    ? 'Esta campaña alcanzó el 100% de sus fichas. Seguí la cuenta regresiva o consultá tus fichas confirmadas.'
+                    : 'No se reciben más compras para esta campaña. Seguí la cuenta regresiva en vivo o consultá tus fichas confirmadas.'}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -505,7 +525,7 @@ function CampaignDetailContent() {
               href="#elegir-combo"
               className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl px-4 py-2.5 text-sm font-bold shadow-sm transition active:scale-95 ${theme.ctaButton}`}
             >
-              Elegir mi combo →
+              Elegí tu combo →
             </a>
           </div>
         </div>
@@ -540,18 +560,26 @@ function CampaignDetailContent() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
       />
-      <SiteFooter />
-
-      {!canBuy && !isAwaitingDraw ? (
-        <CampaignWaitOverlay showHomeLink />
-      ) : null}
+      <div className={hasStickyBar ? 'pb-20 md:pb-0' : ''}>
+        <SiteFooter />
+      </div>
     </div>
   );
 }
 
 export default function CampaignPage() {
   return (
-    <Suspense fallback={<CampaignDetailSkeleton />}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex flex-col bg-slate-50">
+          <SiteHeader />
+          <main className="flex-1">
+            <CampaignDetailSkeleton />
+          </main>
+          <SiteFooter />
+        </div>
+      }
+    >
       <CampaignDetailContent />
     </Suspense>
   );

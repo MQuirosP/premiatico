@@ -16,7 +16,9 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { AppSelect } from '@/components/ui/app-select';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { FieldErrorTooltip } from '@/components/ui/field-error-tooltip';
+import { NumberStepper } from '@/components/ui/number-stepper';
 import { NumberPicker } from '@/components/shared/number-picker';
 import { SellerSinpeQrCard } from '@/components/seller/seller-sinpe-qr-card';
 import { ApiError } from '@/lib/api';
@@ -52,6 +54,7 @@ export default function SellerPosPage() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{
     fullName?: string;
     phone?: string;
@@ -318,14 +321,14 @@ export default function SellerPosPage() {
       <div className="mx-auto max-w-2xl rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b pb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-lg font-extrabold text-slate-900">
+              <h1 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                 Venta en Efectivo Confirmada
               </h1>
-              <p className="font-mono text-sm font-bold text-blue-700">
+              <p className="font-mono text-sm font-bold text-blue-700 dark:text-blue-400">
                 {createdOrder.publicReference}
               </p>
             </div>
@@ -341,35 +344,39 @@ export default function SellerPosPage() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3 text-sm">
-          <div className="rounded-xl bg-slate-50 border p-3">
+          <div className="rounded-xl bg-slate-50 border p-3 dark:border-slate-800 dark:bg-slate-950">
             <p className="text-[11px] font-bold uppercase text-slate-400">Cobrado al cliente</p>
-            <p className="text-lg font-extrabold text-slate-900">
+            <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
               {formatCRC(createdOrder.totalAmount)}
             </p>
           </div>
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
-            <p className="text-[11px] font-bold uppercase text-emerald-700">Tu comisión</p>
-            <p className="text-lg font-extrabold text-emerald-700">
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+            <p className="text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
+              Tu comisión
+            </p>
+            <p className="text-lg font-extrabold text-emerald-700 dark:text-emerald-300">
               {formatCRC(createdOrder.commissionAmount)}
             </p>
           </div>
-          <div className="rounded-xl bg-blue-50 border border-blue-200 p-3">
-            <p className="text-[11px] font-bold uppercase text-blue-700">Neto a entregar</p>
-            <p className="text-lg font-extrabold text-blue-800">
+          <div className="rounded-xl bg-blue-50 border border-blue-200 p-3 dark:border-blue-900/60 dark:bg-blue-950/30">
+            <p className="text-[11px] font-bold uppercase text-blue-700 dark:text-blue-300">
+              Neto a entregar
+            </p>
+            <p className="text-lg font-extrabold text-blue-800 dark:text-blue-300">
               {formatCRC(createdOrder.netPlatformAmount)}
             </p>
           </div>
         </div>
 
         <div>
-          <p className="text-xs font-bold text-slate-700 mb-2">
+          <p className="text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
             Números asignados ({createdOrder.numbers.length}):
           </p>
           <div className="flex flex-wrap gap-2">
             {createdOrder.numbers.map((num) => (
               <span
                 key={num}
-                className="rounded-lg bg-blue-50 border border-blue-200 px-3 py-1 font-mono text-sm font-bold text-blue-700"
+                className="rounded-lg bg-blue-50 border border-blue-200 px-3 py-1 font-mono text-sm font-bold text-blue-700 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300"
               >
                 {num}
               </span>
@@ -377,16 +384,19 @@ export default function SellerPosPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
           <span>
-            Cliente: <strong className="text-slate-700">{createdOrder.customer.fullName}</strong> (
-            {createdOrder.customer.phone})
+            Cliente:{' '}
+            <strong className="text-slate-700 dark:text-slate-200">
+              {createdOrder.customer.fullName}
+            </strong>{' '}
+            ({createdOrder.customer.phone})
           </span>
           <a
             href={createdOrder.trackingUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:underline"
+            className="inline-flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400 hover:underline"
           >
             Ver pase digital <ExternalLink className="h-3.5 w-3.5" />
           </a>
@@ -404,11 +414,11 @@ export default function SellerPosPage() {
       />
 
       {isLoading ? (
-        <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500">
+        <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
           Cargando campañas activas...
         </div>
       ) : campaigns.length === 0 ? (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-200">
           No hay campañas activas disponibles para vender en este momento.
         </div>
       ) : (
@@ -469,13 +479,13 @@ export default function SellerPosPage() {
               <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5">
                 Cantidad
               </label>
-              <input
-                type="number"
+              <NumberStepper
+                value={quantity}
+                onChange={setQuantity}
                 min={1}
                 max={10}
-                value={quantity}
-                onChange={(e) => setQuantity(Math.max(1, Math.min(10, Number(e.target.value) || 1)))}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
+                step={1}
+                ariaLabel="Cantidad de combos"
               />
             </div>
 
@@ -601,6 +611,16 @@ export default function SellerPosPage() {
                 onChange={setManualNumbers}
               />
 
+              {manualNumbers.length > 0 &&
+              manualNumbers.length < selectedCombo.fichaQuantity * quantity ? (
+                <p className="rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2 text-xs font-medium text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
+                  Elegiste <strong>{manualNumbers.length}</strong> de{' '}
+                  <strong>{selectedCombo.fichaQuantity * quantity}</strong> fichas; las{' '}
+                  <strong>{selectedCombo.fichaQuantity * quantity - manualNumbers.length}</strong>{' '}
+                  restantes se asignarán al azar automáticamente.
+                </p>
+              ) : null}
+
               {includeInverse && inversePreviewPairs.length > 0 ? (
                 <div className="rounded-xl border border-blue-200/80 bg-blue-50/50 p-3.5 space-y-2 dark:border-blue-900/60 dark:bg-blue-950/30">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -651,11 +671,13 @@ export default function SellerPosPage() {
             </div>
           ) : null}
 
-          <div className="border-t pt-4 space-y-4">
-            <h2 className="text-sm font-bold text-slate-800">Datos del cliente</h2>
+          <div className="border-t pt-4 space-y-4 dark:border-slate-800">
+            <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+              Datos del cliente
+            </h2>
             <div className="grid gap-4 sm:grid-cols-3 items-start">
               <div className="relative">
-                <label className="block text-xs font-medium text-slate-600 mb-1">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                   Nombre completo *
                 </label>
                 <input
@@ -665,16 +687,16 @@ export default function SellerPosPage() {
                   onBlur={(e) => handleCustomerFieldBlur('fullName', e.target.value)}
                   placeholder="Ej. Carlos Mora"
                   aria-invalid={Boolean(fieldErrors.fullName)}
-                  className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                  className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 dark:bg-slate-950 dark:text-slate-100 ${
                     fieldErrors.fullName
                       ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
-                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20 dark:border-slate-700'
                   }`}
                 />
                 <FieldErrorTooltip message={fieldErrors.fullName} />
               </div>
               <div className="relative">
-                <label className="block text-xs font-medium text-slate-600 mb-1">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                   Teléfono / WhatsApp *
                 </label>
                 <input
@@ -685,16 +707,16 @@ export default function SellerPosPage() {
                   onBlur={(e) => handleCustomerFieldBlur('phone', e.target.value)}
                   placeholder="88887777"
                   aria-invalid={Boolean(fieldErrors.phone)}
-                  className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                  className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 dark:bg-slate-950 dark:text-slate-100 ${
                     fieldErrors.phone
                       ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
-                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20 dark:border-slate-700'
                   }`}
                 />
                 <FieldErrorTooltip message={fieldErrors.phone} />
               </div>
               <div className="relative">
-                <label className="block text-xs font-medium text-slate-600 mb-1">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                   Correo (opcional)
                 </label>
                 <input
@@ -705,10 +727,10 @@ export default function SellerPosPage() {
                   onBlur={(e) => handleCustomerFieldBlur('email', e.target.value)}
                   placeholder="cliente@correo.com"
                   aria-invalid={Boolean(fieldErrors.email)}
-                  className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                  className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 dark:bg-slate-950 dark:text-slate-100 ${
                     fieldErrors.email
                       ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
-                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20 dark:border-slate-700'
                   }`}
                 />
                 <FieldErrorTooltip message={fieldErrors.email} />
@@ -716,26 +738,28 @@ export default function SellerPosPage() {
             </div>
           </div>
 
-          <div className="border-t pt-4 space-y-3">
-            <h2 className="text-sm font-bold text-slate-800">Método de pago</h2>
+          <div className="border-t pt-4 space-y-3 dark:border-slate-800">
+            <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">Método de pago</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setPaymentMethod('CASH')}
                 className={`flex items-center gap-3 rounded-xl border p-4 text-left transition ${
                   paymentMethod === 'CASH'
-                    ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20'
-                    : 'border-slate-200 hover:bg-slate-50'
+                    ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20 dark:bg-emerald-950/35'
+                    : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/70'
                 }`}
               >
                 <Banknote
                   className={`h-6 w-6 shrink-0 ${
-                    paymentMethod === 'CASH' ? 'text-emerald-600' : 'text-slate-400'
+                    paymentMethod === 'CASH'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-slate-400'
                   }`}
                 />
                 <div>
-                  <p className="text-sm font-bold text-slate-900">Efectivo</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">Efectivo</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Confirmación inmediata. Suma el neto a tu saldo de caja.
                   </p>
                 </div>
@@ -746,18 +770,22 @@ export default function SellerPosPage() {
                 onClick={() => setPaymentMethod('SINPE_MOVIL')}
                 className={`flex items-center gap-3 rounded-xl border p-4 text-left transition ${
                   paymentMethod === 'SINPE_MOVIL'
-                    ? 'border-blue-500 bg-blue-50/70 ring-2 ring-blue-500/20'
-                    : 'border-slate-200 hover:bg-slate-50'
+                    ? 'border-blue-500 bg-blue-50/70 ring-2 ring-blue-500/20 dark:bg-blue-950/35'
+                    : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/70'
                 }`}
               >
                 <QrCode
                   className={`h-6 w-6 shrink-0 ${
-                    paymentMethod === 'SINPE_MOVIL' ? 'text-blue-600' : 'text-slate-400'
+                    paymentMethod === 'SINPE_MOVIL'
+                      ? 'text-blue-600 dark:text-blue-400'
+                      : 'text-slate-400'
                   }`}
                 />
                 <div>
-                  <p className="text-sm font-bold text-slate-900">SINPE Móvil (Generar QR)</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    SINPE Móvil (Generar QR)
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     El cliente escanea el QR, paga al SINPE de Premiático y sube el comprobante.
                   </p>
                 </div>
@@ -779,7 +807,7 @@ export default function SellerPosPage() {
               {hasDraftChanges ? (
                 <button
                   type="button"
-                  onClick={handleReset}
+                  onClick={() => setConfirmResetOpen(true)}
                   disabled={createMutation.isPending}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
@@ -804,6 +832,19 @@ export default function SellerPosPage() {
           </div>
         </form>
       )}
+
+      <ConfirmDialog
+        open={confirmResetOpen}
+        title="¿Limpiar borrador de venta?"
+        description="Se borrarán los datos del cliente y los números seleccionados."
+        confirmLabel="Limpiar todo"
+        variant="danger"
+        onCancel={() => setConfirmResetOpen(false)}
+        onConfirm={() => {
+          setConfirmResetOpen(false);
+          handleReset();
+        }}
+      />
     </div>
   );
 }

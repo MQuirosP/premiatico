@@ -481,17 +481,17 @@ export default function MiCajaPage() {
       />
 
       {ownSettlementsData && ownSettlementsData.settlements.length > 0 && (
-        <section className="glass-panel p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+        <section className="rounded-2xl border bg-white p-5 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
             <div>
-              <h2 className="text-base font-bold text-[var(--text-primary)]">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Liquidaciones cerradas por campaña
               </h2>
-              <p className="text-xs text-[var(--text-secondary)]">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Historial oficial de cierres de caja realizados con la administración.
               </p>
             </div>
-            <span className="rounded-full bg-[var(--surface-panel)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)]">
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               {ownSettlementsData.settlements.length} registros
             </span>
           </div>
@@ -500,10 +500,19 @@ export default function MiCajaPage() {
             {ownSettlementsData.settlements.map((s) => {
               const statusMeta =
                 s.status === 'SETTLED'
-                  ? { label: 'Liquidada', cls: 'bg-emerald-500/15 text-emerald-400' }
+                  ? {
+                      label: 'Liquidada',
+                      cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+                    }
                   : s.status === 'DEFAULTED'
-                    ? { label: 'Bloqueada / Incumplimiento', cls: 'bg-rose-500/15 text-rose-400' }
-                    : { label: 'Revertida', cls: 'bg-amber-500/15 text-amber-400' };
+                    ? {
+                        label: 'Bloqueada / Incumplimiento',
+                        cls: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
+                      }
+                    : {
+                        label: 'Revertida',
+                        cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+                      };
               const netDisplay =
                 s.status === 'DEFAULTED'
                   ? `Faltante ${formatCRC(s.unpaidAmount)}`
@@ -515,14 +524,14 @@ export default function MiCajaPage() {
               return (
                 <div
                   key={s.id}
-                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)]/50 p-4 space-y-2"
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2 dark:border-slate-800 dark:bg-slate-950/50"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-sm font-bold text-[var(--text-primary)]">
+                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                         {s.campaign?.title ?? 'Campaña'}
                       </p>
-                      <p className="text-[11px] text-[var(--text-muted)]">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         {new Date(s.settledAt).toLocaleString('es-CR', {
                           dateStyle: 'medium',
                           timeStyle: 'short',
@@ -535,18 +544,22 @@ export default function MiCajaPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
                     <div>
-                      <span className="text-[var(--text-muted)] block">Comisiones ganadas</span>
-                      <span className="font-semibold text-[var(--text-primary)]">
+                      <span className="text-slate-500 dark:text-slate-400 block">
+                        Comisiones ganadas
+                      </span>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">
                         {formatCRC(s.commissionEarned)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[var(--text-muted)] block">Cierre neto</span>
-                      <span className="font-semibold text-[var(--text-primary)]">{netDisplay}</span>
+                      <span className="text-slate-500 dark:text-slate-400 block">Cierre neto</span>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">
+                        {netDisplay}
+                      </span>
                     </div>
                   </div>
                   {s.notes && (
-                    <p className="text-[11px] text-[var(--text-secondary)] border-t border-[var(--border-subtle)] pt-2">
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 border-t border-slate-200 pt-2 dark:border-slate-800">
                       {s.notes}
                     </p>
                   )}

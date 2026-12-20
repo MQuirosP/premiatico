@@ -131,7 +131,7 @@ export function SinpePaymentStep({
           <p className="text-sm text-slate-600 leading-relaxed">
             Recibimos tu comprobante para el pedido{' '}
             <strong className="font-mono text-slate-900">{order.publicReference}</strong>. Tus
-            fichas quedan protegidos mientras nuestro equipo confirma el ingreso bancario y envía
+            fichas quedan protegidas mientras nuestro equipo confirma el ingreso bancario y envía
             tus pases digitales al correo.
           </p>
         </div>
@@ -320,6 +320,15 @@ export function SinpePaymentStep({
 
           {!proofFile ? (
             <div
+              role="button"
+              tabIndex={0}
+              aria-label="Seleccionar o arrastrar comprobante SINPE"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  inputRef.current?.click();
+                }
+              }}
               onDragOver={(e) => {
                 e.preventDefault();
                 setIsDragging(true);
@@ -384,15 +393,43 @@ export function SinpePaymentStep({
           {fileError ? <p className="text-xs font-medium text-red-600">{fileError}</p> : null}
         </div>
 
-        <button
-          type="button"
-          disabled={!proofFile || isUploading || isExpired}
-          onClick={onUploadProof}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition"
-        >
-          <Upload className="h-4 w-4" />
-          {isUploading ? 'Enviando comprobante...' : 'Confirmar y pagar'}
-        </button>
+        {isExpired ? (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/90 p-4 space-y-3 dark:border-amber-800/60 dark:bg-amber-950/35">
+            <p className="text-xs font-medium text-amber-900 dark:text-amber-200">
+              La ventana de reserva venció. Si ya realizaste la transferencia SINPE, no volvás a
+              pagar: escribinos por WhatsApp con tu referencia{' '}
+              <strong className="font-mono">{order.publicReference}</strong>.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={`https://wa.me/506${order.sinpeInstructions.receiverPhone.replace(/\D/g, '').slice(-8)}?text=${encodeURIComponent(
+                  `Hola, ya realicé el SINPE para el pedido ${order.publicReference} pero venció la ventana de tiempo.`,
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition"
+              >
+                Ya hice el SINPE · Contactar por WhatsApp
+              </a>
+              <Link
+                href="/"
+                className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              >
+                Iniciar nueva compra
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={!proofFile || isUploading}
+            onClick={onUploadProof}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition"
+          >
+            <Upload className="h-4 w-4" />
+            {isUploading ? 'Enviando comprobante...' : 'Confirmar y pagar'}
+          </button>
+        )}
       </section>
 
       {/* Right column: Order summary + Cancel */}

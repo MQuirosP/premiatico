@@ -61,7 +61,9 @@ export function CampaignWaitOverlay({ showHomeLink = false }: CampaignWaitOverla
               En breve la nueva campaña
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Seguinos en redes para enterarte primero cuando arranque la próxima campaña.
+              {support?.facebookUrl || support?.instagramUrl
+                ? 'Seguinos en redes para enterarte primero cuando arranque la próxima campaña.'
+                : 'Escribinos por WhatsApp para enterarte primero cuando arranque la próxima campaña.'}
             </p>
           </div>
 

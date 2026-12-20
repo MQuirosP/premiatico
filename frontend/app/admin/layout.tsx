@@ -142,13 +142,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   if (isLoading || !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
         <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600/10 text-blue-600">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
             <Sparkles className="h-5 w-5" />
           </div>
-          <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
-            <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+          <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300">
+            <Loader2 className="h-4 w-4 animate-spin text-blue-600 dark:text-blue-400" />
             <span>Verificando sesión...</span>
           </div>
         </div>
@@ -173,8 +173,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           onClick={onNavigate}
           className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
             active
-              ? 'bg-blue-50 text-blue-700'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100'
           }`}
         >
           <Icon className="h-4 w-4 shrink-0" />
@@ -192,11 +192,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     });
 
   return (
-    <div className="h-dvh overflow-hidden flex flex-col md:flex-row bg-slate-50">
-      <header className="md:hidden flex items-center justify-between border-b bg-white px-4 py-3 shrink-0 z-30">
+    <div className="h-dvh overflow-hidden flex flex-col md:flex-row bg-slate-50 dark:bg-slate-950">
+      <header className="md:hidden flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 shrink-0 z-30 dark:border-slate-800 dark:bg-slate-900">
         <Link
           href={isSeller ? '/admin/vender' : '/admin'}
-          className="flex items-center gap-2 font-bold text-lg text-blue-600"
+          className="flex items-center gap-2 font-bold text-lg text-blue-600 dark:text-blue-400"
         >
           <Sparkles className="h-5 w-5 text-amber-500" />
           <span>Premiático</span>
@@ -207,28 +207,28 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           aria-label="Abrir menú administrativo"
           aria-expanded={drawerOpen}
           onClick={() => setDrawerOpen(true)}
-          className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         >
           <Menu className="h-5 w-5" />
         </button>
       </header>
 
-      <aside className="hidden md:flex w-64 h-full shrink-0 flex-col border-r bg-white overflow-y-auto">
-        <div className="flex items-center gap-2 border-b px-5 py-4 font-bold text-lg text-blue-600">
+      <aside className="hidden md:flex w-64 h-full shrink-0 flex-col border-r border-slate-200 bg-white overflow-y-auto dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-4 font-bold text-lg text-blue-600 dark:border-slate-800 dark:text-blue-400">
           <Sparkles className="h-5 w-5 text-amber-500" />
           <span>Premiático</span>
         </div>
 
         <nav className="flex-1 space-y-1 p-3">{renderNavLinks()}</nav>
 
-        <div className="border-t p-3">
-          <div className="px-3 py-1.5 text-xs text-slate-500 truncate">
+        <div className="border-t border-slate-200 p-3 dark:border-slate-800">
+          <div className="px-3 py-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">
             {data.admin.name} ({formatRoleLabel(data.admin.role)})
           </div>
           <button
             type="button"
             onClick={() => setConfirmLogoutOpen(true)}
-            className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+            className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
           >
             <LogOut className="h-4 w-4" />
             <span>Cerrar sesión</span>
@@ -247,12 +247,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           onClick={() => setDrawerOpen(false)}
         />
         <aside
-          className={`relative z-10 flex h-full w-72 max-w-[82vw] flex-col bg-white shadow-2xl overflow-y-auto transition-transform duration-300 ease-out ${
+          className={`relative z-10 flex h-full w-72 max-w-[82vw] flex-col bg-white shadow-2xl overflow-y-auto transition-transform duration-300 ease-out dark:bg-slate-900 ${
             drawerOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
-          <div className="flex items-center justify-between border-b px-4 py-3.5">
-            <div className="flex items-center gap-2 font-bold text-base text-blue-600">
+          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3.5 dark:border-slate-800">
+            <div className="flex items-center gap-2 font-bold text-base text-blue-600 dark:text-blue-400">
               <Sparkles className="h-5 w-5 text-amber-500" />
               <span>Premiático</span>
             </div>
@@ -260,7 +260,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               type="button"
               aria-label="Cerrar menú administrativo"
               onClick={() => setDrawerOpen(false)}
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
             >
               <X className="h-5 w-5" />
             </button>
@@ -270,8 +270,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             {renderNavLinks(() => setDrawerOpen(false))}
           </nav>
 
-          <div className="border-t p-3">
-            <div className="px-3 py-1.5 text-xs text-slate-500 truncate">
+          <div className="border-t border-slate-200 p-3 dark:border-slate-800">
+            <div className="px-3 py-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">
               {data.admin.name} ({formatRoleLabel(data.admin.role)})
             </div>
             <button
@@ -280,7 +280,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 setDrawerOpen(false);
                 setConfirmLogoutOpen(true);
               }}
-              className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+              className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
             >
               <LogOut className="h-4 w-4" />
               <span>Cerrar sesión</span>

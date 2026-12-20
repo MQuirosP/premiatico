@@ -183,6 +183,13 @@ export function SupportBotWidget() {
       const resolution = await resolveQuickOption(option.id, currentUrl);
       setLookupMode(resolution.nextLookupMode ?? null);
       appendMessages(resolution.messages);
+    } catch {
+      appendMessages([
+        {
+          sender: 'bot',
+          text: 'Tuvimos un problema al consultar esa información. Podés intentar de nuevo o escribirnos por WhatsApp.',
+        },
+      ]);
     } finally {
       setIsBusy(false);
     }
@@ -205,6 +212,13 @@ export function SupportBotWidget() {
         setLookupMode(resolution.nextLookupMode);
       }
       appendMessages(resolution.messages);
+    } catch {
+      appendMessages([
+        {
+          sender: 'bot',
+          text: 'No pudimos procesar tu consulta en este momento. Intentá de nuevo en unos segundos.',
+        },
+      ]);
     } finally {
       setIsBusy(false);
     }
@@ -241,13 +255,20 @@ export function SupportBotWidget() {
         action.offset,
       );
       appendMessages(resolution.messages);
+    } catch {
+      appendMessages([
+        {
+          sender: 'bot',
+          text: 'No pudimos cargar más pedidos en este momento. Intentá nuevamente.',
+        },
+      ]);
     } finally {
       setIsBusy(false);
     }
   }
 
   return (
-    <div className="fixed bottom-16 right-4 z-50 sm:bottom-20 sm:right-6">
+    <div className="fixed bottom-20 right-4 z-50 sm:bottom-20 sm:right-6">
       {!isOpen ? (
         <button
           type="button"
@@ -287,6 +308,7 @@ export function SupportBotWidget() {
               <button
                 type="button"
                 onClick={() => setShowOptions((v) => !v)}
+                aria-label={showOptions ? 'Ocultar opciones' : 'Ver opciones rápidas'}
                 title={showOptions ? 'Ocultar opciones' : 'Ver opciones rápidas'}
                 className={`rounded-lg p-1.5 transition ${
                   showOptions
@@ -299,6 +321,7 @@ export function SupportBotWidget() {
               <button
                 type="button"
                 onClick={handleClearChat}
+                aria-label="Borrar chat"
                 title="Borrar chat"
                 className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-rose-400"
               >
@@ -307,6 +330,7 @@ export function SupportBotWidget() {
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
+                aria-label="Cerrar asistente"
                 title="Cerrar"
                 className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
               >

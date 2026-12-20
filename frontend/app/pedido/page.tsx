@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Search, Upload } from 'lucide-react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { PendingSinpeOrderCard } from '@/components/public/pending-sinpe-order-card';
 import { SiteFooter } from '@/components/site-footer';
@@ -58,6 +58,7 @@ function OrdersSummaryView({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [uploadTargetRef, setUploadTargetRef] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadSuccessRef, setUploadSuccessRef] = useState<string | null>(null);
 
   const uploadByCustomerMutation = useMutation({
     mutationFn: ({ publicReference, file }: { publicReference: string; file: File }) =>
@@ -66,8 +67,9 @@ function OrdersSummaryView({
         identifier: customerIdentifier!,
         file,
       }),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       setUploadError(null);
+      setUploadSuccessRef(variables.publicReference);
       setUploadTargetRef(null);
       void queryClient.invalidateQueries({
         queryKey: ['public-orders-customer', customerIdentifier],
@@ -360,6 +362,11 @@ function OrdersSummaryView({
                           {uploadError && uploadTargetRef === order.publicReference ? (
                             <span className="text-xs text-red-600">{uploadError}</span>
                           ) : null}
+                          {uploadSuccessRef === order.publicReference ? (
+                            <span className="text-xs font-medium text-emerald-700">
+                              Comprobante recibido, en verificación
+                            </span>
+                          ) : null}
                         </div>
                       ) : (
                         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
@@ -385,9 +392,24 @@ function OrdersSummaryView({
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = '';
-          if (file && uploadTargetRef && customerIdentifier) {
-            uploadByCustomerMutation.mutate({ publicReference: uploadTargetRef, file });
+          if (!file || !uploadTargetRef || !customerIdentifier) return;
+          const allowed = new Set([
+            'image/jpeg',
+            'image/jpg',
+            'image/png',
+            'image/webp',
+            'application/pdf',
+          ]);
+          if (!allowed.has(file.type)) {
+            setUploadError('Formato no válido. Subí JPG, PNG, WEBP o PDF.');
+            return;
           }
+          if (file.size > 5 * 1024 * 1024) {
+            setUploadError('El comprobante supera el límite de 5 MB.');
+            return;
+          }
+          setUploadError(null);
+          uploadByCustomerMutation.mutate({ publicReference: uploadTargetRef, file });
         }}
       />
     </div>
@@ -395,6 +417,7 @@ function OrdersSummaryView({
 }
 
 function OrderLookupContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialRef = searchParams.get('ref') ?? '';
   const initialToken = searchParams.get('token') ?? '';
@@ -445,6 +468,7 @@ function OrderLookupContent() {
             const normalized = normalizeLookupIdentifier(identifierInput);
             if (normalized) {
               setCustomerQuery(normalized);
+              router.replace(`/pedido?q=${encodeURIComponent(normalized)}`, { scroll: false });
             }
           }}
           className="rounded-2xl border bg-white p-6 shadow-sm space-y-4"
