@@ -103,11 +103,11 @@ export function PassAiGeneratorPanel({ onClose, onSaved }: PassAiGeneratorPanelP
   return (
     <section className="rounded-2xl border bg-white p-6 shadow-sm space-y-5">
       <div className="flex items-start justify-between gap-3 border-b pb-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
             <Wand2 className="h-4 w-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-base font-bold text-slate-900">Generador temático con IA</h2>
             <p className="text-xs text-slate-500">
               Creá stickers 1024×1024 con coordenadas exactas sobre la plantilla maestra de Premiático.

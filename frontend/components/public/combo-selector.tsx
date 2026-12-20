@@ -75,7 +75,7 @@ export function ComboSelector({
             ) : null}
 
             <div className="flex items-start justify-between gap-2">
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <span
                     className={cn(
@@ -116,7 +116,7 @@ export function ComboSelector({
                 ) : null}
               </div>
 
-              <span className="text-xl font-extrabold text-slate-900">
+              <span className="text-xl font-extrabold text-slate-900 shrink-0 whitespace-nowrap tabular-nums">
                 {formatCRC(combo.price)}
               </span>
             </div>

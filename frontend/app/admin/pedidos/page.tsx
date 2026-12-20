@@ -463,11 +463,11 @@ export default function AdminPedidosPage() {
 
       {actionFeedback ? (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200">
-          <span>{actionFeedback}</span>
+          <span className="min-w-0 break-words">{actionFeedback}</span>
           <button
             type="button"
             onClick={() => setActionFeedback(null)}
-            className="rounded-full px-2 py-0.5 text-[11px] hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+            className="shrink-0 rounded-full px-2 py-0.5 text-[11px] hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
           >
             Cerrar
           </button>
@@ -563,14 +563,14 @@ export default function AdminPedidosPage() {
                         <p className="font-bold text-slate-900 text-sm tabular-nums whitespace-nowrap dark:text-slate-100">
                           {formatCRC(p.amount)}
                         </p>
-                        <p className="text-[11px] font-semibold text-slate-500 whitespace-nowrap dark:text-slate-400">
+                        <p className="text-[11px] font-semibold text-slate-500 max-w-[140px] truncate dark:text-slate-400">
                           {comboLabel}
                         </p>
                       </div>
                     </div>
 
                     {/* Fila 4: Consulta a la izquierda | Acciones de revisión a la derecha */}
-                    <div className="flex items-center justify-between gap-2 border-t pt-2.5 dark:border-slate-800">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 dark:border-slate-800">
                       <div className="flex flex-wrap items-center gap-2 min-w-0">
                         {p.order.participations && p.order.participations.length > 0 ? (
                           <button

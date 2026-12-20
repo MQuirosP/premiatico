@@ -375,12 +375,12 @@ export default function AdminDashboardPage() {
           <div className="grid gap-5 lg:grid-cols-2">
             {/* Estado de Cajas y Vendedores */}
             <section className="rounded-2xl border bg-white p-5 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300">
                     <Wallet className="h-4 w-4" />
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       Cajas y Vendedores
                     </h2>
@@ -393,14 +393,16 @@ export default function AdminDashboardPage() {
                     </p>
                   </div>
                 </div>
-                <NavChip
-                  href="/admin/vendedores"
-                  label={
-                    cash && cash.activeSellersCount > 5
-                      ? `Ver todos (${cash.activeSellersCount})`
-                      : 'Gestionar'
-                  }
-                />
+                <div className="self-start sm:self-auto shrink-0">
+                  <NavChip
+                    href="/admin/vendedores"
+                    label={
+                      cash && cash.activeSellersCount > 5
+                        ? `Ver todos (${cash.activeSellersCount})`
+                        : 'Gestionar'
+                    }
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -464,7 +466,7 @@ export default function AdminDashboardPage() {
                     {cash.topSellers.map((seller) => (
                       <div
                         key={seller.id}
-                        className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
                       >
                         <div className="min-w-0">
                           <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
@@ -507,11 +509,11 @@ export default function AdminDashboardPage() {
             {/* Ventas Confirmadas por Canal y Medio */}
             <section className="rounded-2xl border bg-white p-5 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                     <TrendingUp className="h-4 w-4" />
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       Ingresos Confirmados por Canal y Medio
                     </h2>
@@ -520,8 +522,8 @@ export default function AdminDashboardPage() {
                     </p>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-800">
+                <div className="flex flex-wrap items-center gap-2 max-w-full">
+                  <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-800">
                     {(['today', 'week', 'month', 'all'] as const).map((period) => (
                       <button
                         key={period}
@@ -695,12 +697,12 @@ export default function AdminDashboardPage() {
 
           {/* Fila 4: Salud de Campañas Activas */}
           <section className="rounded-2xl border bg-white p-5 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                   <Megaphone className="h-4 w-4" />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                     Salud de Campañas Activas ({campaignsOverview.length})
                   </h2>
@@ -709,7 +711,9 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
               </div>
-              <NavChip href="/admin/campanas" label="Todas las campañas" />
+              <div className="self-start sm:self-auto shrink-0">
+                <NavChip href="/admin/campanas" label="Todas las campañas" />
+              </div>
             </div>
 
             {campaignsOverview.length === 0 ? (
@@ -769,23 +773,23 @@ export default function AdminDashboardPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 text-[11px]">
-                        <div>
-                          <span className="text-slate-500 dark:text-slate-400 block">Recaudado</span>
-                          <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                        <div className="flex items-center justify-between gap-2 sm:block">
+                          <span className="text-slate-500 dark:text-slate-400 sm:block">Recaudado</span>
+                          <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                             {formatCRC(c.confirmedRevenue)}
                           </span>
                         </div>
-                        <div>
-                          <span className="text-slate-500 dark:text-slate-400 block">Gastos + Com.</span>
-                          <span className="font-bold text-slate-700 dark:text-slate-300 tabular-nums">
+                        <div className="flex items-center justify-between gap-2 sm:block">
+                          <span className="text-slate-500 dark:text-slate-400 sm:block">Gastos + Com.</span>
+                          <span className="font-bold text-slate-700 dark:text-slate-300 tabular-nums whitespace-nowrap">
                             {formatCRC(c.totalExpenses + c.sellerCommissions)}
                           </span>
                         </div>
-                        <div>
-                          <span className="text-slate-500 dark:text-slate-400 block">Utilidad est.</span>
+                        <div className="flex items-center justify-between gap-2 sm:block">
+                          <span className="text-slate-500 dark:text-slate-400 sm:block">Utilidad est.</span>
                           <span
-                            className={`font-bold tabular-nums ${
+                            className={`font-bold tabular-nums whitespace-nowrap ${
                               netEst >= 0
                                 ? 'text-emerald-700 dark:text-emerald-400'
                                 : 'text-red-600 dark:text-red-400'

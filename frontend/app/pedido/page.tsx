@@ -191,48 +191,48 @@ function OrdersSummaryView({
           </h2>
         </div>
 
-        <div className="grid grid-cols-3 gap-3" role="tablist" aria-label="Filtrar campañas">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3" role="tablist" aria-label="Filtrar campañas">
           <button
             type="button"
             role="tab"
             aria-selected={selectedTab === 'ACTIVE'}
             onClick={() => setSelectedTab('ACTIVE')}
-            className={`rounded-xl border p-4 text-center transition active:scale-[0.98] ${
+            className={`rounded-xl border px-2 py-3 sm:p-4 text-center transition active:scale-[0.98] ${
               selectedTab === 'ACTIVE'
                 ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20 dark:border-emerald-500 dark:bg-emerald-950/30'
                 : 'border-slate-100 bg-slate-50 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
             }`}
           >
             <div className="text-xl font-extrabold text-slate-900">{activeCampaigns}</div>
-            <div className="text-xs font-medium text-slate-500 mt-0.5">Activas</div>
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5">Activas</div>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={selectedTab === 'FINISHED'}
             onClick={() => setSelectedTab('FINISHED')}
-            className={`rounded-xl border p-4 text-center transition active:scale-[0.98] ${
+            className={`rounded-xl border px-2 py-3 sm:p-4 text-center transition active:scale-[0.98] ${
               selectedTab === 'FINISHED'
                 ? 'border-blue-500 bg-blue-50/70 ring-2 ring-blue-500/20 dark:border-blue-500 dark:bg-blue-950/30'
                 : 'border-slate-100 bg-slate-50 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
             }`}
           >
             <div className="text-xl font-extrabold text-slate-900">{finishedCampaigns}</div>
-            <div className="text-xs font-medium text-slate-500 mt-0.5">Finalizadas</div>
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5">Finalizadas</div>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={selectedTab === 'PENDING'}
             onClick={() => setSelectedTab('PENDING')}
-            className={`rounded-xl border p-4 text-center transition active:scale-[0.98] ${
+            className={`rounded-xl border px-2 py-3 sm:p-4 text-center transition active:scale-[0.98] ${
               selectedTab === 'PENDING'
                 ? 'border-amber-500 bg-amber-50/70 ring-2 ring-amber-500/20 dark:border-amber-500 dark:bg-amber-950/30'
                 : 'border-slate-100 bg-slate-50 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
             }`}
           >
             <div className="text-xl font-extrabold text-slate-900">{pendingOrders}</div>
-            <div className="text-xs font-medium text-slate-500 mt-0.5">Pendientes</div>
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5">Pendientes</div>
           </button>
         </div>
       </section>

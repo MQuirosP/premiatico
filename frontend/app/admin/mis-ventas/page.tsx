@@ -351,7 +351,7 @@ export default function MisVentasPage() {
                     <span className="font-mono text-sm font-bold text-blue-700 dark:text-blue-400">
                       {order.publicReference}
                     </span>
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${badge.className}`}>
+                    <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${badge.className}`}>
                       {badge.label}
                     </span>
                   </div>
@@ -361,11 +361,11 @@ export default function MisVentasPage() {
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {order.customer.fullName} · {order.customer.phone} · {method}
                   </p>
-                  <div className="flex items-center justify-between text-xs pt-1">
-                    <span className="font-bold text-slate-900 dark:text-slate-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+                    <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                       Total: {formatCRC(order.totalAmount)}
                     </span>
-                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums whitespace-nowrap">
                       Comisión: {formatCRC(order.commissionAmount)}
                     </span>
                   </div>

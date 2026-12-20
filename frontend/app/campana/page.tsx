@@ -393,7 +393,7 @@ function CampaignDetailContent() {
             </div>
             <a
               href="#elegir-combo"
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold shadow-sm transition active:scale-95 ${theme.ctaButton}`}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl px-4 py-2.5 text-sm font-bold shadow-sm transition active:scale-95 ${theme.ctaButton}`}
             >
               Elegir mi combo →
             </a>

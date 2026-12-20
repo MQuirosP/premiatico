@@ -862,7 +862,7 @@ export function CampaignPrizesPanel({
                         : 'border-amber-200 bg-amber-50 text-amber-900'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold inline-flex items-center gap-1">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Número {prize.winningNumber}
@@ -1143,7 +1143,7 @@ export function CampaignPrizesPanel({
 
                 {eligiblePreview && eligiblePreview.prizeId === prize.id ? (
                   <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs space-y-2">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold text-slate-800">
                         Elegibles para este sorteo
                       </span>

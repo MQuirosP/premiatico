@@ -390,7 +390,7 @@ export default function AdminCampaignsPage() {
                 return (
                 <div key={c.id} className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <Link
                         href={`/admin/campanas/detalle?id=${encodeURIComponent(c.id)}`}
                         className="font-semibold text-slate-900 hover:text-blue-600 transition dark:text-slate-100 dark:hover:text-blue-400"
@@ -405,7 +405,7 @@ export default function AdminCampaignsPage() {
                       {statusBadge.label}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-slate-600">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                     <span
                       className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${legalBadge.className}`}
                     >

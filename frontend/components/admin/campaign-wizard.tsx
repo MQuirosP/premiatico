@@ -730,8 +730,8 @@ export function CampaignWizard({
             </button>
           </div>
 
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+            <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-slate-900">Selección manual de números</p>
               <p className="text-[11px] text-slate-500">
                 Permite al cliente y vendedor elegir números específicos o buscar por últimos 2 dígitos.
@@ -747,7 +747,7 @@ export function CampaignWizard({
                   updateFieldMutation.mutate({ allowManualSelection: next });
                 }
               }}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold active:scale-95 transition disabled:opacity-50 ${
+              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold active:scale-95 transition disabled:opacity-50 ${
                 allowManualSelection
                   ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                   : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
@@ -798,11 +798,11 @@ export function CampaignWizard({
           </div>
 
           {!isEditMode ? (
-            <div className="flex justify-between pt-2 border-t border-slate-100">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setActiveStep(WIZARD_STEP.GENERAL)}
-                className="inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 active:scale-95 transition"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 active:scale-95 transition"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Anterior
@@ -810,7 +810,7 @@ export function CampaignWizard({
               <button
                 type="button"
                 onClick={() => setActiveStep(WIZARD_STEP.APPEARANCE)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 active:scale-95 transition"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 active:scale-95 transition"
               >
                 Siguiente: Apariencia y Galería
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -873,11 +873,11 @@ export function CampaignWizard({
           />
 
           {!isEditMode ? (
-            <div className="flex justify-between pt-2 border-t border-slate-100">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setActiveStep(WIZARD_STEP.TOKENS_MODE)}
-                className="inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 active:scale-95 transition"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 active:scale-95 transition"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Anterior
@@ -886,7 +886,7 @@ export function CampaignWizard({
                 type="button"
                 disabled={createDraftMutation.isPending}
                 onClick={() => createDraftMutation.mutate()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 active:scale-95 transition"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 active:scale-95 transition"
               >
                 {createDraftMutation.isPending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -911,11 +911,11 @@ export function CampaignWizard({
             combos={activeCampaign.combos}
           />
           {!initialCampaign ? (
-            <div className="flex justify-between">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setActiveStep(WIZARD_STEP.APPEARANCE)}
-                className="inline-flex items-center gap-1.5 rounded-lg border bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 active:scale-95 transition"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 active:scale-95 transition"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Anterior
@@ -923,7 +923,7 @@ export function CampaignWizard({
               <button
                 type="button"
                 onClick={() => setActiveStep(WIZARD_STEP.PRIZES)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 active:scale-95 transition"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 active:scale-95 transition"
               >
                 Siguiente: Diseño de Sorteos
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -946,11 +946,11 @@ export function CampaignWizard({
             combos={activeCampaign.combos}
           />
           {!initialCampaign && onFinishCreate ? (
-            <div className="flex justify-between">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setActiveStep(WIZARD_STEP.COMBOS)}
-                className="inline-flex items-center gap-1.5 rounded-lg border bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 active:scale-95 transition"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 active:scale-95 transition"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Anterior
@@ -958,7 +958,7 @@ export function CampaignWizard({
               <button
                 type="button"
                 onClick={() => onFinishCreate(activeCampaign.id)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 active:scale-95 transition"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 active:scale-95 transition"
               >
                 <Check className="h-3.5 w-3.5" />
                 Finalizar y ver campaña

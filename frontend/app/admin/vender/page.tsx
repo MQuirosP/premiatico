@@ -316,12 +316,12 @@ export default function SellerPosPage() {
 
     return (
       <div className="mx-auto max-w-2xl rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm space-y-5">
-        <div className="flex items-start justify-between gap-3 border-b pb-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b pb-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
               <CheckCircle2 className="h-6 w-6" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-lg font-extrabold text-slate-900">
                 Venta en Efectivo Confirmada
               </h1>
@@ -333,7 +333,7 @@ export default function SellerPosPage() {
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            className="self-start sm:self-auto shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Nueva venta

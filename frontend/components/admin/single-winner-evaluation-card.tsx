@@ -194,7 +194,7 @@ export function SingleWinnerEvaluationCard({ campaign }: SingleWinnerEvaluationC
             </div>
           </div>
         ) : (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 flex items-center justify-between gap-2">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <XCircle className="h-4 w-4 text-amber-600 shrink-0" />
               <span>

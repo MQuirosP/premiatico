@@ -347,12 +347,12 @@ export function PrizeEvaluationCard({
       className={`rounded-xl border bg-white p-4 shadow-sm space-y-3 flex flex-col justify-between ${nextUpCardAccent}`}
     >
       <div className="space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
             <h3 className="font-bold text-sm text-slate-900">{prize.name}</h3>
             <p className="text-xs text-slate-600">{prize.description}</p>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             {isNextUp ? (
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -428,7 +428,7 @@ export function PrizeEvaluationCard({
               : 'border-amber-200 bg-amber-50 text-amber-900'
           }`}
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-bold inline-flex items-center gap-1">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Número {prize.winningNumber}

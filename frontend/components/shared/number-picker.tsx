@@ -165,7 +165,7 @@ export function NumberPicker({
   const maxPool = Math.min(100000, Math.max(10, totalFichas));
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-5">
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 sm:p-5 space-y-5">
       {/* Header + Search Input */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -233,9 +233,9 @@ export function NumberPicker({
       </div>
 
       {/* Time-style Digit Wheel Selector */}
-      <div className="rounded-xl border bg-white p-4 space-y-4">
+      <div className="rounded-xl border bg-white p-3 sm:p-4 space-y-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             {wheelDigits.map((digit, idx) => {
               const isLastTwo = safeDigits > 2 && idx >= safeDigits - 2;
               return (
@@ -244,7 +244,7 @@ export function NumberPicker({
                     type="button"
                     aria-label={`Subir dígito ${idx + 1}`}
                     onClick={() => stepDigit(idx, 1)}
-                    className="flex h-8 w-11 sm:w-12 items-center justify-center rounded-t-lg border border-b-0 bg-slate-50 text-slate-600 hover:bg-slate-100 active:bg-slate-200"
+                    className="flex h-8 w-9 sm:w-12 items-center justify-center rounded-t-lg border border-b-0 bg-slate-50 text-slate-600 hover:bg-slate-100 active:bg-slate-200"
                   >
                     <ChevronUp className="h-4 w-4" />
                   </button>
@@ -255,7 +255,7 @@ export function NumberPicker({
                     aria-label={`Dígito ${idx + 1}`}
                     value={digit}
                     onChange={(e) => setDigitDirect(idx, e.target.value)}
-                    className={`h-12 w-11 sm:w-12 border text-center font-mono text-xl font-extrabold focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    className={`h-11 sm:h-12 w-9 sm:w-12 border text-center font-mono text-lg sm:text-xl font-extrabold focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                       isLastTwo
                         ? 'border-blue-300 bg-blue-50/50 text-blue-800'
                         : 'border-slate-200 bg-white text-slate-900'
@@ -265,7 +265,7 @@ export function NumberPicker({
                     type="button"
                     aria-label={`Bajar dígito ${idx + 1}`}
                     onClick={() => stepDigit(idx, -1)}
-                    className="flex h-8 w-11 sm:w-12 items-center justify-center rounded-b-lg border border-t-0 bg-slate-50 text-slate-600 hover:bg-slate-100 active:bg-slate-200"
+                    className="flex h-8 w-9 sm:w-12 items-center justify-center rounded-b-lg border border-t-0 bg-slate-50 text-slate-600 hover:bg-slate-100 active:bg-slate-200"
                   >
                     <ChevronDown className="h-4 w-4" />
                   </button>

@@ -351,20 +351,20 @@ function AdminVendedoresInner() {
 
       {feedback ? (
         <div
-          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm ${
+          className={`flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm ${
             feedback.type === 'ok'
               ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
               : 'border-red-200 bg-red-50 text-red-700'
           }`}
         >
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2 min-w-0 break-words">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             {feedback.text}
           </span>
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-xs font-bold underline"
+            className="shrink-0 text-xs font-bold underline"
           >
             Cerrar
           </button>
@@ -485,9 +485,9 @@ function AdminVendedoresInner() {
               <div className="divide-y sm:hidden">
                 {report.rows.map((r) => (
                   <div key={r.sellerId} className="p-4 space-y-2 text-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900">{r.name}</span>
-                      <span className="text-xs font-semibold text-slate-500">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-900 min-w-0 truncate">{r.name}</span>
+                      <span className="text-xs font-semibold text-slate-500 shrink-0 tabular-nums">
                         {(r.defaultCommissionBps / 100).toFixed(2)}%
                       </span>
                     </div>
@@ -497,9 +497,9 @@ function AdminVendedoresInner() {
                       <span>Efectivo: {formatCRC(r.cashSales)}</span>
                       <span>SINPE: {formatCRC(r.sinpeSales)}</span>
                     </div>
-                    <div className="flex items-center justify-between pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <span
-                        className={`text-xs font-bold tabular-nums ${getBalanceTextClass(
+                        className={`text-xs font-bold tabular-nums whitespace-nowrap ${getBalanceTextClass(
                           r.currentBalance,
                         )}`}
                       >
@@ -508,7 +508,7 @@ function AdminVendedoresInner() {
                       <button
                         type="button"
                         onClick={() => openSellerCashAction(r.sellerId, r.currentBalance)}
-                        className={`rounded-full border px-3 py-1 text-xs font-bold active:scale-95 transition ${
+                        className={`whitespace-nowrap shrink-0 rounded-full border px-3 py-1 text-xs font-bold active:scale-95 transition ${
                           r.currentBalance > 0
                             ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                             : r.currentBalance < 0
@@ -822,7 +822,7 @@ function AdminVendedoresInner() {
                             {MOVEMENT_LABELS[m.type] ?? m.type}
                           </span>
                           <span
-                            className={`font-bold tabular-nums ${
+                            className={`shrink-0 whitespace-nowrap font-bold tabular-nums ${
                               m.amount < 0
                                 ? 'text-emerald-700 dark:text-emerald-400'
                                 : 'text-slate-900'
@@ -832,11 +832,11 @@ function AdminVendedoresInner() {
                           </span>
                         </div>
                         <p className="text-xs text-slate-500">{m.notes ?? '—'}</p>
-                        <div className="flex justify-between items-center text-xs text-slate-400">
+                        <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-slate-400">
                           <span>{new Date(m.createdAt).toLocaleString('es-CR')}</span>
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-3 shrink-0">
                             <span
-                              className={`tabular-nums font-bold ${getBalanceTextClass(
+                              className={`tabular-nums whitespace-nowrap font-bold ${getBalanceTextClass(
                                 m.balanceAfter,
                               )}`}
                             >

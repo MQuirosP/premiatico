@@ -128,11 +128,11 @@ export function CampaignCountdown({
           ) : null}
         </div>
 
-        <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
           {units.map((unit) => (
             <div
               key={unit.label}
-              className={`flex flex-col items-center justify-center rounded-xl border px-3 py-2 backdrop-blur-sm min-w-[58px] ${theme.countdownBox}`}
+              className={`flex flex-col items-center justify-center rounded-xl border px-1.5 sm:px-3 py-2 backdrop-blur-sm min-w-0 ${theme.countdownBox}`}
             >
               <span className="font-mono text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums text-white">
                 {unit.value}

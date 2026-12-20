@@ -335,7 +335,7 @@ export default function HomePage() {
                       </div>
                     </div>
 
-                    <div className="px-6 pb-6 pt-4 border-t border-slate-200 flex items-center justify-between gap-3">
+                    <div className="px-6 pb-6 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <p className="text-xs font-medium text-slate-500">Combos desde</p>
                         <p className="font-mono text-lg font-extrabold text-slate-900 tabular-nums">
@@ -344,7 +344,7 @@ export default function HomePage() {
                       </div>
                       <Link
                         href={`/campana?slug=${encodeURIComponent(campaign.slug)}`}
-                        className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-95 ${accent.primaryBtn}`}
+                        className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-95 ${accent.primaryBtn}`}
                       >
                         <span>Elegí tu combo</span>
                         <ArrowRight className="h-4 w-4" />

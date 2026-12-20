@@ -404,10 +404,10 @@ function ConfiguracionContent() {
               className="rounded-2xl border bg-white p-6 shadow-sm space-y-4"
             >
               <div className="flex items-center gap-2.5 border-b pb-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                   <Smartphone className="h-5 w-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-base font-bold text-slate-900">Datos del receptor SINPE Móvil</h2>
                   <p className="text-xs text-slate-500">
                     Se aplicarán automáticamente a todos los nuevos pedidos y al número de soporte WhatsApp.
@@ -673,10 +673,10 @@ function ConfiguracionContent() {
               className="rounded-2xl border bg-white p-6 shadow-sm space-y-4"
             >
               <div className="flex items-center gap-2.5 border-b pb-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                   <Share2 className="h-5 w-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-base font-bold text-slate-900">Redes sociales y soporte</h2>
                   <p className="text-xs text-slate-500">
                     Se muestran en el overlay de espera (&ldquo;En breve la nueva campaña&rdquo;) y en el pie de página.
@@ -712,8 +712,8 @@ function ConfiguracionContent() {
                 />
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 flex items-center justify-between gap-2">
-                <div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                <div className="min-w-0">
                   <span className="font-semibold text-slate-800">WhatsApp de soporte:</span>{' '}
                   <span className="font-mono font-bold whitespace-nowrap">{formatSinpePhone(sinpePhone)}</span>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -723,7 +723,7 @@ function ConfiguracionContent() {
                 <button
                   type="button"
                   onClick={() => selectTab('pagos')}
-                  className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 active:scale-95 transition dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-200"
+                  className="self-start sm:self-auto shrink-0 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 active:scale-95 transition dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-200"
                 >
                   Cambiar
                 </button>
@@ -817,10 +817,10 @@ function ConfiguracionContent() {
               className="rounded-2xl border bg-white p-6 shadow-sm space-y-4"
             >
               <div className="flex items-center gap-2.5 border-b pb-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                   <Building2 className="h-5 w-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-base font-bold text-slate-900">Datos de Empresa y Legal</h2>
                   <p className="text-xs text-slate-500">
                     Estos datos completan automáticamente las páginas de Condiciones de compra, Reglas de promociones y Privacidad.
@@ -993,11 +993,11 @@ function ConfiguracionContent() {
               className="rounded-2xl border bg-white p-6 shadow-sm space-y-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                     <Globe className="h-5 w-5" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h2 className="text-base font-bold text-slate-900">Portada y Web Pública</h2>
                     <p className="text-xs text-slate-500">
                       Personalizá los mensajes principales, la paleta de acento y los bloques visibles del sitio público.
@@ -1078,7 +1078,7 @@ function ConfiguracionContent() {
 
               <div className="space-y-2.5 pt-1">
                 <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-900">
                       Mostrar pase interactivo en el Hero
                     </p>
@@ -1091,12 +1091,12 @@ function ConfiguracionContent() {
                     disabled={!isSuperAdmin}
                     checked={publicShowHeroPass}
                     onChange={(e) => setPublicShowHeroPass(e.target.checked)}
-                    className="h-4 w-4 accent-blue-600"
+                    className="h-4 w-4 shrink-0 accent-blue-600"
                   />
                 </label>
 
                 <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-900">
                       Mostrar franja &ldquo;¿Cómo funciona?&rdquo;
                     </p>
@@ -1109,7 +1109,7 @@ function ConfiguracionContent() {
                     disabled={!isSuperAdmin}
                     checked={publicShowHowItWorks}
                     onChange={(e) => setPublicShowHowItWorks(e.target.checked)}
-                    className="h-4 w-4 accent-blue-600"
+                    className="h-4 w-4 shrink-0 accent-blue-600"
                   />
                 </label>
               </div>
@@ -1130,7 +1130,7 @@ function ConfiguracionContent() {
 
             {/* Vista previa compacta de la portada */}
             <section className="rounded-2xl border bg-white p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between border-b pb-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
                 <h3 className="text-sm font-bold text-slate-900">Vista previa de portada</h3>
                 <span className="text-[11px] font-medium text-slate-500">
                   {getPublicAccentTheme(publicAccentTheme).label}

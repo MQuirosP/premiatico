@@ -56,7 +56,7 @@ export function DashboardSkeleton() {
             key={i}
             className="rounded-xl border bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               <Skeleton className="h-3.5 w-24" />
               <Skeleton className="h-8 w-8 rounded-lg" />
             </div>
@@ -85,7 +85,7 @@ export function DashboardSkeleton() {
       {/* Cajas/Vendedores + Dona de Ingresos */}
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="rounded-2xl border bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <Skeleton className="h-8 w-8 rounded-lg" />
               <div className="space-y-1.5">
@@ -95,7 +95,7 @@ export function DashboardSkeleton() {
             </div>
             <Skeleton className="h-7 w-24 rounded-full" />
           </div>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="rounded-xl border border-slate-100 dark:border-slate-800 p-3 space-y-2">
                 <Skeleton className="h-3 w-16" />
@@ -118,7 +118,7 @@ export function DashboardSkeleton() {
         </div>
 
         <div className="rounded-2xl border bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <Skeleton className="h-8 w-8 rounded-lg" />
               <div className="space-y-1.5">
@@ -151,7 +151,7 @@ export function DashboardSkeleton() {
 
       {/* Salud de Campañas Activas */}
       <div className="rounded-2xl border bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1.5">
             <Skeleton className="h-4 w-44" />
             <Skeleton className="h-3 w-64 max-w-full" />
@@ -169,7 +169,7 @@ export function DashboardSkeleton() {
                 <Skeleton className="h-5 w-20 rounded-full" />
               </div>
               <Skeleton className="h-2 w-full rounded-full" />
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <Skeleton className="h-8 w-full" />
                 <Skeleton className="h-8 w-full" />
                 <Skeleton className="h-8 w-full" />
@@ -380,7 +380,7 @@ export function OrderLookupSkeleton() {
         <Skeleton className="h-11 w-full sm:w-36 rounded-xl" />
       </div>
       <div className="rounded-2xl border bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <Skeleton className="h-5 w-48" />
           <Skeleton className="h-5 w-24 rounded-full" />
         </div>
@@ -502,7 +502,7 @@ export function AdminCampaignDetailSkeleton() {
           key={i}
           className="rounded-2xl border bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <Skeleton className="h-5 w-48" />
             <Skeleton className="h-9 w-32 rounded-lg" />
           </div>

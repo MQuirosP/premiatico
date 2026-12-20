@@ -340,7 +340,7 @@ export default function AdminClientesPage() {
               : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300'
           }`}
         >
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2 min-w-0 break-words">
             {feedback.type === 'warn' ? (
               <AlertCircle className="h-4 w-4 shrink-0" />
             ) : (
@@ -351,7 +351,7 @@ export default function AdminClientesPage() {
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-xs font-bold underline"
+            className="shrink-0 text-xs font-bold underline"
           >
             Cerrar
           </button>

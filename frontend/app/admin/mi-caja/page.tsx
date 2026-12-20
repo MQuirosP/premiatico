@@ -348,7 +348,7 @@ export default function MiCajaPage() {
                   className={`p-4 space-y-1.5 text-sm ${m.isReversed ? 'opacity-65' : ''}`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                           MOVEMENT_BADGES[m.type] ??
@@ -364,7 +364,7 @@ export default function MiCajaPage() {
                       ) : null}
                     </div>
                     <span
-                      className={`font-bold tabular-nums ${m.isReversed ? 'line-through text-slate-400' : getBalanceTextClass(m.amount)}`}
+                      className={`shrink-0 whitespace-nowrap font-bold tabular-nums ${m.isReversed ? 'line-through text-slate-400' : getBalanceTextClass(m.amount)}`}
                     >
                       {formatSignedCRC(m.amount)}
                     </span>
@@ -378,10 +378,10 @@ export default function MiCajaPage() {
                   {m.notes ? (
                     <p className="text-xs text-slate-500 dark:text-slate-400">{m.notes}</p>
                   ) : null}
-                  <div className="flex items-center justify-between text-xs text-slate-400">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
                     <span>{new Date(m.createdAt).toLocaleString('es-CR')}</span>
                     <span
-                      className={`tabular-nums font-bold ${getBalanceTextClass(m.balanceAfter)}`}
+                      className={`tabular-nums whitespace-nowrap font-bold ${getBalanceTextClass(m.balanceAfter)}`}
                     >
                       Saldo: {formatSignedCRC(m.balanceAfter)}
                     </span>
