@@ -58,7 +58,6 @@ export function CampaignDetailCombosPanel({
 
   const [nameTouched, setNameTouched] = useState(false);
   const [fichasTouched, setFichasTouched] = useState(false);
-  const [priceTouched, setPriceTouched] = useState(false);
 
   // Estado del generador rápido 1:4
   const [quickFichaValue, setQuickFichaValue] = useState(String(DEFAULT_FICHA_VALUE));
@@ -97,7 +96,6 @@ export function CampaignDetailCombosPanel({
     setSelectedPassIds([]);
     setNameTouched(false);
     setFichasTouched(false);
-    setPriceTouched(false);
   };
 
   const openCreateForm = () => {
@@ -114,11 +112,13 @@ export function CampaignDetailCombosPanel({
     setPrice(String(combo.price));
     setPassQuantity(String(combo.passQuantity));
     setFichaQuantity(String(combo.fichaQuantity));
+    setUnitFichaValue(
+      String(Math.max(1, Math.round(combo.price / Math.max(1, combo.fichaQuantity)))),
+    );
     setBadgeLabel(combo.badgeLabel ?? '');
     setSelectedPassIds((combo.passItems ?? []).map((pi) => pi.digitalPass.id));
     setNameTouched(true);
     setFichasTouched(true);
-    setPriceTouched(true);
     setErrorMsg(null);
     setShowAddForm(true);
   };
@@ -145,41 +145,41 @@ export function CampaignDetailCombosPanel({
 
   const handlePassQtyChange = (raw: string) => {
     setPassQuantity(raw);
-    if (editingComboId) return;
     const passesNum = Math.max(1, Number(raw) || 0);
     const fichaVal = Math.max(1, Number(unitFichaValue) || DEFAULT_FICHA_VALUE);
     if (!raw || Number(raw) < 1) return;
 
     const nextFichas = passesNum * DEFAULT_FICHAS_PER_PASS;
-    if (!nameTouched) setName(buildComboName(passesNum));
-    if (!fichasTouched) setFichaQuantity(String(nextFichas));
-    if (!priceTouched) {
-      const effectiveFichas = fichasTouched ? Math.max(1, Number(fichaQuantity) || 1) : nextFichas;
-      setPrice(String(effectiveFichas * fichaVal));
-    }
+    if (!editingComboId && !nameTouched) setName(buildComboName(passesNum));
+    if (!editingComboId && !fichasTouched) setFichaQuantity(String(nextFichas));
+    const effectiveFichas =
+      editingComboId || fichasTouched ? Math.max(1, Number(fichaQuantity) || 1) : nextFichas;
+    setPrice(String(effectiveFichas * fichaVal));
   };
 
   const handleUnitFichaValueChange = (raw: string) => {
     setUnitFichaValue(raw);
-    if (editingComboId) return;
     const fichaVal = Math.max(1, Number(raw) || 0);
     const currentFichas = Math.max(1, Number(fichaQuantity) || DEFAULT_FICHAS_PER_PASS);
     if (!raw || Number(raw) < 1) return;
-    if (!priceTouched) {
-      setPrice(String(currentFichas * fichaVal));
-    }
+    setPrice(String(currentFichas * fichaVal));
   };
 
   const handleFichaQtyChange = (raw: string) => {
     setFichaQuantity(raw);
     setFichasTouched(true);
-    if (editingComboId) return;
     const fichasNum = Math.max(1, Number(raw) || 0);
     const fichaVal = Math.max(1, Number(unitFichaValue) || DEFAULT_FICHA_VALUE);
     if (!raw || Number(raw) < 1) return;
-    if (!priceTouched) {
-      setPrice(String(fichasNum * fichaVal));
-    }
+    setPrice(String(fichasNum * fichaVal));
+  };
+
+  const handleTotalPriceChange = (raw: string) => {
+    setPrice(raw);
+    const totalVal = Number(raw);
+    const currentFichas = Math.max(1, Number(fichaQuantity) || DEFAULT_FICHAS_PER_PASS);
+    if (!Number.isFinite(totalVal) || totalVal < 1) return;
+    setUnitFichaValue(String(Math.max(1, Math.round(totalVal / currentFichas))));
   };
 
   const createMutation = useMutation({
@@ -338,16 +338,17 @@ export function CampaignDetailCombosPanel({
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Valor por ficha (CRC)
               </label>
-              <input
-                type="number"
-                min={100}
-                step={100}
-                value={quickFichaValue}
-                onChange={(e) => setQuickFichaValue(e.target.value)}
-                className="no-spinner h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
+              <NumberStepper
+                value={parsedQuickFichaValue}
+                onChange={(next) => setQuickFichaValue(String(next))}
+                min={500}
+                max={100000}
+                step={500}
+                prefix="₡"
+                ariaLabel="Valor por ficha en colones"
               />
               <p className="mt-1 text-[11px] text-slate-500">
-                Preestablecido en ₡1,000 por ficha (podés ajustarlo).
+                Preestablecido en ₡1,000 por ficha (podés ajustarlo de ₡500 en ₡500).
               </p>
             </div>
             <div>
@@ -581,20 +582,20 @@ export function CampaignDetailCombosPanel({
                 ariaLabel="Fichas de regalo"
               />
             </div>
-            {!editingComboId ? (
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Valor por ficha (CRC)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  value={unitFichaValue}
-                  onChange={(e) => handleUnitFichaValueChange(e.target.value)}
-                  className="no-spinner h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
-                />
-              </div>
-            ) : null}
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Valor por ficha (CRC)
+              </label>
+              <NumberStepper
+                value={Math.max(1, Number(unitFichaValue) || DEFAULT_FICHA_VALUE)}
+                onChange={(next) => handleUnitFichaValueChange(String(next))}
+                min={500}
+                max={100000}
+                step={500}
+                prefix="₡"
+                ariaLabel="Valor por ficha en colones"
+              />
+            </div>
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Nombre del combo
@@ -608,24 +609,21 @@ export function CampaignDetailCombosPanel({
                   setNameTouched(true);
                 }}
                 placeholder="Ej. 4 PASES"
-                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                className="h-10 w-full rounded-xl border bg-white px-3 text-sm"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Precio total (CRC)
               </label>
-              <input
-                required
-                type="number"
-                min={1}
-                value={price}
-                onChange={(e) => {
-                  setPrice(e.target.value);
-                  setPriceTouched(true);
-                }}
-                placeholder="16000"
-                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+              <NumberStepper
+                value={Math.max(1, Number(price) || 500)}
+                onChange={(next) => handleTotalPriceChange(String(next))}
+                min={500}
+                max={10000000}
+                step={500}
+                prefix="₡"
+                ariaLabel="Precio total en colones"
               />
             </div>
             <div>

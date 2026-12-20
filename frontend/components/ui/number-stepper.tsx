@@ -10,6 +10,7 @@ interface NumberStepperProps {
   step?: number;
   size?: 'sm' | 'md';
   disabled?: boolean;
+  prefix?: string;
   suffix?: string;
   ariaLabel?: string;
 }
@@ -22,6 +23,7 @@ export function NumberStepper({
   step = 1,
   size = 'md',
   disabled = false,
+  prefix,
   suffix,
   ariaLabel = 'Cantidad',
 }: NumberStepperProps) {
@@ -48,6 +50,11 @@ export function NumberStepper({
       </button>
 
       <div className="relative flex-1 min-w-[3.5rem] flex items-center justify-center px-2">
+        {prefix ? (
+          <span className="pointer-events-none mr-0.5 text-xs font-bold text-slate-400 select-none whitespace-nowrap">
+            {prefix}
+          </span>
+        ) : null}
         <input
           type="number"
           inputMode="numeric"
