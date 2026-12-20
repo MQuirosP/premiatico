@@ -5,6 +5,7 @@ import { Loader2, Pencil, Plus, Sparkles, Ticket, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { NumberStepper } from '@/components/ui/number-stepper';
 import { ApiError } from '@/lib/api';
 import { isCampaignReadOnly } from '@/lib/domain-constants';
 import {
@@ -31,7 +32,7 @@ interface CampaignDetailCombosPanelProps {
 
 const DEFAULT_FICHA_VALUE = 1000;
 const DEFAULT_FICHAS_PER_PASS = 4;
-const PRESET_PASS_COUNTS = [1, 2, 3, 5, 10];
+const PRESET_PASS_COUNTS = [1, 2, 3, 4, 5, 6];
 
 function buildComboName(passes: number): string {
   return passes === 1 ? '1 PASE' : `${passes} PASES`;
@@ -62,7 +63,9 @@ export function CampaignDetailCombosPanel({
   // Estado del generador rápido 1:4
   const [quickFichaValue, setQuickFichaValue] = useState(String(DEFAULT_FICHA_VALUE));
   const [quickFichasPerPass, setQuickFichasPerPass] = useState(String(DEFAULT_FICHAS_PER_PASS));
-  const [quickSelectedCounts, setQuickSelectedCounts] = useState<number[]>([1, 2, 3, 5]);
+  const [quickAvailableCounts, setQuickAvailableCounts] = useState<number[]>(PRESET_PASS_COUNTS);
+  const [quickSelectedCounts, setQuickSelectedCounts] = useState<number[]>(PRESET_PASS_COUNTS);
+  const [customQuickCount, setCustomQuickCount] = useState<number>(10);
   const [quickPassIds, setQuickPassIds] = useState<string[]>([]);
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -123,12 +126,21 @@ export function CampaignDetailCombosPanel({
   const openQuickGenerator = () => {
     const existingPassCounts = new Set(combos.map((c) => c.passQuantity));
     const availableDefaults = PRESET_PASS_COUNTS.filter((n) => !existingPassCounts.has(n));
+    setQuickAvailableCounts(PRESET_PASS_COUNTS);
     setQuickSelectedCounts(
-      availableDefaults.length > 0 ? availableDefaults.slice(0, 4) : [1, 2, 3, 5],
+      availableDefaults.length > 0 ? availableDefaults : PRESET_PASS_COUNTS,
     );
     setShowAddForm(false);
     setErrorMsg(null);
     setShowQuickGenerator((prev) => !prev);
+  };
+
+  const handleAddCustomQuickCount = () => {
+    const nextCount = Math.min(100, Math.max(1, Math.round(customQuickCount)));
+    setQuickAvailableCounts((prev) =>
+      prev.includes(nextCount) ? prev : [...prev, nextCount].sort((a, b) => a - b),
+    );
+    setQuickSelectedCounts((prev) => (prev.includes(nextCount) ? prev : [...prev, nextCount]));
   };
 
   const handlePassQtyChange = (raw: string) => {
@@ -332,7 +344,7 @@ export function CampaignDetailCombosPanel({
                 step={100}
                 value={quickFichaValue}
                 onChange={(e) => setQuickFichaValue(e.target.value)}
-                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                className="no-spinner h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
               />
               <p className="mt-1 text-[11px] text-slate-500">
                 Preestablecido en ₡1,000 por ficha (podés ajustarlo).
@@ -342,13 +354,13 @@ export function CampaignDetailCombosPanel({
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Fichas por cada pase
               </label>
-              <input
-                type="number"
+              <NumberStepper
+                value={parsedQuickFichasPerPass}
+                onChange={(next) => setQuickFichasPerPass(String(next))}
                 min={1}
                 max={100}
-                value={quickFichasPerPass}
-                onChange={(e) => setQuickFichasPerPass(e.target.value)}
-                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                step={1}
+                ariaLabel="Fichas por cada pase"
               />
               <p className="mt-1 text-[11px] text-slate-500">
                 Relación estándar: 4 fichas por pase (₡{(parsedQuickFichasPerPass * parsedQuickFichaValue).toLocaleString('es-CR')} por pase).
@@ -388,12 +400,36 @@ export function CampaignDetailCombosPanel({
             </div>
           ) : null}
 
-          <div className="space-y-1.5">
-            <span className="block text-xs font-semibold text-slate-600">
-              Combos predefinidos a crear
-            </span>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-              {PRESET_PASS_COUNTS.map((count) => {
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Combos predefinidos a crear
+              </span>
+              <div className="flex items-center gap-2">
+                <div className="w-36">
+                  <NumberStepper
+                    value={customQuickCount}
+                    onChange={setCustomQuickCount}
+                    min={1}
+                    max={100}
+                    step={1}
+                    size="sm"
+                    suffix="pases"
+                    ariaLabel="Cantidad personalizada de pases"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddCustomQuickCount}
+                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Agregar más
+                </button>
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+              {quickAvailableCounts.map((count) => {
                 const checked = quickSelectedCounts.includes(count);
                 const fichas = count * parsedQuickFichasPerPass;
                 const comboPrice = fichas * parsedQuickFichaValue;
@@ -523,26 +559,26 @@ export function CampaignDetailCombosPanel({
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Cantidad de pases
               </label>
-              <input
-                required
-                type="number"
+              <NumberStepper
+                value={Math.max(1, Number(passQuantity) || 1)}
+                onChange={(next) => handlePassQtyChange(String(next))}
                 min={1}
-                value={passQuantity}
-                onChange={(e) => handlePassQtyChange(e.target.value)}
-                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                max={500}
+                step={1}
+                ariaLabel="Cantidad de pases"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Fichas de regalo
               </label>
-              <input
-                required
-                type="number"
+              <NumberStepper
+                value={Math.max(1, Number(fichaQuantity) || 1)}
+                onChange={(next) => handleFichaQtyChange(String(next))}
                 min={1}
-                value={fichaQuantity}
-                onChange={(e) => handleFichaQtyChange(e.target.value)}
-                className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                max={5000}
+                step={1}
+                ariaLabel="Fichas de regalo"
               />
             </div>
             {!editingComboId ? (
@@ -555,7 +591,7 @@ export function CampaignDetailCombosPanel({
                   min={1}
                   value={unitFichaValue}
                   onChange={(e) => handleUnitFichaValueChange(e.target.value)}
-                  className="w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                  className="no-spinner h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
                 />
               </div>
             ) : null}

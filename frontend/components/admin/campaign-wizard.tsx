@@ -21,6 +21,7 @@ import { CampaignThemePicker } from '@/components/admin/campaign-theme-picker';
 import { DrawModeTutorialModal } from '@/components/admin/draw-mode-tutorial-modal';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
+import { NumberStepper, TokenDigitsStepper } from '@/components/ui/number-stepper';
 import { PremiumDateTimePicker } from '@/components/ui/premium-date-time-picker';
 import { ApiError } from '@/lib/api';
 import type { CampaignThemeColor } from '@/lib/campaign-themes';
@@ -688,19 +689,15 @@ export function CampaignWizard({
       {/* PASO 2: Fichas y Modalidad */}
       {activeStep === WIZARD_STEP.TOKENS_MODE ? (
         <section className="rounded-2xl border bg-white p-5 sm:p-6 shadow-sm space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 items-start">
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Total de fichas (ej. 10000 = 0000–9999)
+                Cantidad de dígitos / Total de fichas
               </label>
-              <input
-                type="number"
-                min={10}
-                max={100000}
+              <TokenDigitsStepper
+                totalFichas={totalFichas}
+                onChangeTotalFichas={setTotalFichas}
                 disabled={isEditMode}
-                value={totalFichas}
-                onChange={(e) => setTotalFichas(Number(e.target.value) || 10000)}
-                className="w-full rounded-lg border px-3 py-2 text-sm disabled:bg-slate-50 disabled:text-slate-500"
               />
             </div>
 
@@ -708,14 +705,14 @@ export function CampaignWizard({
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Cambios de número permitidos por pedido
               </label>
-              <input
-                type="number"
+              <NumberStepper
+                value={maxNumberChanges}
+                onChange={setMaxNumberChanges}
                 min={0}
                 max={20}
+                step={1}
                 disabled={isReadOnly}
-                value={maxNumberChanges}
-                onChange={(e) => setMaxNumberChanges(Number(e.target.value) || 0)}
-                className="w-full rounded-lg border px-3 py-2 text-sm disabled:opacity-60"
+                ariaLabel="Cambios de número permitidos por pedido"
               />
             </div>
           </div>

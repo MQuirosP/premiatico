@@ -38,6 +38,7 @@ export function CampaignCountdown({
   themeColor,
   countdownTitle,
   prizes,
+  salesClosed = false,
 }: {
   endAt: string;
   drawAt?: string | null;
@@ -45,6 +46,7 @@ export function CampaignCountdown({
   themeColor?: string | null;
   countdownTitle?: string | null;
   prizes?: CampaignPrize[];
+  salesClosed?: boolean;
 }) {
   const theme = getCampaignTheme(themeColor);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -92,11 +94,24 @@ export function CampaignCountdown({
             className={`inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${theme.countdownAccentText}`}
           >
             <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
+              <span
+                className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                  salesClosed ? 'bg-amber-400' : 'bg-emerald-400'
+                }`}
+              />
+              <span
+                className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
+                  salesClosed ? 'bg-amber-400' : 'bg-emerald-400'
+                }`}
+              />
             </span>
             {timeLeft?.expired ? (
               <span>Campaña finalizada</span>
+            ) : salesClosed ? (
+              <span className="inline-flex items-center gap-1">
+                <Clock className={`h-3.5 w-3.5 ${theme.countdownIconColor}`} />
+                ¡Ventas cerradas! El sorteo inicia en
+              </span>
             ) : countdownTitle?.trim() ? (
               <span className="inline-flex items-center gap-1">
                 <Flame className={`h-3.5 w-3.5 ${theme.countdownIconColor}`} />

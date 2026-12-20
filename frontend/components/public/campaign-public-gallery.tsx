@@ -87,7 +87,7 @@ export function CampaignPublicGallery({
 
           <div
             ref={thumbsRef}
-            className="flex flex-1 gap-2.5 overflow-x-auto py-1 px-0.5 snap-x snap-mandatory scroll-smooth"
+            className="no-scrollbar flex flex-1 gap-2.5 overflow-x-auto py-1 px-0.5 snap-x snap-mandatory scroll-smooth"
           >
             {items.map((img, idx) => {
               const selected = idx === activeIndex;

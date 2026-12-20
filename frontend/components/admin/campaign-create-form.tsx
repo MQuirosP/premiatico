@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { CampaignImagesCarouselEditor } from '@/components/admin/campaign-images-carousel';
 import { CampaignThemePicker } from '@/components/admin/campaign-theme-picker';
 import { DrawModeTutorialModal } from '@/components/admin/draw-mode-tutorial-modal';
+import { NumberStepper, TokenDigitsStepper } from '@/components/ui/number-stepper';
 import { PremiumDateTimePicker } from '@/components/ui/premium-date-time-picker';
 import type { CampaignThemeColor } from '@/lib/campaign-themes';
 import {
@@ -190,33 +191,27 @@ export function CampaignCreateForm({
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 border-b pb-2">
           2. Fichas, fechas y reglas de compra
         </h3>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 items-start">
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">
-              Total de fichas
+              Cantidad de dígitos / Total de fichas
             </label>
-            <input
-              type="number"
-              min={1}
-              max={100000}
-              required
-              value={totalFichas}
-              onChange={(e) => setTotalFichas(Number(e.target.value))}
-              className="w-full rounded-lg border px-3 py-2 text-sm"
+            <TokenDigitsStepper
+              totalFichas={totalFichas}
+              onChangeTotalFichas={setTotalFichas}
             />
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">
               Cambios de números permitidos
             </label>
-            <input
-              type="number"
+            <NumberStepper
+              value={maxNumberChanges}
+              onChange={setMaxNumberChanges}
               min={0}
               max={20}
-              required
-              value={maxNumberChanges}
-              onChange={(e) => setMaxNumberChanges(Number(e.target.value))}
-              className="w-full rounded-lg border px-3 py-2 text-sm"
+              step={1}
+              ariaLabel="Cambios de números permitidos"
             />
           </div>
           <div>

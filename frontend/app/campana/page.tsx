@@ -118,11 +118,16 @@ function CampaignDetailContent() {
                     <Hash className="h-3.5 w-3.5 text-slate-500" />
                     Fichas de {numberDigits} dígitos
                   </span>
+                  {!canBuy ? (
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                      Ventas cerradas
+                    </span>
+                  ) : null}
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
                   <span className="inline-flex items-center gap-1.5">
                     <Calendar className="h-4 w-4" />
-                    Vigente hasta el{' '}
+                    {canBuy ? 'Vigente hasta el ' : 'Juega el '}
                     {new Date(campaign.drawAt ?? campaign.endAt).toLocaleDateString('es-CR')}
                   </span>
                 </div>
@@ -150,6 +155,7 @@ function CampaignDetailContent() {
                 themeColor={campaign.themeColor}
                 countdownTitle={campaign.countdownTitle}
                 prizes={campaign.prizes}
+                salesClosed={!canBuy}
               />
 
               <CampaignProgressBar progress={campaign.progress} />
@@ -158,42 +164,72 @@ function CampaignDetailContent() {
           </div>
         </section>
 
-        <section
-          aria-label="Cómo participar"
-          className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 sm:px-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/60"
-        >
-          <div className="grid gap-3 sm:grid-cols-3 sm:gap-6">
-            <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600/15 text-xs font-extrabold text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
-                1
-              </span>
-              <div className="min-w-0 leading-tight">
-                <p className="text-xs font-bold text-slate-900">Elegí tu combo</p>
-                <p className="text-[11px] text-slate-500">Seleccioná tus pases digitales</p>
+        {canBuy ? (
+          <section
+            aria-label="Cómo participar"
+            className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 sm:px-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/60"
+          >
+            <div className="grid gap-3 sm:grid-cols-3 sm:gap-6">
+              <div className="flex items-center gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600/15 text-xs font-extrabold text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
+                  1
+                </span>
+                <div className="min-w-0 leading-tight">
+                  <p className="text-xs font-bold text-slate-900">Elegí tu combo</p>
+                  <p className="text-[11px] text-slate-500">Seleccioná tus pases digitales</p>
+                </div>
               </div>
-            </div>
 
-            <div className="flex items-center gap-3 sm:border-l sm:border-slate-200/70 sm:pl-6 dark:sm:border-slate-800">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-xs font-extrabold text-amber-600 dark:bg-amber-400/20 dark:text-amber-300">
-                2
-              </span>
-              <div className="min-w-0 leading-tight">
-                <p className="text-xs font-bold text-slate-900">Descubrí tus fichas</p>
-                <p className="text-[11px] text-slate-500">Números asignados al instante</p>
+              <div className="flex items-center gap-3 sm:border-l sm:border-slate-200/70 sm:pl-6 dark:sm:border-slate-800">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-xs font-extrabold text-amber-600 dark:bg-amber-400/20 dark:text-amber-300">
+                  2
+                </span>
+                <div className="min-w-0 leading-tight">
+                  <p className="text-xs font-bold text-slate-900">Descubrí tus fichas</p>
+                  <p className="text-[11px] text-slate-500">Números asignados al instante</p>
+                </div>
               </div>
-            </div>
 
-            <div className="flex items-center gap-3 sm:border-l sm:border-slate-200/70 sm:pl-6 dark:sm:border-slate-800">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-xs font-extrabold text-emerald-600 dark:bg-emerald-400/20 dark:text-emerald-300">
-                3
-              </span>
-              <div className="min-w-0 leading-tight">
-                <p className="text-xs font-bold text-slate-900">Pagá con SINPE Móvil</p>
-                <p className="text-[11px] text-slate-500">Subí tu comprobante y listo</p>
+              <div className="flex items-center gap-3 sm:border-l sm:border-slate-200/70 sm:pl-6 dark:sm:border-slate-800">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-xs font-extrabold text-emerald-600 dark:bg-emerald-400/20 dark:text-emerald-300">
+                  3
+                </span>
+                <div className="min-w-0 leading-tight">
+                  <p className="text-xs font-bold text-slate-900">Pagá con SINPE Móvil</p>
+                  <p className="text-[11px] text-slate-500">Subí tu comprobante y listo</p>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        ) : (
+          <section
+            aria-label="Estado de la campaña"
+            className="rounded-2xl border border-amber-200 bg-amber-50/85 px-4 py-4 sm:px-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 dark:border-amber-800/60 dark:bg-amber-950/35"
+          >
+            <div className="space-y-0.5 min-w-0">
+              <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                ¡Ya cerraron las ventas! Ahora solo queda esperar el sorteo
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                No se reciben más compras para esta campaña. Revisá tus fichas confirmadas mientras llega la hora.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link
+                href="/pedido"
+                className="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 active:scale-95 transition"
+              >
+                Consultar mis fichas
+              </Link>
+              <Link
+                href="/ganadores"
+                className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                Ver ganadores
+              </Link>
+            </div>
+          </section>
+        )}
 
         {(() => {
           const activePrizes = (campaign.prizes ?? []).filter((p) => !p.winnerEvaluatedAt);
@@ -375,10 +411,10 @@ function CampaignDetailContent() {
                   Ventas cerradas
                 </span>
                 <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-                  Participación cerrada · Esperando el sorteo
+                  ¡Ventas cerradas! Esperando el sorteo
                 </h2>
                 <p className="text-sm text-slate-600 dark:text-slate-300">
-                  Ya no se aceptan nuevas compras para esta campaña. Seguí la cuenta regresiva en vivo o consultá tus fichas confirmadas.
+                  No se reciben más compras para esta campaña. Seguí la cuenta regresiva en vivo o consultá tus fichas confirmadas.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
