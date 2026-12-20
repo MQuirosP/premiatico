@@ -273,14 +273,23 @@ export default function HomePage() {
                               Ventas cerradas
                             </p>
                             <p className="text-sm font-bold text-slate-900">
-                              Participación cerrada · Esperando sorteo
+                              ¡Ventas cerradas! Esperando sorteo
+                            </p>
+                          </div>
+                        ) : minPrice > 0 ? (
+                          <div>
+                            <p className="text-xs font-medium text-slate-500">Combos desde</p>
+                            <p className="font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
+                              {formatCRC(minPrice)}
                             </p>
                           </div>
                         ) : (
                           <div>
-                            <p className="text-xs font-medium text-slate-500">Combos desde</p>
-                            <p className="font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
-                              {minPrice > 0 ? formatCRC(minPrice) : 'Consultar'}
+                            <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
+                              ¡Próximamente!
+                            </p>
+                            <p className="text-sm font-bold text-slate-900">
+                              Pases disponibles pronto
                             </p>
                           </div>
                         )}
@@ -288,7 +297,13 @@ export default function HomePage() {
                           href={`/campana?slug=${encodeURIComponent(campaign.slug)}`}
                           className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold transition active:scale-95 ${accent.primaryBtn}`}
                         >
-                          <span>{salesClosed ? 'Ver sorteo y premios' : 'Elegí tu combo'}</span>
+                          <span>
+                            {salesClosed
+                              ? 'Ver sorteo y premios'
+                              : minPrice > 0
+                                ? 'Elegí tu combo'
+                                : 'Ver detalles'}
+                          </span>
                           <ArrowRight className="h-4 w-4" />
                         </Link>
                       </div>
@@ -385,11 +400,20 @@ export default function HomePage() {
                           <p className="text-xs font-semibold text-amber-700">Ventas cerradas</p>
                           <p className="text-sm font-bold text-slate-900">Esperando sorteo</p>
                         </div>
-                      ) : (
+                      ) : minPrice > 0 ? (
                         <div>
                           <p className="text-xs font-medium text-slate-500">Combos desde</p>
                           <p className="font-mono text-lg font-extrabold text-slate-900 tabular-nums">
-                            {minPrice > 0 ? formatCRC(minPrice) : 'Consultar'}
+                            {formatCRC(minPrice)}
+                          </p>
+                        </div>
+                      ) : (
+                        <div>
+                          <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
+                            ¡Próximamente!
+                          </p>
+                          <p className="text-sm font-bold text-slate-900">
+                            Pases disponibles pronto
                           </p>
                         </div>
                       )}
@@ -397,7 +421,13 @@ export default function HomePage() {
                         href={`/campana?slug=${encodeURIComponent(campaign.slug)}`}
                         className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-95 ${accent.primaryBtn}`}
                       >
-                        <span>{salesClosed ? 'Ver sorteo' : 'Elegí tu combo'}</span>
+                        <span>
+                          {salesClosed
+                            ? 'Ver sorteo'
+                            : minPrice > 0
+                              ? 'Elegí tu combo'
+                              : 'Ver detalles'}
+                        </span>
                         <ArrowRight className="h-4 w-4" />
                       </Link>
                     </div>

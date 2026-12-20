@@ -70,6 +70,7 @@ export function CampaignDetailCombosPanel({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [comboToDelete, setComboToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [confirmNoDesignAction, setConfirmNoDesignAction] = useState<'quick' | 'single' | null>(null);
 
   const canEdit = !isCampaignReadOnly(campaignStatus);
 
@@ -482,6 +483,10 @@ export function CampaignDetailCombosPanel({
               type="button"
               disabled={quickSelectedCounts.length === 0 || batchCreateMutation.isPending}
               onClick={() => {
+                if (passGroups.length > 0 && quickPassIds.length === 0) {
+                  setConfirmNoDesignAction('quick');
+                  return;
+                }
                 const passItems =
                   quickPassIds.length > 0
                     ? quickPassIds.map((digitalPassId) => ({ digitalPassId, quantity: 1 }))
@@ -519,6 +524,10 @@ export function CampaignDetailCombosPanel({
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            if (passGroups.length > 0 && selectedPassIds.length === 0) {
+              setConfirmNoDesignAction('single');
+              return;
+            }
             const passItemsPayload = selectedPassIds.map((digitalPassId) => ({
               digitalPassId,
               quantity: 1,
@@ -793,6 +802,67 @@ export function CampaignDetailCombosPanel({
           if (!comboToDelete) return;
           deleteMutation.mutate(comboToDelete.id, {
             onSettled: () => setComboToDelete(null),
+          });
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmNoDesignAction)}
+        title={
+          confirmNoDesignAction === 'quick'
+            ? '¿Crear combos sin diseño digital?'
+            : editingComboId
+              ? '¿Guardar combo sin diseño digital?'
+              : '¿Crear combo sin diseño digital?'
+        }
+        description="No seleccionaste ningún diseño digital (Pase + Ficha). Los clientes no recibirán pases visuales estampados hasta que vinculés un diseño."
+        confirmLabel="Continuar sin diseño"
+        cancelLabel="Elegir diseño"
+        variant="primary"
+        isPending={
+          batchCreateMutation.isPending || createMutation.isPending || updateMutation.isPending
+        }
+        onCancel={() => setConfirmNoDesignAction(null)}
+        onConfirm={() => {
+          const action = confirmNoDesignAction;
+          setConfirmNoDesignAction(null);
+          if (action === 'quick') {
+            batchCreateMutation.mutate(
+              quickSelectedCounts.map((count) => {
+                const fichas = count * parsedQuickFichasPerPass;
+                return {
+                  name: buildComboName(count),
+                  passQuantity: count,
+                  fichaQuantity: fichas,
+                  price: fichas * parsedQuickFichaValue,
+                  passItems: undefined,
+                };
+              }),
+            );
+            return;
+          }
+          if (editingComboId) {
+            updateMutation.mutate({
+              comboId: editingComboId,
+              payload: {
+                name: name.trim(),
+                price: Number(price),
+                passQuantity: Number(passQuantity),
+                fichaQuantity: Number(fichaQuantity),
+                badgeLabel: badgeLabel.trim() || null,
+                passItems: [],
+              },
+            });
+            return;
+          }
+          createMutation.mutate({
+            campaignId,
+            name: name.trim(),
+            price: Number(price),
+            passQuantity: Number(passQuantity),
+            fichaQuantity: Number(fichaQuantity),
+            badgeLabel: badgeLabel.trim() || undefined,
+            passItems: undefined,
           });
         }}
       />
