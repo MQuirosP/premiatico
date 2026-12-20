@@ -315,7 +315,7 @@ export default function HomePage() {
           ) : (
             <div
               className={`grid gap-6 ${
-                campaignCount === 2 ? 'md:grid-cols-2 max-w-5xl' : 'md:grid-cols-2 lg:grid-cols-3'
+                campaignCount === 2 ? 'md:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3'
               }`}
             >
               {campaigns.map((campaign) => {
