@@ -75,18 +75,20 @@ adminDashboardRouter.get(
       overduePrizesCount,
       nextDraw,
     ] = await Promise.all([
-      prisma.campaign.count({ where: { status: CampaignStatus.ACTIVE } }),
+      prisma.campaign.count({
+        where: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
+      }),
       prisma.order.count({
         where: {
           createdAt: { gte: startOfToday },
           status: { notIn: EXCLUDED_DASHBOARD_ORDER_STATUSES },
-          campaign: { status: CampaignStatus.ACTIVE },
+          campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
         },
       }),
       prisma.order.aggregate({
         where: {
           status: OrderStatus.CONFIRMED,
-          campaign: { status: CampaignStatus.ACTIVE },
+          campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
         },
         _sum: { totalAmount: true },
         _count: { _all: true },
@@ -95,11 +97,11 @@ adminDashboardRouter.get(
       prisma.participation.count({
         where: {
           status: ParticipationStatus.CONFIRMED,
-          campaign: { status: CampaignStatus.ACTIVE },
+          campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
         },
       }),
       prisma.campaign.findMany({
-        where: { status: CampaignStatus.ACTIVE },
+        where: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
         orderBy: [{ drawAt: 'asc' }, { endAt: 'asc' }],
         select: {
           id: true,
@@ -119,7 +121,7 @@ adminDashboardRouter.get(
       prisma.participation.groupBy({
         by: ['campaignId', 'status'],
         where: {
-          campaign: { status: CampaignStatus.ACTIVE },
+          campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
           status: { in: [ParticipationStatus.CONFIRMED, ParticipationStatus.RESERVED] },
         },
         _count: { _all: true },
@@ -128,13 +130,13 @@ adminDashboardRouter.get(
         by: ['campaignId'],
         where: {
           status: OrderStatus.CONFIRMED,
-          campaign: { status: CampaignStatus.ACTIVE },
+          campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
         },
         _sum: { totalAmount: true, commissionAmount: true },
       }),
       prisma.campaignExpense.groupBy({
         by: ['campaignId'],
-        where: { campaign: { status: CampaignStatus.ACTIVE } },
+        where: { campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } } },
         _sum: { amount: true },
       }),
       prisma.$queryRaw<

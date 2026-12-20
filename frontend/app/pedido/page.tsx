@@ -123,14 +123,14 @@ function OrdersSummaryView({
           fichas: [...g.fichas].sort(),
         }))
         .sort((a, b) => {
-          const aFinished = a.campaign.status === 'COMPLETED' || a.campaign.status === 'CLOSED';
-          const bFinished = b.campaign.status === 'COMPLETED' || b.campaign.status === 'CLOSED';
+          const aFinished = a.campaign.status === 'COMPLETED' || a.campaign.status === 'CANCELLED';
+          const bFinished = b.campaign.status === 'COMPLETED' || b.campaign.status === 'CANCELLED';
           if (aFinished !== bFinished) return aFinished ? 1 : -1;
           return 0;
         });
 
       const activeCount = groups.filter(
-        (g) => g.campaign.status !== 'COMPLETED' && g.campaign.status !== 'CLOSED',
+        (g) => g.campaign.status !== 'COMPLETED' && g.campaign.status !== 'CANCELLED',
       ).length;
       const finishedCount = groups.length - activeCount;
 
@@ -155,12 +155,12 @@ function OrdersSummaryView({
   const visibleGroups = useMemo(() => {
     if (selectedTab === 'ACTIVE') {
       return grouped.filter(
-        (g) => g.campaign.status !== 'COMPLETED' && g.campaign.status !== 'CLOSED',
+        (g) => g.campaign.status !== 'COMPLETED' && g.campaign.status !== 'CANCELLED',
       );
     }
     if (selectedTab === 'FINISHED') {
       return grouped.filter(
-        (g) => g.campaign.status === 'COMPLETED' || g.campaign.status === 'CLOSED',
+        (g) => g.campaign.status === 'COMPLETED' || g.campaign.status === 'CANCELLED',
       );
     }
     return grouped
