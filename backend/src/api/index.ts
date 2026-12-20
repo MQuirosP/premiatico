@@ -23,6 +23,7 @@ import {
   adminPaymentSettingsRouter,
   publicSupportRouter,
 } from '../modules/settings/payment-settings.module.js';
+import { adminSiteSettingsRouter } from '../modules/settings/site-settings.module.js';
 import { adminStorageRouter } from '../modules/storage/storage.routes.js';
 import { adminUsersRouter } from '../modules/admin-users/admin-users.module.js';
 import { adminWinnersRouter } from '../modules/winners/winners.module.js';
@@ -89,6 +90,7 @@ apiRouter.use('/admin/winners', ...requireStaff, adminWinnersRouter);
 apiRouter.use('/admin/passes', ...requireStaff, adminPassesRouter);
 apiRouter.use('/admin/combos', ...requireStaff, adminCombosRouter);
 apiRouter.use('/admin/payments', ...requireStaff, adminPaymentsRouter);
+apiRouter.use('/admin/settings/site', ...requireStaff, adminSiteSettingsRouter);
 apiRouter.use('/admin/settings', ...requireStaff, adminPaymentSettingsRouter);
 apiRouter.use('/admin/storage', ...requireStaff, adminStorageRouter);
 apiRouter.use('/admin/users', ...requireStaff, adminUsersRouter);

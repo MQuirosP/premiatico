@@ -1,8 +1,9 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Calendar, Ticket, Zap } from 'lucide-react';
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { HeroPassPreview } from '@/components/public/hero-pass-preview';
 import { CampaignWaitOverlay } from '@/components/public/campaign-wait-overlay';
 import { CampaignProgressBar } from '@/components/shared/campaign-progress';
@@ -38,6 +39,8 @@ const HOW_IT_WORKS_STEPS = [
 ];
 
 export default function HomePage() {
+  const queryClient = useQueryClient();
+
   const { data: campaigns, isLoading, isError } = useQuery({
     queryKey: ['public-campaigns'],
     queryFn: listPublicCampaigns,
@@ -46,9 +49,20 @@ export default function HomePage() {
   const { data: support } = useQuery({
     queryKey: ['public-support-info'],
     queryFn: getPublicSupportInfo,
-    staleTime: 60_000,
+    staleTime: 0,
     retry: 1,
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel('premiatico-site-settings');
+    channel.onmessage = () => {
+      void queryClient.invalidateQueries({ queryKey: ['public-support-info'] });
+    };
+    return () => {
+      channel.close();
+    };
+  }, [queryClient]);
 
   const accent = getPublicAccentTheme(support?.publicAccentTheme);
   const heroTitle = support?.publicHeroTitle?.trim() || DEFAULT_HERO_TITLE;

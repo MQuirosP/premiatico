@@ -204,6 +204,11 @@ function ConfiguracionContent() {
       setErrorMsg(null);
       queryClient.setQueryData(['admin-payment-settings'], updated);
       void queryClient.invalidateQueries({ queryKey: ['public-support-info'] });
+      if (typeof BroadcastChannel !== 'undefined') {
+        const channel = new BroadcastChannel('premiatico-site-settings');
+        channel.postMessage({ type: 'settings-updated' });
+        channel.close();
+      }
     },
     onError: (err) => {
       setSavedMsg(null);
@@ -224,6 +229,11 @@ function ConfiguracionContent() {
       setErrorMsg(null);
       queryClient.setQueryData(['admin-site-settings'], updated);
       void queryClient.invalidateQueries({ queryKey: ['public-support-info'] });
+      if (typeof BroadcastChannel !== 'undefined') {
+        const channel = new BroadcastChannel('premiatico-site-settings');
+        channel.postMessage({ type: 'settings-updated' });
+        channel.close();
+      }
     },
     onError: (err) => {
       setSavedMsg(null);
