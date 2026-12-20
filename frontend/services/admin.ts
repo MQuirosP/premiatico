@@ -76,6 +76,12 @@ export interface DashboardStats {
     confirmedRevenue: number;
     sellerCommissions: number;
     totalExpenses: number;
+    channelBreakdown?: {
+      webSinpeRevenue: number;
+      sellerCashRevenue: number;
+      sellerSinpeRevenue: number;
+      partnerRevenue: number;
+    };
     drawAt: string | null;
     endAt: string;
     drawMode: string;

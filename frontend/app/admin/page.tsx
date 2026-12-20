@@ -727,7 +727,50 @@ export default function AdminDashboardPage() {
                     c.totalFichas > 0
                       ? Math.min(100, Math.round((c.confirmedFichas / c.totalFichas) * 100))
                       : 0;
-                  const netEst = c.confirmedRevenue - c.sellerCommissions - c.totalExpenses;
+                  const totalCost = c.totalExpenses + c.sellerCommissions;
+                  const netEst = c.confirmedRevenue - totalCost;
+                  const coveragePct =
+                    totalCost > 0
+                      ? Math.min(100, Math.round((c.confirmedRevenue / totalCost) * 100))
+                      : c.confirmedRevenue > 0
+                        ? 100
+                        : 0;
+                  const costSharePct =
+                    c.confirmedRevenue > 0 && totalCost > 0
+                      ? Math.min(100, Math.round((totalCost / c.confirmedRevenue) * 100))
+                      : 0;
+                  const profitSharePct = Math.max(0, 100 - costSharePct);
+
+                  const cb = c.channelBreakdown;
+                  const campaignChannels = [
+                    {
+                      label: 'Web SINPE',
+                      amount: cb?.webSinpeRevenue ?? 0,
+                      colorClass: 'bg-blue-500',
+                      dotClass: 'bg-blue-500',
+                    },
+                    {
+                      label: 'Vend. Efectivo',
+                      amount: cb?.sellerCashRevenue ?? 0,
+                      colorClass: 'bg-emerald-500',
+                      dotClass: 'bg-emerald-500',
+                    },
+                    {
+                      label: 'Vend. SINPE',
+                      amount: cb?.sellerSinpeRevenue ?? 0,
+                      colorClass: 'bg-cyan-500',
+                      dotClass: 'bg-cyan-500',
+                    },
+                    {
+                      label: 'Aliados',
+                      amount: cb?.partnerRevenue ?? 0,
+                      colorClass: 'bg-violet-500',
+                      dotClass: 'bg-violet-500',
+                    },
+                  ];
+                  const channelTotal = campaignChannels.reduce((acc, ch) => acc + ch.amount, 0);
+                  const activeChannels = campaignChannels.filter((ch) => ch.amount > 0);
+
                   return (
                     <div
                       key={c.id}
@@ -783,7 +826,7 @@ export default function AdminDashboardPage() {
                         <div className="flex items-center justify-between gap-2 sm:block">
                           <span className="text-slate-500 dark:text-slate-400 sm:block">Gastos + Com.</span>
                           <span className="font-bold text-slate-700 dark:text-slate-300 tabular-nums whitespace-nowrap">
-                            {formatCRC(c.totalExpenses + c.sellerCommissions)}
+                            {formatCRC(totalCost)}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2 sm:block">
@@ -798,6 +841,103 @@ export default function AdminDashboardPage() {
                             {formatCRC(netEst)}
                           </span>
                         </div>
+                      </div>
+
+                      {/* Gráfica 1: Punto de equilibrio (Recaudado vs Gastos + Comisiones) */}
+                      <div className="space-y-1.5 rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800/80 dark:bg-slate-950/40">
+                        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                          <span className="font-semibold text-slate-600 dark:text-slate-300">
+                            Punto de equilibrio
+                          </span>
+                          <span
+                            className={`font-semibold tabular-nums ${
+                              c.confirmedRevenue === 0 && totalCost === 0
+                                ? 'text-slate-500 dark:text-slate-400'
+                                : netEst >= 0
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-amber-700 dark:text-amber-400'
+                            }`}
+                          >
+                            {c.confirmedRevenue === 0 && totalCost === 0
+                              ? 'Sin movimientos aún'
+                              : totalCost === 0
+                                ? '100% margen (sin costos)'
+                                : netEst >= 0
+                                  ? `Superado (+${formatCRC(netEst)} utilidad)`
+                                  : `Cobertura ${coveragePct}% · Faltan ${formatCRC(Math.abs(netEst))}`}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800 flex">
+                          {c.confirmedRevenue === 0 && totalCost === 0 ? null : netEst < 0 ? (
+                            <div
+                              className="h-full rounded-full bg-amber-500 transition-all"
+                              style={{ width: `${coveragePct}%` }}
+                            />
+                          ) : (
+                            <>
+                              {costSharePct > 0 ? (
+                                <div
+                                  className="h-full bg-slate-400 dark:bg-slate-500 transition-all"
+                                  style={{ width: `${costSharePct}%` }}
+                                  title={`Costos: ${costSharePct}%`}
+                                />
+                              ) : null}
+                              {profitSharePct > 0 ? (
+                                <div
+                                  className="h-full bg-emerald-500 transition-all"
+                                  style={{ width: `${profitSharePct}%` }}
+                                  title={`Utilidad: ${profitSharePct}%`}
+                                />
+                              ) : null}
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Gráfica 2: Distribución por canal de la campaña */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-semibold text-slate-600 dark:text-slate-300">
+                            Ingresos por canal
+                          </span>
+                          <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                            {channelTotal > 0 ? formatCRC(channelTotal) : 'Sin ingresos confirmados'}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 flex">
+                          {channelTotal > 0
+                            ? activeChannels.map((ch) => {
+                                const pct = (ch.amount / channelTotal) * 100;
+                                return (
+                                  <div
+                                    key={ch.label}
+                                    className={`h-full ${ch.colorClass} transition-all`}
+                                    style={{ width: `${pct}%` }}
+                                    title={`${ch.label}: ${formatCRC(ch.amount)} (${Math.round(pct)}%)`}
+                                  />
+                                );
+                              })
+                            : null}
+                        </div>
+                        {activeChannels.length > 0 ? (
+                          <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
+                            {activeChannels.map((ch) => {
+                              const pct = Math.round((ch.amount / channelTotal) * 100);
+                              return (
+                                <span
+                                  key={ch.label}
+                                  className="inline-flex items-center gap-1 text-[10px] text-slate-600 dark:text-slate-300 tabular-nums"
+                                >
+                                  <span className={`h-2 w-2 rounded-full ${ch.dotClass}`} />
+                                  <span>{ch.label}:</span>
+                                  <strong className="font-semibold text-slate-800 dark:text-slate-100">
+                                    {pct}%
+                                  </strong>
+                                </span>
+                              );
+                            })}
+                          </div>
+                        ) : null}
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">

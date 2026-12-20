@@ -66,6 +66,7 @@ adminDashboardRouter.get(
       activeParticipationsGrouped,
       activeRevenueGrouped,
       activeExpensesGrouped,
+      activeCampaignChannelRows,
       todaySalesGrouped,
       sellerCashAggRows,
       sellerSettlementAggRows,
@@ -139,6 +140,35 @@ adminDashboardRouter.get(
         where: { campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } } },
         _sum: { amount: true },
       }),
+      prisma.$queryRaw<
+        Array<{
+          campaignId: string;
+          channel: string;
+          method: string;
+          revenue: bigint | number;
+        }>
+      >`
+        SELECT
+          o."campaignId" AS "campaignId",
+          o."channel"::text AS "channel",
+          COALESCE(
+            p."method"::text,
+            CASE WHEN o."channel" = 'PARTNER' THEN 'PARTNER_POS' ELSE 'SINPE_MOVIL' END
+          ) AS "method",
+          COALESCE(SUM(o."totalAmount"), 0)::bigint AS "revenue"
+        FROM "Order" o
+        INNER JOIN "Campaign" c ON c."id" = o."campaignId"
+        LEFT JOIN LATERAL (
+          SELECT pay."method"
+          FROM "Payment" pay
+          WHERE pay."orderId" = o."id"
+          ORDER BY (pay."status" = 'APPROVED') DESC, pay."createdAt" DESC
+          LIMIT 1
+        ) p ON true
+        WHERE o."status" = 'CONFIRMED'
+          AND c."status" IN ('ACTIVE', 'CLOSED')
+        GROUP BY 1, 2, 3
+      `,
       prisma.$queryRaw<
         Array<{
           channel: string;
@@ -329,10 +359,47 @@ adminDashboardRouter.get(
       expMap.set(e.campaignId, e._sum.amount ?? 0);
     }
 
+    const campaignChannelMap = new Map<
+      string,
+      {
+        webSinpeRevenue: number;
+        sellerCashRevenue: number;
+        sellerSinpeRevenue: number;
+        partnerRevenue: number;
+      }
+    >();
+    for (const row of activeCampaignChannelRows) {
+      const entry = campaignChannelMap.get(row.campaignId) ?? {
+        webSinpeRevenue: 0,
+        sellerCashRevenue: 0,
+        sellerSinpeRevenue: 0,
+        partnerRevenue: 0,
+      };
+      const amount = Number(row.revenue ?? 0);
+      if (row.channel === 'WEB') {
+        entry.webSinpeRevenue += amount;
+      } else if (row.channel === 'SELLER') {
+        if (row.method === 'CASH') {
+          entry.sellerCashRevenue += amount;
+        } else {
+          entry.sellerSinpeRevenue += amount;
+        }
+      } else if (row.channel === 'PARTNER') {
+        entry.partnerRevenue += amount;
+      }
+      campaignChannelMap.set(row.campaignId, entry);
+    }
+
     const activeCampaignsOverview = activeCampaignList.map((c) => {
       const part = partMap.get(c.id) ?? { confirmed: 0, reserved: 0 };
       const rev = revMap.get(c.id) ?? { revenue: 0, commissions: 0 };
       const totalExpenses = expMap.get(c.id) ?? 0;
+      const channelBreakdown = campaignChannelMap.get(c.id) ?? {
+        webSinpeRevenue: 0,
+        sellerCashRevenue: 0,
+        sellerSinpeRevenue: 0,
+        partnerRevenue: 0,
+      };
       return {
         id: c.id,
         title: c.title,
@@ -343,6 +410,7 @@ adminDashboardRouter.get(
         confirmedRevenue: rev.revenue,
         sellerCommissions: rev.commissions,
         totalExpenses,
+        channelBreakdown,
         drawAt: c.drawAt,
         endAt: c.endAt,
         drawMode: c.drawMode,
