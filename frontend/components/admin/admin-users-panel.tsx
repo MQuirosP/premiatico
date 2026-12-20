@@ -257,7 +257,7 @@ export function AdminUsersPanel({ currentAdminId }: AdminUsersPanelProps) {
       {isLoading ? (
         <div className="py-6 text-center text-xs text-slate-500">Cargando usuarios...</div>
       ) : (
-        <div className="divide-y rounded-xl border border-slate-200 overflow-hidden">
+        <div className="divide-y rounded-xl border border-slate-200 dark:border-slate-800 dark:divide-slate-800">
           {users.map((u) => {
             const isSelf = u.id === currentAdminId;
             return (
