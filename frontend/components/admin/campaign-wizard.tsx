@@ -504,58 +504,63 @@ export function CampaignWizard({
             )}
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-semibold text-slate-600">Categoría</label>
-                {!isReadOnly ? (
-                  <ActionIconButton
-                    label={showNewCategoryInput ? 'Cancelar' : 'Nueva categoría'}
-                    tone={showNewCategoryInput ? 'slate' : 'blue'}
-                    onClick={() => setShowNewCategoryInput((v) => !v)}
-                  >
-                    {showNewCategoryInput ? (
-                      <X className="h-4 w-4" />
-                    ) : (
-                      <Plus className="h-4 w-4" />
-                    )}
-                  </ActionIconButton>
-                ) : null}
-              </div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Categoría</label>
 
               {showNewCategoryInput && !isReadOnly ? (
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
                   <input
                     value={newCategoryName}
                     onChange={(e) => setNewCategoryName(e.target.value)}
                     placeholder="Nombre de nueva categoría"
-                    className="flex-1 rounded-lg border px-3 py-2 text-sm"
+                    className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm"
                   />
                   <button
                     type="button"
                     disabled={createCategoryMutation.isPending || newCategoryName.trim().length < 2}
                     onClick={() => createCategoryMutation.mutate(newCategoryName.trim())}
-                    className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 active:scale-95 transition"
+                    className="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 active:scale-95 transition"
                   >
                     {createCategoryMutation.isPending ? 'Creando...' : 'Crear'}
                   </button>
+                  <ActionIconButton
+                    label="Cancelar"
+                    tone="slate"
+                    onClick={() => setShowNewCategoryInput(false)}
+                  >
+                    <X className="h-4 w-4" />
+                  </ActionIconButton>
                 </div>
               ) : (
-                <AppSelect
-                  disabled={isReadOnly}
-                  value={categoryId}
-                  onChange={(selectedId) => {
-                    setCategoryId(selectedId);
-                    const matched = categories.find((c) => c.id === selectedId);
-                    if (matched) setCategory(matched.name);
-                  }}
-                  ariaLabel="Categoría de campaña"
-                  options={[
-                    ...(!categoryId && category ? [{ value: '', label: category }] : []),
-                    ...categories.map((cat) => ({
-                      value: cat.id,
-                      label: cat.name,
-                    })),
-                  ]}
-                />
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <AppSelect
+                      disabled={isReadOnly}
+                      value={categoryId}
+                      onChange={(selectedId) => {
+                        setCategoryId(selectedId);
+                        const matched = categories.find((c) => c.id === selectedId);
+                        if (matched) setCategory(matched.name);
+                      }}
+                      ariaLabel="Categoría de campaña"
+                      options={[
+                        ...(!categoryId && category ? [{ value: '', label: category }] : []),
+                        ...categories.map((cat) => ({
+                          value: cat.id,
+                          label: cat.name,
+                        })),
+                      ]}
+                    />
+                  </div>
+                  {!isReadOnly ? (
+                    <ActionIconButton
+                      label="Nueva categoría"
+                      tone="blue"
+                      onClick={() => setShowNewCategoryInput(true)}
+                    >
+                      <Plus className="h-4 w-4" />
+                    </ActionIconButton>
+                  ) : null}
+                </div>
               )}
             </div>
 
