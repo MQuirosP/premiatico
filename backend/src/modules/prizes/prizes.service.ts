@@ -108,7 +108,7 @@ export async function createCampaignPrizes(
     throw new NotFoundError('Campaña no encontrada');
   }
   if (isCampaignEditLocked(campaign.status)) {
-    throw new ConflictError('No se pueden agregar premios a una campaña cerrada o completada');
+    throw new ConflictError('No se pueden agregar premios a una campaña completada o cancelada');
   }
 
   const prizeType = resolvePrizeTypeForCampaign(campaign.drawMode, input.prizeType);
@@ -170,7 +170,7 @@ export async function createDailyPrizeSeries(
     throw new NotFoundError('Campaña no encontrada');
   }
   if (isCampaignEditLocked(campaign.status)) {
-    throw new ConflictError('No se pueden agregar premios a una campaña cerrada o completada');
+    throw new ConflictError('No se pueden agregar premios a una campaña completada o cancelada');
   }
 
   const prizeType = resolvePrizeTypeForCampaign(campaign.drawMode, input.prizeType);
@@ -250,7 +250,7 @@ export async function updateCampaignPrize(
     throw new NotFoundError('Premio no encontrado');
   }
   if (isCampaignEditLocked(existing.campaign.status)) {
-    throw new ConflictError('No se pueden editar premios de una campaña cerrada o completada');
+    throw new ConflictError('No se pueden editar premios de una campaña completada o cancelada');
   }
 
   const nextPrizeType =
@@ -310,7 +310,10 @@ export async function deleteCampaignPrize(id: string, actorId: string) {
   }
 
   if (isCampaignEditLocked(existing.campaign.status)) {
-    throw new ConflictError('No se puede eliminar un premio de una campaña cerrada o completada');
+    throw new ConflictError('No se puede eliminar un premio de una campaña completada o cancelada');
+  }
+  if (existing.winnerEvaluatedAt) {
+    throw new ConflictError('No se puede eliminar un premio que ya fue evaluado');
   }
 
   await prisma.campaignPrize.delete({ where: { id } });

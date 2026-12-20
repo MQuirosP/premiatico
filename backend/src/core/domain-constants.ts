@@ -62,7 +62,7 @@ export const EXCLUDED_DASHBOARD_ORDER_STATUSES: OrderStatus[] = [
 ];
 
 export function isCampaignEditLocked(status: CampaignStatus): boolean {
-  return status === CampaignStatus.CLOSED || status === CampaignStatus.COMPLETED;
+  return status === CampaignStatus.COMPLETED || status === CampaignStatus.CANCELLED;
 }
 
 export function isCampaignEvaluationClosed(status: CampaignStatus): boolean {

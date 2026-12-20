@@ -245,9 +245,15 @@ export default function AdminCampaignsPage() {
             <Ticket className="h-4 w-4" />
           </ActionIconButton>
         )}
-      {(c.status === 'DRAFT' || c.status === 'PAUSED') && (
+      {(c.status === 'DRAFT' || c.status === 'PAUSED' || c.status === 'CLOSED') && (
         <ActionIconButton
-          label={transitionAction === 'publish' ? 'Publicando...' : 'Publicar campaña'}
+          label={
+            transitionAction === 'publish'
+              ? 'Publicando...'
+              : c.status === 'CLOSED'
+                ? 'Reabrir ventas'
+                : 'Publicar campaña'
+          }
           tone="emerald"
           disabled={rowBusy}
           onClick={() => transitionMutation.mutate({ id: c.id, action: 'publish' })}

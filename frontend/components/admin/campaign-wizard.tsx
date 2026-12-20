@@ -24,6 +24,7 @@ import { ApiError } from '@/lib/api';
 import type { CampaignThemeColor } from '@/lib/campaign-themes';
 import {
   CAMPAIGN_DRAW_MODE,
+  CAMPAIGN_STATUS,
   DRAW_MODE_OPTIONS,
   LEGAL_APPROVAL_STATUS,
   isCampaignReadOnly,
@@ -318,6 +319,12 @@ export function CampaignWizard({
 
   return (
     <div className="space-y-4">
+      {activeCampaign?.status === CAMPAIGN_STATUS.CLOSED ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-200">
+          <strong>Ventas cerradas:</strong> la campaña sigue editable hasta que se registren los resultados finales. Si extendés la fecha de cierre a una fecha futura, podés reabrir ventas desde el listado de campañas.
+        </div>
+      ) : null}
+
       {/* Barra de pasos del Wizard */}
       <div className="rounded-2xl border bg-white p-4 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

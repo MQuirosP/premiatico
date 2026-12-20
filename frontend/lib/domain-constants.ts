@@ -220,7 +220,6 @@ export function getAdminRoleLabel(role: string): string {
 
 export function isCampaignReadOnly(status: string): boolean {
   return (
-    status === CAMPAIGN_STATUS.CLOSED ||
     status === CAMPAIGN_STATUS.COMPLETED ||
     status === CAMPAIGN_STATUS.CANCELLED
   );

@@ -665,7 +665,7 @@ export async function updateCampaign(
   }
 
   if (isCampaignEditLocked(existing.status)) {
-    throw new ConflictError('No se puede modificar una campaña cerrada o completada');
+    throw new ConflictError('No se puede modificar una campaña completada o cancelada');
   }
 
   const nextStart = input.startAt ?? existing.startAt;
@@ -682,7 +682,7 @@ export async function updateCampaign(
   });
 
   if (
-    existing.status === CampaignStatus.ACTIVE &&
+    (existing.status === CampaignStatus.ACTIVE || existing.status === CampaignStatus.CLOSED) &&
     activeParticipations > 0 &&
     ((input.totalFichas !== undefined && input.totalFichas < activeParticipations) ||
       (input.maxNumberChanges !== undefined && input.maxNumberChanges !== existing.maxNumberChanges))
@@ -803,8 +803,26 @@ export async function publishCampaign(id: string, actorId: string) {
     throw new NotFoundError('Campaña no encontrada');
   }
 
-  if (campaign.status !== CampaignStatus.DRAFT && campaign.status !== CampaignStatus.PAUSED) {
+  if (
+    campaign.status !== CampaignStatus.DRAFT &&
+    campaign.status !== CampaignStatus.PAUSED &&
+    campaign.status !== CampaignStatus.CLOSED
+  ) {
     throw new ConflictError(`No se puede publicar una campaña en estado ${campaign.status}`);
+  }
+
+  if (campaign.status === CampaignStatus.CLOSED) {
+    const now = new Date();
+    if (campaign.endAt <= now) {
+      throw new ConflictError(
+        'Para reabrir ventas, extendé primero la fecha de cierre a una fecha futura',
+      );
+    }
+    if (campaign.drawAt && campaign.drawAt <= now) {
+      throw new ConflictError(
+        'Para reabrir ventas, actualizá también la fecha del sorteo principal a una fecha futura',
+      );
+    }
   }
 
   if (campaign.requiresLegalApproval && campaign.legalApprovalStatus !== LegalApprovalStatus.APPROVED) {
