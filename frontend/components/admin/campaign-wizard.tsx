@@ -11,6 +11,7 @@ import {
   Lock,
   Plus,
   Save,
+  X,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CampaignDetailCombosPanel } from '@/components/admin/campaign-detail-combos-panel';
@@ -18,6 +19,7 @@ import { CampaignImagesCarouselEditor } from '@/components/admin/campaign-images
 import { CampaignPrizesBuilder } from '@/components/admin/campaign-prizes-builder';
 import { CampaignThemePicker } from '@/components/admin/campaign-theme-picker';
 import { DrawModeTutorialModal } from '@/components/admin/draw-mode-tutorial-modal';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
 import { PremiumDateTimePicker } from '@/components/ui/premium-date-time-picker';
 import { ApiError } from '@/lib/api';
@@ -505,14 +507,17 @@ export function CampaignWizard({
               <div className="flex items-center justify-between mb-1">
                 <label className="block text-xs font-semibold text-slate-600">Categoría</label>
                 {!isReadOnly ? (
-                  <button
-                    type="button"
+                  <ActionIconButton
+                    label={showNewCategoryInput ? 'Cancelar' : 'Nueva categoría'}
+                    tone={showNewCategoryInput ? 'slate' : 'blue'}
                     onClick={() => setShowNewCategoryInput((v) => !v)}
-                    className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-blue-600 hover:underline"
                   >
-                    <Plus className="h-3 w-3" />
-                    {showNewCategoryInput ? 'Cancelar' : 'Nueva'}
-                  </button>
+                    {showNewCategoryInput ? (
+                      <X className="h-4 w-4" />
+                    ) : (
+                      <Plus className="h-4 w-4" />
+                    )}
+                  </ActionIconButton>
                 ) : null}
               </div>
 
