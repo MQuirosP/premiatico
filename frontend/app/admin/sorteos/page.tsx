@@ -1,7 +1,16 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, ChevronDown, ChevronUp, HelpCircle, Settings, Trophy, Zap } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  HelpCircle,
+  Settings,
+  Trophy,
+  Zap,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -72,12 +81,47 @@ function AdminDrawsCenterInner() {
     if (campaignIdParam && campaigns.some((c) => c.id === campaignIdParam)) {
       return campaignIdParam;
     }
+
+    const readyCampaigns = campaigns
+      .filter((c) => (c.drawSummary?.readyToEvaluateCount ?? 0) > 0)
+      .sort((a, b) => {
+        const aTime = a.drawSummary?.earliestReadyDrawAt
+          ? new Date(a.drawSummary.earliestReadyDrawAt).getTime()
+          : Number.MAX_SAFE_INTEGER;
+        const bTime = b.drawSummary?.earliestReadyDrawAt
+          ? new Date(b.drawSummary.earliestReadyDrawAt).getTime()
+          : Number.MAX_SAFE_INTEGER;
+        return aTime - bTime;
+      });
+    if (readyCampaigns[0]) return readyCampaigns[0].id;
+
+    const pendingCampaigns = campaigns
+      .filter((c) => (c.drawSummary?.pendingPrizesCount ?? 0) > 0)
+      .sort((a, b) => {
+        const aTime = a.drawSummary?.earliestPendingDrawAt
+          ? new Date(a.drawSummary.earliestPendingDrawAt).getTime()
+          : Number.MAX_SAFE_INTEGER;
+        const bTime = b.drawSummary?.earliestPendingDrawAt
+          ? new Date(b.drawSummary.earliestPendingDrawAt).getTime()
+          : Number.MAX_SAFE_INTEGER;
+        return aTime - bTime;
+      });
+    if (pendingCampaigns[0]) return pendingCampaigns[0].id;
+
     const preferred =
       campaigns.find((c) => c.status === CAMPAIGN_STATUS.ACTIVE) ??
       campaigns.find((c) => c.status === CAMPAIGN_STATUS.CLOSED) ??
       campaigns[0];
     return preferred?.id ?? '';
   }, [campaigns, campaignIdParam]);
+
+  const otherReadyCampaigns = useMemo(
+    () =>
+      (campaigns ?? []).filter(
+        (c) => c.id !== selectedCampaignId && (c.drawSummary?.readyToEvaluateCount ?? 0) > 0,
+      ),
+    [campaigns, selectedCampaignId],
+  );
 
   const buildSorteosUrl = (overrides: {
     campaignId?: string;
@@ -220,34 +264,62 @@ function AdminDrawsCenterInner() {
 
   return (
     <div className="space-y-5">
-      {/* Encabezado del Centro de Sorteos */}
-      <div className="rounded-2xl border bg-white p-5 sm:p-6 shadow-sm space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-              <Trophy className="h-5 w-5 text-amber-500" />
-              Centro de Sorteos y Evaluaciones
-            </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Auditá participantes elegibles, ejecutá sorteos en vivo, enviá notificaciones y
-              revertí evaluaciones sin distracciones de edición.
-            </p>
-          </div>
-
-          {campaign ? (
+      <AdminPageHeader
+        icon={Trophy}
+        iconClassName="text-amber-500"
+        title="Centro de Sorteos y Evaluaciones"
+        subtitle="Auditá participantes elegibles, ejecutá sorteos en vivo, enviá notificaciones y revertí evaluaciones sin distracciones de edición."
+        actions={
+          campaign ? (
             <Link
               href={`/admin/campanas/detalle?id=${encodeURIComponent(campaign.id)}`}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Settings className="h-3.5 w-3.5" />
               Configurar campaña
             </Link>
-          ) : null}
-        </div>
+          ) : null
+        }
+      />
 
+      {otherReadyCampaigns.length > 0 ? (
+        <div className="flex flex-col gap-2.5 rounded-2xl border border-red-200 bg-red-50/90 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-red-900/60 dark:bg-red-950/35">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+            <div className="text-xs">
+              <p className="font-bold text-red-900 dark:text-red-200">
+                Tenés sorteos listos para evaluar en otras campañas
+              </p>
+              <p className="text-red-700 dark:text-red-300">
+                Elegí una campaña para ir directo a sus sorteos vencidos o programados para hoy:
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            {otherReadyCampaigns.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() =>
+                  router.replace(buildSorteosUrl({ campaignId: c.id, tab: SORTEOS_TAB.PENDING }))
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-red-700 active:scale-95 transition"
+              >
+                <span>{c.title}</span>
+                <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px]">
+                  {c.drawSummary?.readyToEvaluateCount ?? 0} listos
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Selector de campaña */}
+      <div className="rounded-2xl border bg-white p-4 sm:p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="grid gap-3 sm:grid-cols-[1fr_auto] items-center">
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
               Campaña seleccionada
             </label>
             <AppSelect
@@ -258,10 +330,18 @@ function AdminDrawsCenterInner() {
               ariaLabel="Campaña seleccionada"
               options={campaigns.map((c) => {
                 const badge = getCampaignStatusBadge(c.status);
+                const readyCount = c.drawSummary?.readyToEvaluateCount ?? 0;
+                const pendingCount = c.drawSummary?.pendingPrizesCount ?? 0;
+                const statusSuffix =
+                  readyCount > 0
+                    ? ` · ${readyCount} ${readyCount === 1 ? 'listo para evaluar' : 'listos para evaluar'}`
+                    : pendingCount > 0
+                      ? ` · ${pendingCount} ${pendingCount === 1 ? 'pendiente' : 'pendientes'}`
+                      : '';
                 return {
                   value: c.id,
                   label: c.title,
-                  hint: badge.label,
+                  hint: `${badge.label}${statusSuffix}`,
                 };
               })}
             />

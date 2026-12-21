@@ -392,12 +392,18 @@ export async function getPublicCampaignBySlug(slug: string) {
 }
 
 export async function listAdminCampaigns() {
+  const nowMs = Date.now();
   const campaigns = await prisma.campaign.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
       combos: {
         where: { isActive: true },
         orderBy: [{ sortOrder: 'asc' }, { price: 'asc' }],
+      },
+      prizes: {
+        where: { winnerEvaluatedAt: null },
+        select: { id: true, drawAt: true, prizeType: true },
+        orderBy: [{ drawAt: 'asc' }, { position: 'asc' }],
       },
       _count: {
         select: {
@@ -410,10 +416,51 @@ export async function listAdminCampaigns() {
   });
 
   return Promise.all(
-    campaigns.map(async (campaign) => ({
-      ...campaign,
-      progress: await getCampaignProgress(campaign.id, campaign.totalFichas),
-    })),
+    campaigns.map(async (campaign) => {
+      const pendingDrawDates: number[] = [];
+      const readyDrawDates: number[] = [];
+
+      for (const p of campaign.prizes) {
+        const ts = p.drawAt ? p.drawAt.getTime() : null;
+        if (ts === null || ts <= nowMs) {
+          readyDrawDates.push(ts ?? 0);
+        }
+        if (ts !== null) {
+          pendingDrawDates.push(ts);
+        }
+      }
+
+      const hasPendingSingleWinner =
+        campaign.drawMode === 'SINGLE_WINNER' && !campaign.winnerEvaluatedAt;
+      if (hasPendingSingleWinner) {
+        const mainTs = campaign.drawAt ? campaign.drawAt.getTime() : null;
+        if (mainTs === null || mainTs <= nowMs) {
+          readyDrawDates.push(mainTs ?? 0);
+        }
+        if (mainTs !== null) {
+          pendingDrawDates.push(mainTs);
+        }
+      }
+
+      readyDrawDates.sort((a, b) => a - b);
+      pendingDrawDates.sort((a, b) => a - b);
+
+      const earliestReadyTs = readyDrawDates.find((t) => t > 0) ?? null;
+      const earliestPendingTs = pendingDrawDates[0] ?? null;
+
+      return {
+        ...campaign,
+        drawSummary: {
+          readyToEvaluateCount: readyDrawDates.length,
+          pendingPrizesCount: campaign.prizes.length + (hasPendingSingleWinner ? 1 : 0),
+          earliestReadyDrawAt: earliestReadyTs ? new Date(earliestReadyTs).toISOString() : null,
+          earliestPendingDrawAt: earliestPendingTs
+            ? new Date(earliestPendingTs).toISOString()
+            : null,
+        },
+        progress: await getCampaignProgress(campaign.id, campaign.totalFichas),
+      };
+    }),
   );
 }
 

@@ -91,6 +91,7 @@ export interface DashboardStats {
     pendingSinpeCount: number;
     pendingDeliveriesCount: number;
     overduePrizesCount: number;
+    firstOverdueCampaignId?: string | null;
     nextDraw: {
       id: string;
       campaignId: string;

@@ -118,6 +118,12 @@ export interface AdminCampaign extends PublicCampaign {
   numberDigits?: number;
   requiresLegalApproval: boolean;
   legalApprovalStatus: LegalApprovalStatus;
+  drawSummary?: {
+    readyToEvaluateCount: number;
+    pendingPrizesCount: number;
+    earliestReadyDrawAt: string | null;
+    earliestPendingDrawAt: string | null;
+  };
   legalApprovalReference: string | null;
   _count?: {
     prizes: number;

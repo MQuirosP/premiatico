@@ -296,7 +296,11 @@ export default function AdminDashboardPage() {
 
               {alerts.overduePrizesCount > 0 ? (
                 <Link
-                  href="/admin/sorteos?tab=PENDING"
+                  href={
+                    alerts.firstOverdueCampaignId
+                      ? `/admin/sorteos?campaignId=${encodeURIComponent(alerts.firstOverdueCampaignId)}&tab=PENDING`
+                      : '/admin/sorteos?tab=PENDING'
+                  }
                   className="flex items-center gap-3 rounded-xl border border-red-300 bg-red-50/90 p-3.5 hover:bg-red-100/80 active:scale-[0.99] transition dark:border-red-800/70 dark:bg-red-950/40"
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-600 text-white">

@@ -74,6 +74,7 @@ adminDashboardRouter.get(
       todayOrdersByStatus,
       pendingDeliveriesCount,
       overduePrizesCount,
+      firstOverduePrize,
       nextDraw,
     ] = await Promise.all([
       prisma.campaign.count({
@@ -320,6 +321,15 @@ adminDashboardRouter.get(
           drawAt: { lte: now },
           campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
         },
+      }),
+      prisma.campaignPrize.findFirst({
+        where: {
+          winnerEvaluatedAt: null,
+          drawAt: { lte: now },
+          campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
+        },
+        orderBy: [{ drawAt: 'asc' }, { position: 'asc' }],
+        select: { campaignId: true },
       }),
       prisma.campaignPrize.findFirst({
         where: {
@@ -583,6 +593,7 @@ adminDashboardRouter.get(
           pendingSinpeCount: pendingPayments,
           pendingDeliveriesCount,
           overduePrizesCount,
+          firstOverdueCampaignId: firstOverduePrize?.campaignId ?? null,
           nextDraw: nextDraw
             ? {
                 id: nextDraw.id,
