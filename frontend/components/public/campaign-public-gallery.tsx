@@ -49,10 +49,10 @@ export function CampaignPublicGallery({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 min-w-0 w-full">
       <div
         onClick={() => setLightboxOpen(true)}
-        className="group relative overflow-hidden rounded-2xl border bg-slate-900 shadow-md aspect-square cursor-zoom-in"
+        className="group relative overflow-hidden rounded-2xl border bg-slate-900 shadow-md aspect-[16/10] sm:aspect-square cursor-zoom-in"
       >
         <img
           src={activeImage.url ?? ''}

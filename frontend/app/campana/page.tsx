@@ -103,12 +103,12 @@ function CampaignDetailContent() {
 
         <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className={`h-1.5 w-full ${theme.comboBanner}`} />
-          <div className="p-6 sm:p-8">
+          <div className="p-4 sm:p-8">
           <div
             className={
               (campaign.galleryImages && campaign.galleryImages.length > 0) ||
               campaign.coverImageUrl
-                ? 'grid gap-8 lg:grid-cols-[380px_1fr] items-start'
+                ? 'grid gap-6 sm:gap-8 lg:grid-cols-[380px_1fr] items-start'
                 : 'space-y-5'
             }
           >
@@ -118,7 +118,7 @@ function CampaignDetailContent() {
               galleryImages={campaign.galleryImages}
             />
 
-            <div className="space-y-5">
+            <div className="space-y-5 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
