@@ -487,15 +487,6 @@ export function PrizeEvaluationCard({
                     <Mail className="h-4 w-4" />
                   )}
                 </ActionIconButton>
-                <a
-                  href={`mailto:${prize.winningOrder.customer.email}?subject=${encodeURIComponent(
-                    `¡Ganaste ${prize.name} en Premiático!`,
-                  )}&body=${encodeURIComponent(buildPrizeWinnerMessage(prize))}`}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  <Mail className="h-3 w-3" />
-                  Abrir en correo
-                </a>
               </div>
 
               {emailFeedback ? (

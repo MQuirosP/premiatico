@@ -3,8 +3,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
-  Facebook,
-  Instagram,
   Lock,
   MessageCircle,
   Sparkles,
@@ -12,6 +10,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import Link from 'next/link';
+import { FacebookIcon, InstagramIcon } from '@/components/ui/brand-icons';
 import { buildWhatsappUrl, openWhatsappLink } from '@/lib/support-bot-engine';
 import { getPublicSupportInfo } from '@/services/support';
 
@@ -76,7 +75,7 @@ export function CampaignWaitOverlay({ showHomeLink = false }: CampaignWaitOverla
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-blue-950/60"
               >
-                <Facebook className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <FacebookIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                 Facebook
               </a>
             ) : null}
@@ -88,7 +87,7 @@ export function CampaignWaitOverlay({ showHomeLink = false }: CampaignWaitOverla
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-pink-400 hover:bg-pink-50 hover:text-pink-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-pink-500 dark:hover:bg-pink-950/50"
               >
-                <Instagram className="h-4 w-4 text-pink-600 dark:text-pink-400" />
+                <InstagramIcon className="h-4 w-4 text-pink-600 dark:text-pink-400" />
                 Instagram
               </a>
             ) : null}

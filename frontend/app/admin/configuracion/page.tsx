@@ -7,9 +7,7 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
-  Facebook,
   Globe,
-  Instagram,
   Lock,
   MessageCircle,
   Monitor,
@@ -32,6 +30,7 @@ import { AdminUsersPanel } from '@/components/admin/admin-users-panel';
 import { CategoryCatalogPanel } from '@/components/admin/category-catalog-panel';
 import { ChangePasswordCard } from '@/components/admin/change-password-card';
 import { useTheme } from '@/components/theme-provider';
+import { FacebookIcon, InstagramIcon } from '@/components/ui/brand-icons';
 import { FormSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { PUBLIC_ACCENT_THEMES, getPublicAccentTheme } from '@/lib/public-accent';
@@ -791,13 +790,13 @@ function ConfiguracionContent() {
                     <div className="flex flex-wrap justify-center gap-1.5">
                       {facebookUrl.trim() ? (
                         <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700">
-                          <Facebook className="h-3.5 w-3.5 text-blue-600" />
+                          <FacebookIcon className="h-3.5 w-3.5 text-blue-600" />
                           Facebook
                         </span>
                       ) : null}
                       {instagramUrl.trim() ? (
                         <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700">
-                          <Instagram className="h-3.5 w-3.5 text-pink-600" />
+                          <InstagramIcon className="h-3.5 w-3.5 text-pink-600" />
                           Instagram
                         </span>
                       ) : null}

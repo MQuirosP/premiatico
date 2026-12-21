@@ -1,8 +1,9 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Facebook, Instagram, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import Link from 'next/link';
+import { FacebookIcon, InstagramIcon } from '@/components/ui/brand-icons';
 import { getPublicSupportInfo } from '@/services/support';
 
 export function SiteFooter() {
@@ -52,7 +53,7 @@ export function SiteFooter() {
                   title="Facebook"
                   className="p-1 text-slate-400 hover:text-blue-600 transition"
                 >
-                  <Facebook className="h-3.5 w-3.5" />
+                  <FacebookIcon className="h-3.5 w-3.5" />
                 </a>
               ) : null}
               {support.instagramUrl ? (
@@ -64,7 +65,7 @@ export function SiteFooter() {
                   title="Instagram"
                   className="p-1 text-slate-400 hover:text-pink-600 transition"
                 >
-                  <Instagram className="h-3.5 w-3.5" />
+                  <InstagramIcon className="h-3.5 w-3.5" />
                 </a>
               ) : null}
             </div>
