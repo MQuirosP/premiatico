@@ -756,7 +756,7 @@ export async function resetPrizeEvaluation(prizeId: string, actorId: string) {
       winningNumber: true,
       winningOrderId: true,
       winnerEvaluatedAt: true,
-      campaign: { select: { status: true, drawMode: true } },
+      campaign: { select: { status: true, drawMode: true, endAt: true } },
     },
   });
 
@@ -788,9 +788,11 @@ export async function resetPrizeEvaluation(prizeId: string, actorId: string) {
     prize.campaign.drawMode === CampaignDrawMode.MULTI_PRIZE &&
     prize.campaign.status === CampaignStatus.COMPLETED
   ) {
+    const restoredStatus =
+      prize.campaign.endAt > new Date() ? CampaignStatus.ACTIVE : CampaignStatus.CLOSED;
     await prisma.campaign.update({
       where: { id: prize.campaignId },
-      data: { status: CampaignStatus.CLOSED },
+      data: { status: restoredStatus },
     });
   }
 

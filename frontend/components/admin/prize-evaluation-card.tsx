@@ -287,7 +287,7 @@ export function PrizeEvaluationCard({
                 <Trophy className="h-4 w-4" />
               </ActionIconButton>
             ) : null}
-            {isEvaluated && !isEvaluationClosed ? (
+            {isEvaluated && campaignStatus !== CAMPAIGN_STATUS.CANCELLED ? (
               <ActionIconButton
                 label="Revertir evaluación"
                 tone="slate"
@@ -326,7 +326,11 @@ export function PrizeEvaluationCard({
         <ConfirmDialog
           open={confirmResetOpen}
           title="Revertir evaluación del sorteo"
-          description={`¿Seguro que querés revertir la evaluación de "${prize.name}"? Quedará como pendiente sin ganador.`}
+          description={`¿Seguro que querés revertir la evaluación de "${prize.name}"? Quedará como pendiente sin ganador.${
+            campaignStatus === CAMPAIGN_STATUS.COMPLETED
+              ? ' La campaña volverá a quedar abierta para evaluar este premio.'
+              : ''
+          }`}
           confirmLabel="Revertir"
           variant="danger"
           isPending={resetMutation.isPending}
@@ -649,7 +653,7 @@ export function PrizeEvaluationCard({
             </button>
           )}
 
-          {isEvaluated ? (
+          {isEvaluated && campaignStatus !== CAMPAIGN_STATUS.CANCELLED ? (
             <button
               type="button"
               disabled={resetMutation.isPending}
@@ -687,7 +691,11 @@ export function PrizeEvaluationCard({
       <ConfirmDialog
         open={confirmResetOpen}
         title="Revertir evaluación del sorteo"
-        description={`¿Seguro que querés revertir la evaluación de "${prize.name}"? Quedará como pendiente sin ganador.`}
+        description={`¿Seguro que querés revertir la evaluación de "${prize.name}"? Quedará como pendiente sin ganador.${
+          campaignStatus === CAMPAIGN_STATUS.COMPLETED
+            ? ' La campaña volverá a quedar abierta para evaluar este premio.'
+            : ''
+        }`}
         confirmLabel="Revertir"
         variant="danger"
         isPending={resetMutation.isPending}
