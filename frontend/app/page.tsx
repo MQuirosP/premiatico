@@ -11,6 +11,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { CardGridSkeleton } from '@/components/ui/skeleton';
 import { getCampaignTheme } from '@/lib/campaign-themes';
+import { PRIZE_CATEGORY } from '@/lib/domain-constants';
 import { getPublicAccentTheme } from '@/lib/public-accent';
 import { formatCRC } from '@/lib/utils';
 import { listPublicCampaigns } from '@/services/campaigns';
@@ -186,7 +187,9 @@ export default function HomePage() {
                 (min, c) => (c.price < min ? c.price : min),
                 campaign.combos[0]?.price ?? 0,
               );
-              const hasPendingFlash = (campaign.prizes ?? []).some((p) => !p.winnerEvaluatedAt);
+              const hasPendingFlash = (campaign.prizes ?? []).some(
+                (p) => p.prizeType === PRIZE_CATEGORY.FLASH && !p.winnerEvaluatedAt,
+              );
               const campaignTheme = getCampaignTheme(campaign.themeColor);
               const isSoldOut = campaign.progress.availableFichas <= 0;
               const salesClosed =
@@ -334,7 +337,9 @@ export default function HomePage() {
                   (min, c) => (c.price < min ? c.price : min),
                   campaign.combos[0]?.price ?? 0,
                 );
-                const hasPendingFlash = (campaign.prizes ?? []).some((p) => !p.winnerEvaluatedAt);
+                const hasPendingFlash = (campaign.prizes ?? []).some(
+                (p) => p.prizeType === PRIZE_CATEGORY.FLASH && !p.winnerEvaluatedAt,
+              );
                 const isSoldOut = campaign.progress.availableFichas <= 0;
                 const salesClosed =
                   campaign.status !== 'ACTIVE' || new Date(campaign.endAt).getTime() <= Date.now();

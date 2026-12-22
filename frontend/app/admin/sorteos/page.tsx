@@ -234,6 +234,7 @@ function AdminDrawsCenterInner() {
   const isSingleWinner =
     (campaign?.drawMode ?? CAMPAIGN_DRAW_MODE.SINGLE_WINNER) ===
     CAMPAIGN_DRAW_MODE.SINGLE_WINNER;
+  const hasFlashPrizes = allPrizes.some((p) => p.prizeType === PRIZE_CATEGORY.FLASH);
   const digits = campaign?.numberDigits ?? 5;
   const evaluatedPrizes = sortPrizesByDrawDate(
     allPrizes.filter((p) => Boolean(p.winnerEvaluatedAt)),
@@ -357,7 +358,13 @@ function AdminDrawsCenterInner() {
                 {getCampaignStatusBadge(campaign.status).label}
               </span>
               <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-                {isSingleWinner ? 'Sorteo único + Flash' : 'Múltiples premios'}
+                {isSingleWinner
+                  ? hasFlashPrizes
+                    ? 'Sorteo único + Flash'
+                    : 'Sorteo único'
+                  : hasFlashPrizes
+                    ? 'Múltiples premios + Flash'
+                    : 'Múltiples premios'}
               </span>
               <button
                 type="button"
