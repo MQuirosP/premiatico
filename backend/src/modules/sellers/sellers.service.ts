@@ -260,6 +260,10 @@ export async function createSellerOrder(params: {
     if (campaign.status !== 'ACTIVE') {
       throw new ConflictError('La campaña no está activa para ventas');
     }
+    const currentTime = new Date();
+    if (campaign.startAt > currentTime || campaign.endAt < currentTime) {
+      throw new ConflictError('La campaña no se encuentra dentro de su período de ventas');
+    }
 
     const combo = await tx.campaignCombo.findFirst({
       where: { id: input.comboId, campaignId: campaign.id, isActive: true },
@@ -676,6 +680,16 @@ export async function uploadSellerOrderProof(params: {
       const updatedOrder = await tx.order.update({
         where: { id: order.id },
         data: { status: 'UNDER_REVIEW' },
+      });
+
+      await tx.participation.updateMany({
+        where: {
+          orderId: order.id,
+          status: 'RESERVED',
+        },
+        data: {
+          reservedUntil: null,
+        },
       });
 
       await recordAuditLog(

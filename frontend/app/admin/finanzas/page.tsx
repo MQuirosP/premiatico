@@ -67,7 +67,11 @@ export default function AdminFinanzasPage() {
   const deleteMutation = useMutation({
     mutationFn: deleteCampaignExpenseRequest,
     onSuccess: () => {
+      setErrorMsg(null);
       void queryClient.invalidateQueries({ queryKey: ['admin-finance-campaigns'] });
+    },
+    onError: (err) => {
+      setErrorMsg(err instanceof ApiError ? err.message : 'No se pudo eliminar el gasto');
     },
   });
 
@@ -181,9 +185,12 @@ export default function AdminFinanzasPage() {
                     <div className="flex items-center justify-end">
                       <button
                         type="button"
-                        onClick={() =>
-                          setExpandedCampaignId(isExpanded ? null : c.campaignId)
-                        }
+                        onClick={() => {
+                          setDescription('');
+                          setAmount('');
+                          setErrorMsg(null);
+                          setExpandedCampaignId(isExpanded ? null : c.campaignId);
+                        }}
                         className="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100"
                       >
                         <Plus className="h-3.5 w-3.5" />

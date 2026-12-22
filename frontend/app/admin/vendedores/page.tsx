@@ -31,6 +31,7 @@ import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
 import { updateAdminUserRequest } from '@/services/admin-users';
+import { listAdminCampaigns } from '@/services/campaigns';
 import {
   createSellerMovementRequest,
   deleteCampaignCommissionRequest,
@@ -83,6 +84,7 @@ function isReversibleManualMovement(
   m: SellerAccountMovementRecord,
   allMovements: SellerAccountMovementRecord[],
 ): boolean {
+  if (m.isReversed) return false;
   const manualTypes = new Set<SellerMovementType>([
     'COLLECTION',
     'PAYOUT',
@@ -140,6 +142,8 @@ function AdminVendedoresInner() {
     null,
   );
   const [reverseReason, setReverseReason] = useState('');
+  const [reverseModalError, setReverseModalError] = useState<string | null>(null);
+  const lastInitializedSellerRef = useRef<string>('');
   const [overrideToDelete, setOverrideToDelete] = useState<{
     sId: string;
     cId: string;
@@ -158,8 +162,16 @@ function AdminVendedoresInner() {
     queryFn: listCommissionMatrixRequest,
   });
 
+  const { data: allAdminCampaigns } = useQuery({
+    queryKey: ['admin-campaigns-for-sellers'],
+    queryFn: listAdminCampaigns,
+  });
+
   const sellers = matrix?.sellers ?? [];
   const campaigns = matrix?.campaigns ?? [];
+  const operationalCampaigns = (allAdminCampaigns ?? campaigns).filter(
+    (c) => c.status !== 'CANCELLED',
+  );
 
   useEffect(() => {
     const firstSeller = sellers[0];
@@ -203,18 +215,23 @@ function AdminVendedoresInner() {
     if (!selectedAccount) return;
     if (pendingPrefillRef.current && selectedAccount.currentBalance !== 0) {
       pendingPrefillRef.current = false;
+      lastInitializedSellerRef.current = selectedAccount.seller.id;
       setMovementType(selectedAccount.currentBalance > 0 ? 'COLLECTION' : 'PAYOUT');
       setMovementAmount(String(Math.abs(selectedAccount.currentBalance)));
       return;
     }
-    if (!movementAmount && selectedAccount.currentBalance !== 0) {
-      setMovementType(selectedAccount.currentBalance > 0 ? 'COLLECTION' : 'PAYOUT');
+    if (lastInitializedSellerRef.current !== selectedAccount.seller.id) {
+      lastInitializedSellerRef.current = selectedAccount.seller.id;
+      if (selectedAccount.currentBalance !== 0) {
+        setMovementType(selectedAccount.currentBalance > 0 ? 'COLLECTION' : 'PAYOUT');
+      }
     }
-  }, [selectedAccount, movementAmount]);
+  }, [selectedAccount]);
 
   const openSellerCashAction = (sellerId: string, balance: number) => {
     setSelectedSellerId(sellerId);
     setActiveTab('cash');
+    setCashSubTab('account');
     if (balance !== 0) {
       setMovementType(balance > 0 ? 'COLLECTION' : 'PAYOUT');
       setMovementAmount(String(Math.abs(balance)));
@@ -261,15 +278,16 @@ function AdminVendedoresInner() {
       setFeedback({ type: 'ok', text: 'Movimiento reversado correctamente.' });
       setMovementToReverse(null);
       setReverseReason('');
+      setReverseModalError(null);
       void queryClient.invalidateQueries({ queryKey: ['admin-seller-account', selectedSellerId] });
       void queryClient.invalidateQueries({ queryKey: ['admin-sellers-report'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-sellers-commissions'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-seller-settlements'] });
     },
     onError: (err) => {
-      setFeedback({
-        type: 'err',
-        text: err instanceof ApiError ? err.message : 'No se pudo reversar el movimiento',
-      });
+      setReverseModalError(
+        err instanceof ApiError ? err.message : 'No se pudo reversar el movimiento',
+      );
     },
   });
 
@@ -316,6 +334,12 @@ function AdminVendedoresInner() {
     onSuccess: () => {
       setFeedback({ type: 'ok', text: 'Regla eliminada.' });
       void queryClient.invalidateQueries({ queryKey: ['admin-sellers-commissions'] });
+    },
+    onError: (err) => {
+      setFeedback({
+        type: 'err',
+        text: err instanceof ApiError ? err.message : 'No se pudo eliminar la regla',
+      });
     },
   });
 
@@ -403,7 +427,7 @@ function AdminVendedoresInner() {
                 ariaLabel="Filtrar por campaña"
                 options={[
                   { value: '', label: 'Todas las campañas' },
-                  ...campaigns.map((c) => ({ value: c.id, label: c.title })),
+                  ...operationalCampaigns.map((c) => ({ value: c.id, label: c.title })),
                 ]}
               />
             </div>
@@ -652,7 +676,7 @@ function AdminVendedoresInner() {
           </div>
 
           {cashSubTab === 'settlements' ? (
-            <SellerSettlementsPanel campaigns={campaigns} onFeedback={setFeedback} />
+            <SellerSettlementsPanel campaigns={operationalCampaigns} onFeedback={setFeedback} />
           ) : (
             <>
           {/* Bloque 1: Selector de vendedor + 3 KPI Cards */}
@@ -751,6 +775,18 @@ function AdminVendedoresInner() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              const parsedAmount = Number.parseInt(movementAmount, 10);
+              if (!Number.isFinite(parsedAmount) || parsedAmount === 0) {
+                setFeedback({ type: 'err', text: 'Ingresá un monto válido distinto de cero.' });
+                return;
+              }
+              if (movementType !== 'ADJUSTMENT' && parsedAmount < 0) {
+                setFeedback({
+                  type: 'err',
+                  text: 'El monto debe ser mayor a cero para este tipo de movimiento.',
+                });
+                return;
+              }
               movementMutation.mutate();
             }}
             className="rounded-2xl border bg-white p-5 shadow-sm space-y-3"
@@ -825,7 +861,7 @@ function AdminVendedoresInner() {
                   ariaLabel="Imputar movimiento a campaña"
                   options={[
                     { value: '', label: 'General (sin campaña)' },
-                    ...campaigns.map((c) => ({ value: c.id, label: c.title })),
+                    ...operationalCampaigns.map((c) => ({ value: c.id, label: c.title })),
                   ]}
                 />
               </div>
@@ -836,6 +872,8 @@ function AdminVendedoresInner() {
                 <input
                   required
                   type="number"
+                  step={1}
+                  min={movementType === 'ADJUSTMENT' ? undefined : 1}
                   value={movementAmount}
                   onChange={(e) => setMovementAmount(e.target.value)}
                   placeholder="10000"
@@ -883,20 +921,32 @@ function AdminVendedoresInner() {
                 <>
                   <div className="divide-y sm:hidden">
                     {selectedAccount.movements.map((m) => (
-                      <div key={m.id} className="p-4 text-sm space-y-1.5">
+                      <div
+                        key={m.id}
+                        className={`p-4 text-sm space-y-1.5 ${m.isReversed ? 'opacity-60' : ''}`}
+                      >
                         <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                              MOVEMENT_BADGES[m.type] ?? 'bg-slate-100 text-slate-700'
-                            }`}
-                          >
-                            {MOVEMENT_LABELS[m.type] ?? m.type}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                MOVEMENT_BADGES[m.type] ?? 'bg-slate-100 text-slate-700'
+                              }`}
+                            >
+                              {MOVEMENT_LABELS[m.type] ?? m.type}
+                            </span>
+                            {m.isReversed ? (
+                              <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                                Reversado
+                              </span>
+                            ) : null}
+                          </div>
                           <span
                             className={`shrink-0 whitespace-nowrap font-bold tabular-nums ${
-                              m.amount < 0
-                                ? 'text-emerald-700 dark:text-emerald-400'
-                                : 'text-slate-900'
+                              m.isReversed
+                                ? 'line-through text-slate-400'
+                                : m.amount < 0
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-slate-900'
                             }`}
                           >
                             {formatSignedCRC(m.amount)}
@@ -919,6 +969,7 @@ function AdminVendedoresInner() {
                                 tone="red"
                                 onClick={() => {
                                   setReverseReason('');
+                                  setReverseModalError(null);
                                   setMovementToReverse(m);
                                 }}
                               >
@@ -949,27 +1000,39 @@ function AdminVendedoresInner() {
                             selectedAccount.movements,
                           );
                           return (
-                            <tr key={m.id} className="hover:bg-slate-50/50">
+                            <tr
+                              key={m.id}
+                              className={`hover:bg-slate-50/50 ${m.isReversed ? 'opacity-60' : ''}`}
+                            >
                               <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
                                 {new Date(m.createdAt).toLocaleString('es-CR')}
                               </td>
                               <td className="px-4 py-3 whitespace-nowrap">
-                                <span
-                                  className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                                    MOVEMENT_BADGES[m.type] ?? 'bg-slate-100 text-slate-700'
-                                  }`}
-                                >
-                                  {MOVEMENT_LABELS[m.type] ?? m.type}
-                                </span>
+                                <div className="inline-flex items-center gap-1.5">
+                                  <span
+                                    className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                      MOVEMENT_BADGES[m.type] ?? 'bg-slate-100 text-slate-700'
+                                    }`}
+                                  >
+                                    {MOVEMENT_LABELS[m.type] ?? m.type}
+                                  </span>
+                                  {m.isReversed ? (
+                                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                                      Reversado
+                                    </span>
+                                  ) : null}
+                                </div>
                               </td>
                               <td className="px-4 py-3 text-xs text-slate-600">
                                 {m.notes ?? '—'}
                               </td>
                               <td
                                 className={`px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap ${
-                                  m.amount < 0
-                                    ? 'text-emerald-700 dark:text-emerald-400'
-                                    : 'text-slate-900'
+                                  m.isReversed
+                                    ? 'line-through text-slate-400'
+                                    : m.amount < 0
+                                      ? 'text-emerald-700 dark:text-emerald-400'
+                                      : 'text-slate-900'
                                 }`}
                               >
                                 {formatSignedCRC(m.amount)}
@@ -988,6 +1051,7 @@ function AdminVendedoresInner() {
                                     tone="red"
                                     onClick={() => {
                                       setReverseReason('');
+                                      setReverseModalError(null);
                                       setMovementToReverse(m);
                                     }}
                                   >
@@ -1333,6 +1397,12 @@ function AdminVendedoresInner() {
                 className="w-full rounded-xl border px-3 py-2 text-sm"
               />
             </div>
+
+            {reverseModalError ? (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300">
+                {reverseModalError}
+              </div>
+            ) : null}
 
             <div className="flex justify-end gap-2 pt-1">
               <button

@@ -97,18 +97,35 @@ adminUsersRouter.post(
       const normalizedUsername = body.username ? body.username.toLowerCase() : null;
       const passwordHash = await bcrypt.hash(body.password, 12);
 
-      const user = await prisma.adminUser.create({
-        data: {
-          name: body.name,
-          email: normalizedEmail,
-          username: normalizedUsername,
-          passwordHash,
-          role: body.role,
-          isActive: true,
-          defaultCommissionBps: body.defaultCommissionBps,
-          cashFundAmount: body.cashFundAmount,
-        },
-        select: adminUserSelect,
+      const user = await prisma.$transaction(async (tx) => {
+        const created = await tx.adminUser.create({
+          data: {
+            name: body.name,
+            email: normalizedEmail,
+            username: normalizedUsername,
+            passwordHash,
+            role: body.role,
+            isActive: true,
+            defaultCommissionBps: body.defaultCommissionBps,
+            cashFundAmount: body.cashFundAmount,
+          },
+          select: adminUserSelect,
+        });
+
+        if (body.role === AdminRole.SELLER && body.cashFundAmount > 0) {
+          await tx.sellerAccountMovement.create({
+            data: {
+              sellerId: created.id,
+              type: 'OPENING_FUND',
+              amount: body.cashFundAmount,
+              balanceAfter: body.cashFundAmount,
+              notes: 'Fondo de caja inicial al crear vendedor',
+              createdById: req.admin!.id,
+            },
+          });
+        }
+
+        return created;
       });
 
       await recordAuditLog({

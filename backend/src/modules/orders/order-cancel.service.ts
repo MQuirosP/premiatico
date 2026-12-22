@@ -56,7 +56,9 @@ export async function cancelOrderTransactional(
       };
     }
 
-    if (order.campaign.status !== 'ACTIVE') {
+    const isUnconfirmedOrder =
+      order.status === 'PENDING_PAYMENT' || order.status === 'UNDER_REVIEW';
+    if (order.campaign.status !== 'ACTIVE' && !isUnconfirmedOrder) {
       throw new ConflictError('No se puede anular: la campaña ya no está activa');
     }
 
