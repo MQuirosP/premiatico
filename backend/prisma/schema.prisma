@@ -446,6 +446,9 @@ model OrderItem {
 
   order Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
   combo CampaignCombo @relation(fields: [comboId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([comboId])
 }
 
 model Participation {
@@ -505,6 +508,8 @@ model PaymentProof {
   uploadedAt DateTime @default(now())
 
   payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
 }
 
 model AuditLog {
