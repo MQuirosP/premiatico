@@ -462,6 +462,48 @@ export interface CampaignSettlementSummaryResponse {
   };
 }
 
+export interface SettlementOverviewCampaign {
+  campaign: {
+    id: string;
+    title: string;
+    slug: string;
+    status: string;
+    endAt: string;
+    drawAt: string | null;
+  };
+  accountingStatus: 'OPEN' | 'SETTLED';
+  pendingSellersCount: number;
+  settledSellersCount: number;
+  defaultedSellersCount: number;
+  pendingOrdersCount: number;
+  grossSales: number;
+  commissionEarned: number;
+  collectedTotal: number;
+  paidOutTotal: number;
+  pendingCollect: number;
+  pendingPayout: number;
+  defaultedUnpaidTotal: number;
+  lastSettledAt: string | null;
+}
+
+export interface SettlementsOverviewResponse {
+  pendingCampaigns: SettlementOverviewCampaign[];
+  settledCampaigns: SettlementOverviewCampaign[];
+  totals: {
+    pendingCampaignsCount: number;
+    settledCampaignsCount: number;
+    pendingCollect: number;
+    pendingPayout: number;
+    defaultedUnpaidTotal: number;
+    collectedTotal: number;
+    paidOutTotal: number;
+  };
+}
+
+export async function getSettlementsOverviewRequest(): Promise<SettlementsOverviewResponse> {
+  return apiRequest<SettlementsOverviewResponse>('/admin/sellers/settlements/overview');
+}
+
 export async function getCampaignSettlementSummaryRequest(
   campaignId: string,
 ): Promise<CampaignSettlementSummaryResponse> {

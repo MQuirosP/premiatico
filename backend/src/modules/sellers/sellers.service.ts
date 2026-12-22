@@ -16,6 +16,7 @@ import {
   getCampaignNumberDigits,
   releaseExpiredReservations,
 } from '../fichas/fichas.service.js';
+import { refreshCampaignFinancialSnapshot } from '../finance/campaign-snapshot.service.js';
 import { sendRichOrderEmail } from '../notifications/ficha-card.service.js';
 import { cancelOrderTransactional } from '../orders/order-cancel.service.js';
 import { hashToken } from '../reservations/reservations.module.js';
@@ -582,6 +583,8 @@ export async function createSellerOrder(params: {
     }
   }
 
+  await refreshCampaignFinancialSnapshot(txResult.campaign.id);
+
   return {
     orderId: txResult.order.id,
     publicReference: txResult.order.publicReference,
@@ -1125,6 +1128,9 @@ export async function createManualSellerMovement(params: {
     );
 
     return movement;
+  }).then(async (movement) => {
+    await refreshCampaignFinancialSnapshot(movement.campaignId);
+    return movement;
   });
 }
 
@@ -1226,6 +1232,9 @@ export async function reverseManualSellerMovement(params: {
       tx,
     );
 
+    return reversal;
+  }).then(async (reversal) => {
+    await refreshCampaignFinancialSnapshot(reversal.campaignId);
     return reversal;
   });
 }

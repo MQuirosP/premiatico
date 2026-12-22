@@ -222,6 +222,7 @@ model Campaign {
   sellerMovements     SellerAccountMovement[]
   sellerSettlements   SellerCampaignSettlement[]
   expenses            CampaignExpense[]
+  financialSnapshot   CampaignFinancialSnapshot?
 
   @@index([status, startAt, endAt])
 }
@@ -666,4 +667,45 @@ model CampaignExpense {
   createdBy AdminUser? @relation(fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([campaignId, category])
+}
+
+model CampaignFinancialSnapshot {
+  id                       String   @id @default(cuid())
+  campaignId               String   @unique
+  confirmedOrdersCount     Int      @default(0)
+  confirmedFichas          Int      @default(0)
+  webRevenue               Int      @default(0)
+  sellerRevenue            Int      @default(0)
+  sellerCashRevenue        Int      @default(0)
+  sellerSinpeRevenue       Int      @default(0)
+  partnerRevenue           Int      @default(0)
+  grossRevenue             Int      @default(0)
+  sellerCommissions        Int      @default(0)
+  netRevenue               Int      @default(0)
+  prizeCosts               Int      @default(0)
+  marketingCosts           Int      @default(0)
+  operationalCosts         Int      @default(0)
+  otherCosts               Int      @default(0)
+  totalCosts               Int      @default(0)
+  netProfit                Int      @default(0)
+  marginBps                Int      @default(0)
+  accountsReceivable       Int      @default(0)
+  accountsPayable          Int      @default(0)
+  defaultedUnpaid          Int      @default(0)
+  heldFunds                Int      @default(0)
+  realizedCashProfit       Int      @default(0)
+  collectedTotal           Int      @default(0)
+  paidOutTotal             Int      @default(0)
+  pendingSellerOrdersCount Int      @default(0)
+  unsettledSellersCount    Int      @default(0)
+  settledSellersCount      Int      @default(0)
+  defaultedSellersCount    Int      @default(0)
+  accountingClosed         Boolean  @default(false)
+  lastComputedAt           DateTime @default(now())
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([accountingClosed, updatedAt])
 }

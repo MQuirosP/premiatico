@@ -300,3 +300,179 @@ export async function downloadSellerLedgerPdf({
   const slugName = ledger.seller.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   doc.save(`estado-cuenta-${slugName}-${new Date().toISOString().slice(0, 10)}.pdf`);
 }
+
+export interface DownloadSettlementCertificatePdfParams {
+  campaignTitle: string;
+  sellerName: string;
+  sellerEmail?: string;
+  status: 'SETTLED' | 'DEFAULTED' | 'REVERSED';
+  settledAt: string;
+  settledByName?: string | null;
+  grossSales: number;
+  cashSales: number;
+  sinpeSales: number;
+  commissionEarned: number;
+  netCashToCollect: number;
+  priorCollections: number;
+  priorPayouts: number;
+  settledAmount: number;
+  unpaidAmount: number;
+  heldFundAmount: number;
+  fundReturnedAmount: number;
+  notes?: string | null;
+}
+
+export async function downloadSettlementCertificatePdf(
+  params: DownloadSettlementCertificatePdfParams,
+): Promise<void> {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
+
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 14;
+
+  const isDefaulted = params.status === 'DEFAULTED';
+  const isReversed = params.status === 'REVERSED';
+
+  // Cabecera
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, pageWidth, 26, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(15);
+  doc.text('PREMIÁTICO', margin, 11);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(148, 163, 184);
+  doc.text('Acta Contable de Liquidación de Campaña', margin, 17.5);
+  doc.setFontSize(8.5);
+  doc.text(`Emitido: ${formatPdfDateTime(new Date())}`, pageWidth - margin, 11, {
+    align: 'right',
+  });
+
+  const statusLabel = isDefaulted
+    ? 'IMPAGO / BLOQUEADO'
+    : isReversed
+      ? 'REVERSADA'
+      : 'LIQUIDADA';
+
+  // Datos principales
+  let y = 34;
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(226, 232, 240);
+  doc.roundedRect(margin, y, pageWidth - margin * 2, 26, 2, 2, 'FD');
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text(params.campaignTitle, margin + 4, y + 7);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    `Vendedor: ${params.sellerName}${params.sellerEmail ? ` (${params.sellerEmail})` : ''}`,
+    margin + 4,
+    y + 13.5,
+  );
+  doc.text(
+    `Fecha liquidación: ${formatPdfDateTime(params.settledAt)}${
+      params.settledByName ? ` · Responsable: ${params.settledByName}` : ''
+    }`,
+    margin + 4,
+    y + 19.5,
+  );
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  if (isDefaulted) doc.setTextColor(185, 28, 28);
+  else if (isReversed) doc.setTextColor(100, 116, 139);
+  else doc.setTextColor(4, 120, 87);
+  doc.text(statusLabel, pageWidth - margin - 4, y + 7, { align: 'right' });
+
+  y += 32;
+
+  const closureLabel = isDefaulted
+    ? 'Deuda documentada (Impago)'
+    : params.settledAmount > 0
+      ? 'Cobro final al vendedor (COLLECTION)'
+      : params.settledAmount < 0
+        ? 'Pago / giro final al vendedor (PAYOUT)'
+        : 'Cierre en ₡0 (sin movimiento final)';
+  const closureValue = isDefaulted
+    ? formatPdfCRC(params.unpaidAmount)
+    : params.settledAmount !== 0
+      ? formatPdfCRC(Math.abs(params.settledAmount))
+      : formatPdfCRC(0);
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: margin, right: margin },
+    head: [['Concepto contable', 'Monto']],
+    body: [
+      ['Ventas brutas confirmadas', formatPdfCRC(params.grossSales)],
+      ['  • Ventas en efectivo', formatPdfCRC(params.cashSales)],
+      ['  • Ventas SINPE Móvil', formatPdfCRC(params.sinpeSales)],
+      ['Comisión total ganada por vendedor', formatPdfCRC(params.commissionEarned)],
+      ['Efectivo neto a entregar a Premiático', formatPdfCRC(params.netCashToCollect)],
+      ['Abonos / cobros previos en campaña', formatPdfCRC(params.priorCollections)],
+      ['Pagos / giros previos en campaña', formatPdfCRC(params.priorPayouts)],
+      [closureLabel, closureValue],
+      ...(params.fundReturnedAmount > 0
+        ? [['Devolución de fondo de caja', formatPdfCRC(params.fundReturnedAmount)]]
+        : []),
+      ...(params.heldFundAmount > 0
+        ? [['Fondo de caja retenido', formatPdfCRC(params.heldFundAmount)]]
+        : []),
+    ],
+    theme: 'grid',
+    headStyles: {
+      fillColor: [30, 41, 59],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 8.5,
+    },
+    styles: { fontSize: 8.5, cellPadding: 2.5 },
+    columnStyles: {
+      0: { cellWidth: 'auto' },
+      1: { cellWidth: 46, halign: 'right', fontStyle: 'bold' },
+    },
+  });
+
+  const afterTableY =
+    ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? y + 60) +
+    6;
+
+  if (params.notes) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(51, 65, 85);
+    doc.text('Observaciones:', margin, afterTableY);
+    doc.setFont('helvetica', 'normal');
+    doc.text(doc.splitTextToSize(params.notes, pageWidth - margin * 2), margin, afterTableY + 4.5);
+  }
+
+  const sigY = Math.min(pageHeight - 28, afterTableY + (params.notes ? 22 : 12));
+  doc.setDrawColor(148, 163, 184);
+  doc.line(margin, sigY, margin + 78, sigY);
+  doc.line(pageWidth - margin - 78, sigY, pageWidth - margin, sigY);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(71, 85, 105);
+  doc.text('Firma Administración', margin + 39, sigY + 5, { align: 'center' });
+  doc.text(`Firma Vendedor (${params.sellerName})`, pageWidth - margin - 39, sigY + 5, {
+    align: 'center',
+  });
+
+  doc.setFontSize(7.5);
+  doc.setTextColor(148, 163, 184);
+  doc.text('Premiático · Documento contable generado automáticamente', margin, pageHeight - 8);
+
+  const slugName = params.sellerName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const slugCamp = params.campaignTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  doc.save(`liquidacion-${slugCamp}-${slugName}.pdf`);
+}

@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { ConflictError, NotFoundError } from '../../core/errors.js';
 import { prisma } from '../../core/prisma.js';
+import { refreshCampaignFinancialSnapshot } from '../finance/campaign-snapshot.service.js';
 import { appendSellerMovement } from '../sellers/sellers.service.js';
 
 export interface CancelOrderParams {
@@ -135,6 +136,14 @@ export async function cancelOrderTransactional(
       orderId: order.id,
       publicReference: order.publicReference,
       status: 'CANCELLED' as const,
+      campaignId: order.campaign.id,
+    };
+  }).then(async (res) => {
+    await refreshCampaignFinancialSnapshot(res.campaignId);
+    return {
+      orderId: res.orderId,
+      publicReference: res.publicReference,
+      status: res.status,
     };
   });
 }

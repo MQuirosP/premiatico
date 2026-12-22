@@ -2,17 +2,22 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ChevronDown,
   ClipboardList,
+  FileSpreadsheet,
+  FolderKanban,
+  Landmark,
   LayoutDashboard,
   Loader2,
   LogOut,
   Megaphone,
   Menu,
   Receipt,
+  Server,
   Settings,
-  ShieldAlert,
   ShoppingBag,
   Sparkles,
+  Tag,
   Ticket,
   TrendingUp,
   Trophy,
@@ -22,26 +27,194 @@ import {
   X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTheme } from '@/components/theme-provider';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { getAdminRoleLabel } from '@/lib/domain-constants';
 import { getAdminDashboardRequest } from '@/services/admin';
 import { getAdminMeRequest, logoutAdminRequest } from '@/services/auth';
 
-const staffNavItems = [
+const staffDirectItems = [
   { href: '/admin', label: 'Resumen', icon: LayoutDashboard },
   { href: '/admin/campanas', label: 'Campañas', icon: Megaphone },
   { href: '/admin/sorteos', label: 'Centro de Sorteos', icon: Trophy },
-  { href: '/admin/pases', label: 'Pases y Fichas', icon: Ticket },
   { href: '/admin/pedidos', label: 'Pedidos y pagos', icon: Receipt },
-  { href: '/admin/vendedores', label: 'Vendedores y Caja', icon: UserCheck },
-  { href: '/admin/finanzas', label: 'Finanzas', icon: TrendingUp },
-  { href: '/admin/clientes', label: 'Clientes', icon: Users },
-  { href: '/admin/auditoria', label: 'Auditoría y Reportes', icon: ShieldAlert },
-  { href: '/admin/configuracion', label: 'Configuración', icon: Settings },
 ];
+
+const staffNavGroups = [
+  {
+    key: 'catalog',
+    label: 'Catálogo y Clientes',
+    icon: FolderKanban,
+    items: [
+      { href: '/admin/categorias', label: 'Categorías', icon: Tag },
+      { href: '/admin/pases', label: 'Pases y Fichas', icon: Ticket },
+      { href: '/admin/clientes', label: 'Clientes', icon: Users },
+    ],
+  },
+  {
+    key: 'finance',
+    label: 'Finanzas y Caja',
+    icon: Landmark,
+    items: [
+      { href: '/admin/finanzas', label: 'Finanzas por campaña', icon: TrendingUp },
+      { href: '/admin/vendedores', label: 'Vendedores y Caja', icon: UserCheck },
+      { href: '/admin/finanzas?tab=reportes', label: 'Reportería Contable', icon: FileSpreadsheet },
+    ],
+  },
+  {
+    key: 'system',
+    label: 'Sistema',
+    icon: Settings,
+    items: [
+      { href: '/admin/configuracion', label: 'Configuración', icon: Settings },
+      { href: '/admin/auditoria', label: 'Registros del sistema', icon: Server },
+    ],
+  },
+];
+
+function StaffNavContent({
+  pathname,
+  pendingPayments,
+  onNavigate,
+}: {
+  pathname: string;
+  pendingPayments: number;
+  onNavigate?: () => void;
+}) {
+  const searchParams = useSearchParams();
+  const currentTab = searchParams.get('tab');
+
+  const isHrefActive = (href: string) => {
+    const [baseHref, query] = href.split('?');
+    if (query === 'tab=reportes') {
+      return (
+        (pathname === '/admin/finanzas' || pathname === '/admin/finanzas/') &&
+        currentTab === 'reportes'
+      );
+    }
+    if (baseHref === '/admin/finanzas') {
+      return (
+        (pathname === '/admin/finanzas' || pathname === '/admin/finanzas/') &&
+        currentTab !== 'reportes'
+      );
+    }
+    return (
+      pathname === baseHref ||
+      pathname === `${baseHref}/` ||
+      (baseHref !== '/admin' && pathname.startsWith(`${baseHref}/`))
+    );
+  };
+
+  const activeGroupKey =
+    staffNavGroups.find((g) => g.items.some((item) => isHrefActive(item.href)))?.key ?? 'finance';
+
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    catalog: activeGroupKey === 'catalog',
+    finance: activeGroupKey === 'finance',
+    system: activeGroupKey === 'system',
+  });
+
+  useEffect(() => {
+    if (!activeGroupKey) return;
+    setOpenGroups((prev) => (prev[activeGroupKey] ? prev : { ...prev, [activeGroupKey]: true }));
+  }, [activeGroupKey]);
+
+  const toggleGroup = (key: string) => {
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  return (
+    <div className="space-y-1">
+      {staffDirectItems.map((item) => {
+        const Icon = item.icon;
+        const active = isHrefActive(item.href);
+        const showPendingBadge = item.href === '/admin/pedidos' && pendingPayments > 0;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+              active
+                ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+            }`}
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            <span className="truncate">{item.label}</span>
+            {showPendingBadge ? (
+              <span
+                aria-label={`${pendingPayments} pagos pendientes`}
+                className="ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white"
+              >
+                {pendingPayments > 99 ? '99+' : pendingPayments}
+              </span>
+            ) : null}
+          </Link>
+        );
+      })}
+
+      <div className="pt-2 space-y-1.5">
+        {staffNavGroups.map((group) => {
+          const GroupIcon = group.icon;
+          const isOpen = Boolean(openGroups[group.key]);
+          const hasActiveChild = group.items.some((i) => isHrefActive(i.href));
+
+          return (
+            <div key={group.key} className="space-y-0.5">
+              <button
+                type="button"
+                onClick={() => toggleGroup(group.key)}
+                aria-expanded={isOpen}
+                className={`w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                  hasActiveChild
+                    ? 'text-blue-700 dark:text-blue-300'
+                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2 min-w-0">
+                  <GroupIcon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{group.label}</span>
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                    isOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {isOpen ? (
+                <div className="ml-3 border-l border-slate-200 pl-2 space-y-0.5 dark:border-slate-800">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = isHrefActive(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={onNavigate}
+                        className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
+                          active
+                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 const sellerNavItems = [
   { href: '/admin/vender', label: 'Punto de Venta', icon: ShoppingBag },
@@ -156,16 +329,25 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const navItems = isSeller ? sellerNavItems : staffNavItems;
+  const renderNavLinks = (onNavigate?: () => void) => {
+    if (!isSeller) {
+      return (
+        <Suspense fallback={null}>
+          <StaffNavContent
+            pathname={pathname}
+            pendingPayments={pendingPayments}
+            onNavigate={onNavigate}
+          />
+        </Suspense>
+      );
+    }
 
-  const renderNavLinks = (onNavigate?: () => void) =>
-    navItems.map((item) => {
+    return sellerNavItems.map((item) => {
       const Icon = item.icon;
       const active =
         pathname === item.href ||
         pathname === `${item.href}/` ||
         (item.href !== '/admin' && pathname.startsWith(`${item.href}/`));
-      const showPendingBadge = item.href === '/admin/pedidos' && pendingPayments > 0;
       return (
         <Link
           key={item.href}
@@ -179,17 +361,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         >
           <Icon className="h-4 w-4 shrink-0" />
           <span className="truncate">{item.label}</span>
-          {showPendingBadge ? (
-            <span
-              aria-label={`${pendingPayments} pagos pendientes`}
-              className="ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white"
-            >
-              {pendingPayments > 99 ? '99+' : pendingPayments}
-            </span>
-          ) : null}
         </Link>
       );
     });
+  };
 
   return (
     <div className="h-dvh overflow-hidden flex flex-col md:flex-row bg-slate-50 dark:bg-slate-950">

@@ -22,6 +22,7 @@ import {
 } from './sellers.schema.js';
 import {
   getCampaignSettlementSummary,
+  getSettlementsOverview,
   listSellerOwnSettlements,
   reverseSellerCampaignSettlement,
   settleSellerCampaign,
@@ -265,6 +266,18 @@ adminSellersRouter.delete(
         actorId: req.admin!.id,
       });
       res.status(200).json({ success: true, data: { deleted: true } });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+adminSellersRouter.get(
+  '/settlements/overview',
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const overview = await getSettlementsOverview();
+      res.status(200).json({ success: true, data: overview });
     } catch (error) {
       next(error);
     }

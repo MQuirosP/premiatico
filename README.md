@@ -22,9 +22,10 @@ Plataforma digital para gestionar campañas promocionales con premios en Costa R
   - Campañas: creación/edición con título, subtítulo opcional, portada y fecha/referencia de sorteo, autorización legal, combos con pases digitales vinculados, gestión de múltiples premios/sorteos individuales (`CampaignPrize`) con evaluación por número, sorteo aleatorio, bloqueo previo a `drawAt`, reversión y notificación a ganadores.
   - Pases digitales: carga directa de archivos (JPG, PNG, WEBP, PDF), vista previa firmada, prueba de estampado vectorial, generación de tema con Gemini API (`x-goog-api-key`) y eliminación/desactivación segura.
   - Pedidos y pagos SINPE: filtros por estado, visor modal de comprobante, modal de confirmación para rechazos, adjunto de comprobante o aprobación directa con nota en órdenes pendientes, y envío automático de correos **Compra recibida** / **Pago confirmado** con pases y fichas estampados vía `sharp` + SVG vectorial.
-  - Configuración por categorías (`/admin/configuracion`): Apariencia (persistida en DB y `localStorage`), Web Pública, Empresa y Legal, Pagos SINPE (con vista previa Checkout Web y QR Vendedor), Redes y Soporte, Catálogo y Seguridad/Equipo.
-  - Auditoría y Reportes (`/admin/auditoria`): filtros avanzados de auditoría, Resumen Contable, Conciliación de Pedidos y SINPE (CSV UTF-8), Estado de cuenta por vendedor y exportación PDF.
-  - Vendedores, Caja y Finanzas: terminal POS (`/admin/vender`) con cobro en efectivo o QR SINPE Móvil y estado en vivo del comprobante, esquema de comisiones por vendedor/campaña, cuenta corriente (cobros, giros, fondo de caja y reversos relacionales), filtros en *Mis Ventas* y panel Costo / Ganancia / Sorteo (`/admin/finanzas`).
+  - Configuración (`/admin/configuracion`): Apariencia (persistida en DB y `localStorage`), Web Pública, Empresa y Legal, Pagos SINPE (con vista previa Checkout Web y QR Vendedor), Redes y Soporte, y Seguridad/Equipo.
+  - Catálogo y Clientes: Categorías de campañas (`/admin/categorias`), Pases y Fichas (`/admin/pases`) y Clientes (`/admin/clientes`).
+  - Finanzas y Caja: Finanzas por campaña y Reportería Contable (`/admin/finanzas`, con snapshot acumulador `CampaignFinancialSnapshot`, Estado de resultados + Conciliación de caja y exportación CSV/PDF), Vendedores, Caja y Liquidaciones independientes (`/admin/vendedores`, con pestañas *Por liquidar* / *Liquidados* y Actas PDF), además del terminal POS (`/admin/vender`), *Mis Ventas* y *Mi Caja*.
+  - Registros del sistema (`/admin/auditoria`): bitácora técnica y operativa de eventos registrados en el servidor.
 
 ## Reglas de desarrollo
 

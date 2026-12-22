@@ -52,10 +52,10 @@ export function CategoryCatalogPanel() {
   });
 
   return (
-    <section className="rounded-2xl border bg-white p-6 shadow-sm space-y-4">
+    <section className="rounded-2xl border bg-white p-6 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
       <div>
-        <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-          <Tag className="h-4 w-4 text-blue-600" />
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+          <Tag className="h-4 w-4 text-blue-600 dark:text-blue-400" />
           Catálogo de categorías de campañas
         </h2>
         <p className="text-xs text-slate-500 mt-0.5">
@@ -78,8 +78,8 @@ export function CategoryCatalogPanel() {
           maxLength={60}
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
-          placeholder="Nueva categoría (ej. Motocicletas)"
-          className="flex-1 min-w-[220px] rounded-lg border px-3 py-2 text-sm"
+          placeholder="Nueva categoría, ej. Motocicletas"
+          className="flex-1 min-w-[220px] rounded-lg border bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         />
         <button
           type="submit"
@@ -110,17 +110,19 @@ export function CategoryCatalogPanel() {
       {isLoading ? (
         <p className="text-xs text-slate-500">Cargando categorías...</p>
       ) : (
-        <div className="divide-y rounded-xl border border-slate-200">
+        <div className="divide-y rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
           {categories.map((cat) => (
             <div
               key={cat.id}
               className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm"
             >
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-slate-900">{cat.name}</span>
-                <span className="font-mono text-[11px] text-slate-400">({cat.slug})</span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-semibold text-slate-900 dark:text-slate-100">
+                  {cat.name}
+                </span>
+                <span className="text-xs text-slate-400 dark:text-slate-500">{cat.slug}</span>
                 {typeof cat._count?.campaigns === 'number' ? (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     {cat._count.campaigns}{' '}
                     {cat._count.campaigns === 1 ? 'campaña' : 'campañas'}
                   </span>
@@ -133,8 +135,8 @@ export function CategoryCatalogPanel() {
                 onClick={() => toggleMutation.mutate({ id: cat.id, isActive: !cat.isActive })}
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold active:scale-95 transition ${
                   cat.isActive
-                    ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                    : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                    ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300'
                 }`}
               >
                 {cat.isActive ? 'Activa' : 'Inactiva'}

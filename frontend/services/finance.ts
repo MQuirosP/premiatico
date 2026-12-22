@@ -35,6 +35,14 @@ export interface CampaignFinanceRow {
   totalCosts: number;
   netProfit: number;
   marginBps: number;
+  accountsReceivable: number;
+  accountsPayable: number;
+  defaultedUnpaid: number;
+  heldFunds: number;
+  realizedCashProfit: number;
+  pendingSellerOrdersCount: number;
+  unsettledSellersCount: number;
+  accountingClosed: boolean;
   expenses: CampaignExpenseRecord[];
 }
 
@@ -46,11 +54,34 @@ export interface CampaignsFinanceSummary {
     netRevenue: number;
     totalCosts: number;
     netProfit: number;
+    accountsReceivable: number;
+    accountsPayable: number;
+    defaultedUnpaid: number;
+    realizedCashProfit: number;
   };
 }
 
-export async function getCampaignsFinanceSummaryRequest(): Promise<CampaignsFinanceSummary> {
-  return apiRequest<CampaignsFinanceSummary>('/admin/finance/campaigns');
+export interface FinanceCampaignIndexItem {
+  id: string;
+  title: string;
+  slug: string;
+  status: string;
+  drawAt: string | null;
+  endAt: string;
+  accountingClosed: boolean;
+}
+
+export async function getFinanceCampaignIndexRequest(): Promise<{
+  campaigns: FinanceCampaignIndexItem[];
+}> {
+  return apiRequest<{ campaigns: FinanceCampaignIndexItem[] }>('/admin/finance/campaigns/index');
+}
+
+export async function getCampaignsFinanceSummaryRequest(
+  campaignId?: string,
+): Promise<CampaignsFinanceSummary> {
+  const qs = campaignId ? `?campaignId=${encodeURIComponent(campaignId)}` : '';
+  return apiRequest<CampaignsFinanceSummary>(`/admin/finance/campaigns${qs}`);
 }
 
 export async function createCampaignExpenseRequest(

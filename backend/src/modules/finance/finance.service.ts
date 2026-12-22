@@ -1,12 +1,52 @@
-import { CampaignExpenseCategory } from '@prisma/client';
 import { NotFoundError } from '../../core/errors.js';
 import { prisma } from '../../core/prisma.js';
 import { recordAuditLog } from '../audit/audit.service.js';
+import {
+  getOrComputeCampaignSnapshot,
+  refreshCampaignFinancialSnapshot,
+} from './campaign-snapshot.service.js';
 import type { CreateCampaignExpenseInput } from './finance.schema.js';
 
-export async function getCampaignsFinancialSummary() {
+export async function getFinanceCampaignIndex() {
   const campaigns = await prisma.campaign.findMany({
     where: { status: { not: 'CANCELLED' } },
+    orderBy: [{ createdAt: 'desc' }],
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      status: true,
+      drawAt: true,
+      endAt: true,
+      financialSnapshot: {
+        select: {
+          accountingClosed: true,
+        },
+      },
+    },
+  });
+
+  return {
+    campaigns: campaigns.map((c) => ({
+      id: c.id,
+      title: c.title,
+      slug: c.slug,
+      status: c.status,
+      drawAt: c.drawAt,
+      endAt: c.endAt,
+      accountingClosed:
+        c.financialSnapshot?.accountingClosed ??
+        (c.status === 'COMPLETED' || c.status === 'CLOSED'),
+    })),
+  };
+}
+
+export async function getCampaignsFinancialSummary(campaignId?: string) {
+  const campaigns = await prisma.campaign.findMany({
+    where: {
+      ...(campaignId ? { id: campaignId } : {}),
+      status: { not: 'CANCELLED' },
+    },
     orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
     select: {
       id: true,
@@ -22,103 +62,50 @@ export async function getCampaignsFinancialSummary() {
           createdBy: { select: { name: true } },
         },
       },
-      _count: {
-        select: {
-          participations: { where: { status: 'CONFIRMED' } },
-        },
-      },
+      financialSnapshot: true,
     },
   });
 
-  const campaignIds = campaigns.map((c) => c.id);
-  const groupedOrders =
-    campaignIds.length > 0
-      ? await prisma.order.groupBy({
-          by: ['campaignId', 'channel'],
-          where: {
-            campaignId: { in: campaignIds },
-            status: 'CONFIRMED',
-          },
-          _sum: {
-            totalAmount: true,
-            commissionAmount: true,
-          },
-          _count: {
-            _all: true,
-          },
-        })
-      : [];
+  const rows = await Promise.all(
+    campaigns.map(async (campaign) => {
+      const snap =
+        campaign.financialSnapshot ?? (await getOrComputeCampaignSnapshot(campaign.id));
 
-  const ordersByCampaign = new Map<string, typeof groupedOrders>();
-  for (const g of groupedOrders) {
-    const list = ordersByCampaign.get(g.campaignId) ?? [];
-    list.push(g);
-    ordersByCampaign.set(g.campaignId, list);
-  }
-
-  const rows = campaigns.map((campaign) => {
-    const groups = ordersByCampaign.get(campaign.id) ?? [];
-    let webRevenue = 0;
-    let sellerRevenue = 0;
-    let partnerRevenue = 0;
-    let sellerCommissions = 0;
-    let confirmedOrdersCount = 0;
-
-    for (const g of groups) {
-      const amount = g._sum.totalAmount ?? 0;
-      const commission = g._sum.commissionAmount ?? 0;
-      if (g.channel === 'WEB') webRevenue += amount;
-      else if (g.channel === 'SELLER') sellerRevenue += amount;
-      else if (g.channel === 'PARTNER') partnerRevenue += amount;
-      sellerCommissions += commission;
-      confirmedOrdersCount += g._count._all;
-    }
-
-    const grossRevenue = webRevenue + sellerRevenue + partnerRevenue;
-    const netRevenue = grossRevenue - sellerCommissions;
-
-    let prizeCosts = 0;
-    let marketingCosts = 0;
-    let operationalCosts = 0;
-    let otherCosts = 0;
-
-    for (const exp of campaign.expenses) {
-      if (exp.category === CampaignExpenseCategory.PRIZE) prizeCosts += exp.amount;
-      else if (exp.category === CampaignExpenseCategory.MARKETING) marketingCosts += exp.amount;
-      else if (exp.category === CampaignExpenseCategory.OPERATIONAL) operationalCosts += exp.amount;
-      else otherCosts += exp.amount;
-    }
-
-    const totalCosts = prizeCosts + marketingCosts + operationalCosts + otherCosts;
-    const netProfit = netRevenue - totalCosts;
-    const marginBps = netRevenue > 0 ? Math.round((netProfit * 10000) / netRevenue) : 0;
-
-    return {
-      campaignId: campaign.id,
-      title: campaign.title,
-      slug: campaign.slug,
-      status: campaign.status,
-      totalFichas: campaign.totalFichas,
-      confirmedFichas: campaign._count.participations,
-      drawAt: campaign.drawAt,
-      endAt: campaign.endAt,
-      confirmedOrdersCount,
-      webRevenue,
-      sellerRevenue,
-      partnerRevenue,
-      grossRevenue,
-      sellerCommissions,
-      netRevenue,
-      prizeCosts,
-      marketingCosts,
-      operationalCosts,
-      otherCosts,
-      totalCosts,
-      netProfit,
-      marginBps,
-      expenses: campaign.expenses,
-    };
-  });
+      return {
+        campaignId: campaign.id,
+        title: campaign.title,
+        slug: campaign.slug,
+        status: campaign.status,
+        totalFichas: campaign.totalFichas,
+        confirmedFichas: snap.confirmedFichas,
+        drawAt: campaign.drawAt,
+        endAt: campaign.endAt,
+        confirmedOrdersCount: snap.confirmedOrdersCount,
+        webRevenue: snap.webRevenue,
+        sellerRevenue: snap.sellerRevenue,
+        partnerRevenue: snap.partnerRevenue,
+        grossRevenue: snap.grossRevenue,
+        sellerCommissions: snap.sellerCommissions,
+        netRevenue: snap.netRevenue,
+        prizeCosts: snap.prizeCosts,
+        marketingCosts: snap.marketingCosts,
+        operationalCosts: snap.operationalCosts,
+        otherCosts: snap.otherCosts,
+        totalCosts: snap.totalCosts,
+        netProfit: snap.netProfit,
+        marginBps: snap.marginBps,
+        accountsReceivable: snap.accountsReceivable,
+        accountsPayable: snap.accountsPayable,
+        defaultedUnpaid: snap.defaultedUnpaid,
+        heldFunds: snap.heldFunds,
+        realizedCashProfit: snap.realizedCashProfit,
+        pendingSellerOrdersCount: snap.pendingSellerOrdersCount,
+        unsettledSellersCount: snap.unsettledSellersCount,
+        accountingClosed: snap.accountingClosed,
+        expenses: campaign.expenses,
+      };
+    }),
+  );
 
   const totals = rows.reduce(
     (acc, r) => ({
@@ -127,6 +114,10 @@ export async function getCampaignsFinancialSummary() {
       netRevenue: acc.netRevenue + r.netRevenue,
       totalCosts: acc.totalCosts + r.totalCosts,
       netProfit: acc.netProfit + r.netProfit,
+      accountsReceivable: acc.accountsReceivable + r.accountsReceivable,
+      accountsPayable: acc.accountsPayable + r.accountsPayable,
+      defaultedUnpaid: acc.defaultedUnpaid + r.defaultedUnpaid,
+      realizedCashProfit: acc.realizedCashProfit + r.realizedCashProfit,
     }),
     {
       grossRevenue: 0,
@@ -134,6 +125,10 @@ export async function getCampaignsFinancialSummary() {
       netRevenue: 0,
       totalCosts: 0,
       netProfit: 0,
+      accountsReceivable: 0,
+      accountsPayable: 0,
+      defaultedUnpaid: 0,
+      realizedCashProfit: 0,
     },
   );
 
@@ -166,6 +161,8 @@ export async function createCampaignExpense(params: {
     },
   });
 
+  await refreshCampaignFinancialSnapshot(params.campaignId);
+
   await recordAuditLog({
     actorId: params.actorId,
     action: 'CAMPAIGN_EXPENSE_CREATED',
@@ -191,6 +188,7 @@ export async function deleteCampaignExpense(params: { expenseId: string; actorId
   }
 
   await prisma.campaignExpense.delete({ where: { id: existing.id } });
+  await refreshCampaignFinancialSnapshot(existing.campaignId);
 
   await recordAuditLog({
     actorId: params.actorId,

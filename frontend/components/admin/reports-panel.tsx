@@ -12,8 +12,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { AppSelect } from '@/components/ui/app-select';
-import { PremiumDatePicker } from '@/components/ui/premium-date-time-picker';
+import { DependentPeriodFilter } from '@/components/admin/dependent-period-filter';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { downloadSellerLedgerPdf } from '@/lib/seller-ledger-pdf';
 import { formatCRC } from '@/lib/utils';
@@ -108,12 +107,6 @@ export function ReportsPanel() {
 
   const sellers = commissionMatrix?.sellers ?? [];
 
-  useEffect(() => {
-    if (!sellerId && sellers.length > 0) {
-      setSellerId(sellers[0]!.id);
-    }
-  }, [sellerId, sellers]);
-
   const { data: ledgerData, isLoading: loadingLedger } = useQuery({
     queryKey: ['admin-report-seller-ledger', sellerId, campaignId, fromDate, toDate],
     queryFn: () =>
@@ -134,10 +127,8 @@ export function ReportsPanel() {
         from: fromDate || undefined,
         to: toDate || undefined,
       }),
-    enabled: reportKind !== 'LEDGER',
+    enabled: reportKind !== 'LEDGER' && Boolean(campaignId),
   });
-
-  const hasFilters = Boolean(campaignId || fromDate || toDate);
 
   const handleExportLedgerCsv = () => {
     if (!ledgerData) return;
@@ -308,80 +299,39 @@ export function ReportsPanel() {
         </div>
       </div>
 
-      {/* Filtros comunes */}
-      <div className="rounded-xl border bg-white p-4 shadow-sm grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end print:hidden dark:border-slate-800 dark:bg-slate-900">
-        {reportKind === 'LEDGER' ? (
-          <div>
-            <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
-              Vendedor
-            </label>
-            <AppSelect
-              value={sellerId}
-              onChange={setSellerId}
-              ariaLabel="Vendedor"
-              placeholder="Seleccionar vendedor"
-              options={sellers.map((s) => ({
-                value: s.id,
-                label: s.name,
-                hint: s.email,
-              }))}
-            />
-          </div>
-        ) : null}
-
-        <div>
-          <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
-            Campaña
-          </label>
-          <AppSelect
-            value={campaignId}
-            onChange={setCampaignId}
-            ariaLabel="Campaña"
-            options={[
-              { value: '', label: 'Todas las campañas' },
-              ...campaigns.map((c) => ({ value: c.id, label: c.title })),
-            ]}
-          />
-        </div>
-
-        <div>
-          <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
-            Desde
-          </label>
-          <PremiumDatePicker label="Fecha inicial" value={fromDate} onChange={setFromDate} />
-        </div>
-
-        <div className="flex items-end gap-2">
-          <div className="flex-1">
-            <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
-              Hasta
-            </label>
-            <PremiumDatePicker label="Fecha final" value={toDate} onChange={setToDate} />
-          </div>
-          {hasFilters ? (
-            <button
-              type="button"
-              onClick={() => {
-                setCampaignId('');
-                setFromDate('');
-                setToDate('');
-              }}
-              title="Limpiar filtros"
-              className="h-10 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50 active:scale-95 transition"
-            >
-              <RotateCcw className="h-4 w-4" />
-            </button>
-          ) : null}
-        </div>
+      {/* Filtros comunes con dependencia */}
+      <div className="print:hidden">
+        <DependentPeriodFilter
+          sellers={reportKind === 'LEDGER' ? sellers : undefined}
+          sellerId={reportKind === 'LEDGER' ? sellerId : ''}
+          onSellerChange={reportKind === 'LEDGER' ? setSellerId : undefined}
+          sellerPlaceholder="Seleccionar vendedor..."
+          campaigns={campaigns}
+          campaignId={campaignId}
+          onCampaignChange={setCampaignId}
+          campaignPlaceholder={
+            reportKind === 'LEDGER'
+              ? 'Todas las campañas del vendedor'
+              : 'Seleccionar campaña...'
+          }
+          fromDate={fromDate}
+          toDate={toDate}
+          onFromDateChange={setFromDate}
+          onToDateChange={setToDate}
+        />
       </div>
 
       {/* REPORTE 1: KARDEX DE VENDEDOR */}
       {reportKind === 'LEDGER' ? (
-        loadingLedger ? (
+        !sellerId ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
+            Seleccioná un vendedor para consultar su estado de cuenta detallado y habilitar el filtro de fechas.
+          </div>
+        ) : loadingLedger ? (
           <TableSkeleton rows={6} columns={6} />
         ) : !ledgerData ? (
           <div className="rounded-xl border bg-white p-8 text-center text-sm text-slate-500">
-            Seleccioná un vendedor para ver su estado de cuenta detallado.
+            No se encontraron movimientos para este vendedor.
           </div>
         ) : (
           <div className="space-y-4">
@@ -660,6 +610,10 @@ export function ReportsPanel() {
             </div>
           </div>
         )
+      ) : !campaignId ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
+          Seleccioná una campaña arriba para generar el reporte contable o de conciliación SINPE y habilitar el rango de fechas.
+        </div>
       ) : loadingAccounting ? (
         <TableSkeleton rows={6} columns={5} />
       ) : !accountingData ? null : reportKind === 'ACCOUNTING' ? (

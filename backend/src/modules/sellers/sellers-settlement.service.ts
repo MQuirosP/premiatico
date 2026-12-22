@@ -2,6 +2,10 @@ import { AdminRole, type SellerMovementType, type SellerSettlementStatus } from 
 import { ConflictError, NotFoundError, ValidationError } from '../../core/errors.js';
 import { prisma } from '../../core/prisma.js';
 import { recordAuditLog } from '../audit/audit.service.js';
+import {
+  getOrComputeCampaignSnapshot,
+  refreshCampaignFinancialSnapshot,
+} from '../finance/campaign-snapshot.service.js';
 import type { SettleSellerCampaignInput } from './sellers.schema.js';
 import { appendSellerMovement } from './sellers.service.js';
 
@@ -251,8 +255,7 @@ export async function getCampaignSettlementSummary(campaignId: string) {
     .filter(
       (r) =>
         r.rowStatus !== 'NO_ACTIVITY' ||
-        r.pendingOrdersCount > 0 ||
-        r.seller.isActive,
+        r.pendingOrdersCount > 0,
     );
 
   const totals = rows.reduce(
@@ -282,6 +285,97 @@ export async function getCampaignSettlementSummary(campaignId: string) {
   );
 
   return { campaign, rows, totals };
+}
+
+export async function getSettlementsOverview() {
+  const campaigns = await prisma.campaign.findMany({
+    where: { status: { not: 'CANCELLED' } },
+    orderBy: [{ createdAt: 'desc' }],
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      status: true,
+      endAt: true,
+      drawAt: true,
+      financialSnapshot: true,
+      sellerSettlements: {
+        where: { status: { in: ['SETTLED', 'DEFAULTED'] } },
+        orderBy: [{ settledAt: 'desc' }],
+        take: 1,
+        select: { settledAt: true },
+      },
+    },
+  });
+
+  const campaignSummaries = (
+    await Promise.all(
+      campaigns.map(async (campaign) => {
+        const snap =
+          campaign.financialSnapshot ?? (await getOrComputeCampaignSnapshot(campaign.id));
+
+        const hasAnyActivity =
+          snap.unsettledSellersCount > 0 ||
+          snap.settledSellersCount > 0 ||
+          snap.defaultedSellersCount > 0 ||
+          snap.pendingSellerOrdersCount > 0;
+
+        if (!hasAnyActivity) return null;
+
+        const accountingStatus: 'OPEN' | 'SETTLED' = snap.accountingClosed ? 'SETTLED' : 'OPEN';
+
+        return {
+          campaign: {
+            id: campaign.id,
+            title: campaign.title,
+            slug: campaign.slug,
+            status: campaign.status,
+            endAt: campaign.endAt,
+            drawAt: campaign.drawAt,
+          },
+          accountingStatus,
+          pendingSellersCount: snap.unsettledSellersCount,
+          settledSellersCount: snap.settledSellersCount,
+          defaultedSellersCount: snap.defaultedSellersCount,
+          pendingOrdersCount: snap.pendingSellerOrdersCount,
+          grossSales: snap.sellerRevenue,
+          commissionEarned: snap.sellerCommissions,
+          collectedTotal: snap.collectedTotal,
+          paidOutTotal: snap.paidOutTotal,
+          pendingCollect: snap.accountsReceivable,
+          pendingPayout: snap.accountsPayable,
+          defaultedUnpaidTotal: snap.defaultedUnpaid,
+          lastSettledAt: campaign.sellerSettlements[0]?.settledAt ?? null,
+        };
+      }),
+    )
+  ).filter((item): item is NonNullable<typeof item> => item !== null);
+
+  const pendingCampaigns = campaignSummaries.filter((c) => c.accountingStatus === 'OPEN');
+  const settledCampaigns = campaignSummaries.filter((c) => c.accountingStatus === 'SETTLED');
+
+  const totals = campaignSummaries.reduce(
+    (acc, c) => ({
+      pendingCampaignsCount: acc.pendingCampaignsCount + (c.accountingStatus === 'OPEN' ? 1 : 0),
+      settledCampaignsCount: acc.settledCampaignsCount + (c.accountingStatus === 'SETTLED' ? 1 : 0),
+      pendingCollect: acc.pendingCollect + c.pendingCollect,
+      pendingPayout: acc.pendingPayout + c.pendingPayout,
+      defaultedUnpaidTotal: acc.defaultedUnpaidTotal + c.defaultedUnpaidTotal,
+      collectedTotal: acc.collectedTotal + c.collectedTotal,
+      paidOutTotal: acc.paidOutTotal + c.paidOutTotal,
+    }),
+    {
+      pendingCampaignsCount: 0,
+      settledCampaignsCount: 0,
+      pendingCollect: 0,
+      pendingPayout: 0,
+      defaultedUnpaidTotal: 0,
+      collectedTotal: 0,
+      paidOutTotal: 0,
+    },
+  );
+
+  return { pendingCampaigns, settledCampaigns, totals };
 }
 
 export async function settleSellerCampaign(
@@ -459,6 +553,9 @@ export async function settleSellerCampaign(
     );
 
     return settlement;
+  }).then(async (settlement) => {
+    await refreshCampaignFinancialSnapshot(campaign.id);
+    return settlement;
   });
 }
 
@@ -543,6 +640,9 @@ export async function reverseSellerCampaignSettlement(params: {
       tx,
     );
 
+    return updated;
+  }).then(async (updated) => {
+    await refreshCampaignFinancialSnapshot(updated.campaignId);
     return updated;
   });
 }

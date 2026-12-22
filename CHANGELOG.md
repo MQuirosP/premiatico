@@ -2,6 +2,29 @@
 
 Todos los cambios notables de **Premiático** se documentan en este archivo.
 
+## [1.7.0] - 2026-12-22
+
+### Agregado
+
+- **Tabla Acumuladora Financiera (`CampaignFinancialSnapshot`)**:
+  - Nuevo modelo en Prisma (`20261222133000_add_campaign_financial_snapshot`) que consolida por campaña ingresos por canal, comisiones, costos, cuentas por cobrar, comisiones por pagar, saldo incobrable, caja neta realizada y estado de cierre contable (`accountingClosed`).
+  - Nuevo servicio `backend/src/modules/finance/campaign-snapshot.service.ts` con refresco dirigido ante eventos financieros y lectura O(1) con backfill automático.
+- **Liquidaciones Independientes por Campaña y Vendedor (`Por liquidar` vs. `Liquidados`)**:
+  - Nuevo endpoint `GET /api/v1/admin/sellers/settlements/overview` respaldado por `CampaignFinancialSnapshot`.
+  - Soporte completo para liquidar campañas `CLOSED` y `COMPLETED`, anular órdenes no confirmadas pendientes en campañas cerradas/completadas y generar **Acta Contable de Liquidación (PDF)** (`downloadSettlementCertificatePdf`) tanto en administración como en `/admin/mi-caja`.
+- **Filtro Progresivo Dependiente (`DependentPeriodFilter`) y Catálogo Dedicado (`/admin/categorias`)**:
+  - Nuevo componente reutilizable `frontend/components/admin/dependent-period-filter.tsx` que inicia las vistas limpias sin totales globales mezclados y habilita el rango de fechas únicamente tras seleccionar campaña o vendedor.
+  - Nueva ruta `/admin/categorias` bajo **Catálogo y Clientes**, removiendo la pestaña `Catálogo` de `/admin/configuracion` (con redirección automática desde `?tab=catalogo`).
+
+### Cambiado
+
+- **Menú Lateral Consolidado y Renombrado de Registros del Sistema (`/admin`)**:
+  - Reorganización del sidebar administrativo en 4 accesos directos diarios y 3 submenús colapsables (**Catálogo y Clientes**, **Finanzas y Caja**, **Sistema**).
+  - Centralización de **Reportería Contable** dentro de `/admin/finanzas?tab=reportes` y renombrado de `/admin/auditoria` a **Registros del sistema** (solo bitácora técnica del servidor).
+- **Finanzas por Campaña y Refinamiento `/frontend-design`**:
+  - Nuevo endpoint liviano `GET /api/v1/admin/finance/campaigns/index` y soporte `?campaignId=` en `GET /api/v1/admin/finance/campaigns`.
+  - Reemplazo de tarjetas repetitivas en `/admin/finanzas` por 2 paneles contables estructurados (**Estado de resultados** + **Conciliación de caja**), etiquetas en Sentence case, eliminación de siglas/paréntesis en selectores y mejoras de UX en caja, sorteos Flash y footer editorial.
+
 ## [1.6.1] - 2026-12-19
 
 ### Agregado

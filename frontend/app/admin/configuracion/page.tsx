@@ -20,14 +20,12 @@ import {
   Smartphone,
   Sparkles,
   Sun,
-  Tag,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { AdminUsersPanel } from '@/components/admin/admin-users-panel';
-import { CategoryCatalogPanel } from '@/components/admin/category-catalog-panel';
 import { ChangePasswordCard } from '@/components/admin/change-password-card';
 import { useTheme } from '@/components/theme-provider';
 import { FacebookIcon, InstagramIcon } from '@/components/ui/brand-icons';
@@ -54,7 +52,6 @@ type SettingsTabId =
   | 'legal'
   | 'pagos'
   | 'redes'
-  | 'catalogo'
   | 'seguridad';
 
 const SETTINGS_TABS: Array<{
@@ -67,7 +64,6 @@ const SETTINGS_TABS: Array<{
   { id: 'legal', label: 'Empresa y Legal', icon: Building2 },
   { id: 'pagos', label: 'Pagos SINPE', icon: Smartphone },
   { id: 'redes', label: 'Redes y Soporte', icon: Share2 },
-  { id: 'catalogo', label: 'Catálogo', icon: Tag },
   { id: 'seguridad', label: 'Seguridad y Equipo', icon: ShieldCheck },
 ];
 
@@ -113,8 +109,15 @@ function ConfiguracionContent() {
   const searchParams = useSearchParams();
   const { theme, resolvedTheme, setTheme } = useTheme();
 
-  const rawTab = searchParams.get('tab') as SettingsTabId | null;
-  const activeTab: SettingsTabId = rawTab && VALID_TABS.has(rawTab) ? rawTab : 'apariencia';
+  const rawTab = searchParams.get('tab');
+  const activeTab: SettingsTabId =
+    rawTab && VALID_TABS.has(rawTab as SettingsTabId) ? (rawTab as SettingsTabId) : 'apariencia';
+
+  useEffect(() => {
+    if (rawTab === 'catalogo') {
+      router.replace('/admin/categorias');
+    }
+  }, [rawTab, router]);
 
   const [sinpePhone, setSinpePhone] = useState('');
   const [sinpeHolderName, setSinpeHolderName] = useState('');
@@ -985,9 +988,6 @@ function ConfiguracionContent() {
           </div>
         </div>
       ) : null}
-
-      {/* TAB 4: Catálogo */}
-      {!isSeller && effectiveActiveTab === 'catalogo' ? <CategoryCatalogPanel /> : null}
 
       {/* TAB: Web Pública */}
       {!isSeller && effectiveActiveTab === 'web' ? (

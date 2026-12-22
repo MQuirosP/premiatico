@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError, ValidationError } from '../../core/errors
 import { sliceCursorPage, type CursorPage } from '../../core/pagination.js';
 import { prisma } from '../../core/prisma.js';
 import { recordAuditLog } from '../audit/audit.service.js';
+import { refreshCampaignFinancialSnapshot } from '../finance/campaign-snapshot.service.js';
 import { sendRichOrderEmail } from '../notifications/ficha-card.service.js';
 import { sendOrderNotification } from '../notifications/notifications.service.js';
 import { appendSellerMovement } from '../sellers/sellers.service.js';
@@ -255,6 +256,8 @@ export async function approvePayment(params: {
       confirmedAt: now,
     };
   });
+
+  await refreshCampaignFinancialSnapshot(result.order.campaignId);
 
   await sendRichOrderEmail({
     order: result.order,
@@ -520,6 +523,8 @@ export async function rejectPayment(params: {
       <p>Las fichas asociadas fueron liberadas. Si creés que hubo un error, contactanos para ayudarte.</p>`,
     });
   }
+
+  await refreshCampaignFinancialSnapshot(result.order.campaignId);
 
   return result.payment;
 }

@@ -6,19 +6,22 @@ import {
   Ban,
   CheckCircle2,
   Download,
+  FileText,
   Loader2,
   RotateCcw,
   ShieldAlert,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
+import { downloadSettlementCertificatePdf } from '@/lib/seller-ledger-pdf';
 import { formatCRC } from '@/lib/utils';
 import {
   getCampaignSettlementSummaryRequest,
+  getSettlementsOverviewRequest,
   reverseSellerCampaignSettlementRequest,
   settleSellerCampaignRequest,
   type CampaignSellerSettlementRowStatus,
@@ -27,6 +30,7 @@ import {
 
 interface SellerSettlementsPanelProps {
   campaigns: Array<{ id: string; title: string; slug: string; status: string }>;
+  initialCampaignId?: string;
   onFeedback: (msg: { type: 'ok' | 'err'; text: string }) => void;
 }
 
@@ -70,9 +74,22 @@ function formatSignedBalance(amount: number) {
   return formatCRC(0);
 }
 
-export function SellerSettlementsPanel({ campaigns, onFeedback }: SellerSettlementsPanelProps) {
+const CAMPAIGN_STATUS_LABEL: Record<string, string> = {
+  COMPLETED: 'Completada',
+  CLOSED: 'Cerrada',
+  ACTIVE: 'Activa',
+  PAUSED: 'Pausada',
+  DRAFT: 'Borrador',
+};
+
+export function SellerSettlementsPanel({
+  campaigns: _campaigns,
+  initialCampaignId,
+  onFeedback,
+}: SellerSettlementsPanelProps) {
   const queryClient = useQueryClient();
-  const [selectedCampaignId, setSelectedCampaignId] = useState('');
+  const [viewFilter, setViewFilter] = useState<'OPEN' | 'SETTLED'>('OPEN');
+  const [selectedCampaignId, setSelectedCampaignId] = useState(initialCampaignId ?? '');
   const [actionModal, setActionModal] = useState<{
     mode: 'SETTLE' | 'DEFAULT_BLOCK';
     row: CampaignSettlementSummaryRow;
@@ -83,14 +100,40 @@ export function SellerSettlementsPanel({ campaigns, onFeedback }: SellerSettleme
   const [reverseReason, setReverseReason] = useState('');
   const [modalError, setModalError] = useState<string | null>(null);
 
+  const { data: overview, isLoading: overviewLoading } = useQuery({
+    queryKey: ['admin-seller-settlements-overview'],
+    queryFn: getSettlementsOverviewRequest,
+  });
+
   useEffect(() => {
-    if (selectedCampaignId || campaigns.length === 0) return;
-    const preferred =
-      campaigns.find((c) => c.status === 'CLOSED') ??
-      campaigns.find((c) => c.status === 'COMPLETED') ??
-      campaigns[0];
-    if (preferred) setSelectedCampaignId(preferred.id);
-  }, [campaigns, selectedCampaignId]);
+    if (initialCampaignId) {
+      setSelectedCampaignId(initialCampaignId);
+    }
+  }, [initialCampaignId]);
+
+  const availableCampaigns = useMemo(() => {
+    if (!overview) return [];
+    if (viewFilter === 'OPEN') {
+      return overview.pendingCampaigns;
+    }
+    return [
+      ...overview.settledCampaigns,
+      ...overview.pendingCampaigns.filter(
+        (c) => c.settledSellersCount + c.defaultedSellersCount > 0,
+      ),
+    ];
+  }, [overview, viewFilter]);
+
+  useEffect(() => {
+    if (availableCampaigns.length === 0) {
+      if (selectedCampaignId && overview) setSelectedCampaignId('');
+      return;
+    }
+    const stillVisible = availableCampaigns.some((c) => c.campaign.id === selectedCampaignId);
+    if (!stillVisible) {
+      setSelectedCampaignId(availableCampaigns[0]!.campaign.id);
+    }
+  }, [availableCampaigns, selectedCampaignId, overview]);
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-seller-settlements', selectedCampaignId],
@@ -126,9 +169,11 @@ export function SellerSettlementsPanel({ campaigns, onFeedback }: SellerSettleme
       void queryClient.invalidateQueries({
         queryKey: ['admin-seller-settlements', selectedCampaignId],
       });
+      void queryClient.invalidateQueries({ queryKey: ['admin-seller-settlements-overview'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-sellers-report'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-sellers-commissions'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-seller-account'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-finance-campaigns'] });
     },
     onError: (err) => {
       setModalError(
@@ -159,9 +204,11 @@ export function SellerSettlementsPanel({ campaigns, onFeedback }: SellerSettleme
       void queryClient.invalidateQueries({
         queryKey: ['admin-seller-settlements', selectedCampaignId],
       });
+      void queryClient.invalidateQueries({ queryKey: ['admin-seller-settlements-overview'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-sellers-report'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-sellers-commissions'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-seller-account'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-finance-campaigns'] });
     },
     onError: (err) => {
       setModalError(
@@ -219,109 +266,217 @@ export function SellerSettlementsPanel({ campaigns, onFeedback }: SellerSettleme
     URL.revokeObjectURL(url);
   };
 
+  const visibleRows = useMemo(() => {
+    if (!data) return [];
+    if (viewFilter === 'OPEN') {
+      return data.rows.filter(
+        (r) => r.rowStatus !== 'SETTLED' && r.rowStatus !== 'DEFAULTED',
+      );
+    }
+    return data.rows.filter(
+      (r) => r.rowStatus === 'SETTLED' || r.rowStatus === 'DEFAULTED',
+    );
+  }, [data, viewFilter]);
+
+  const handleDownloadActa = async (r: CampaignSettlementSummaryRow) => {
+    if (!data || !r.activeSettlement) return;
+    await downloadSettlementCertificatePdf({
+      campaignTitle: data.campaign.title,
+      sellerName: r.seller.name,
+      sellerEmail: r.seller.email,
+      status: r.activeSettlement.status,
+      settledAt: r.activeSettlement.settledAt,
+      settledByName: r.activeSettlement.settledBy?.name ?? null,
+      grossSales: r.activeSettlement.grossSales,
+      cashSales: r.activeSettlement.cashSales,
+      sinpeSales: r.activeSettlement.sinpeSales,
+      commissionEarned: r.activeSettlement.commissionEarned,
+      netCashToCollect: r.activeSettlement.netCashToCollect,
+      priorCollections: r.activeSettlement.priorCollections,
+      priorPayouts: r.activeSettlement.priorPayouts,
+      settledAmount: r.activeSettlement.settledAmount,
+      unpaidAmount: r.activeSettlement.unpaidAmount,
+      heldFundAmount: r.activeSettlement.heldFundAmount,
+      fundReturnedAmount: r.activeSettlement.fundReturnedAmount,
+      notes: r.activeSettlement.notes,
+    });
+  };
+
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border bg-white p-4 shadow-sm flex flex-col sm:flex-row sm:items-end justify-between gap-3 dark:border-slate-800 dark:bg-slate-900">
-        <div className="w-full sm:max-w-sm">
-          <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
-            Campaña a liquidar
-          </label>
-          <AppSelect
-            value={selectedCampaignId}
-            onChange={setSelectedCampaignId}
-            ariaLabel="Seleccionar campaña para liquidación"
-            searchable={campaigns.length > 5}
-            searchPlaceholder="Buscar campaña..."
-            options={campaigns.map((c) => {
-              const statusLabel =
-                c.status === 'COMPLETED'
-                  ? 'Completada'
-                  : c.status === 'CLOSED'
-                    ? 'Cerrada'
-                    : c.status === 'ACTIVE'
-                      ? 'Activa'
-                      : c.status === 'PAUSED'
-                        ? 'Pausada'
-                        : c.status === 'DRAFT'
-                          ? 'Borrador'
-                          : c.status;
-              return {
-                value: c.id,
-                label: `${c.title} (${statusLabel})`,
-              };
-            })}
-          />
-        </div>
-        {data ? (
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Exportar CSV
-          </button>
-        ) : null}
-      </div>
-
-      {data ? (
+      {/* KPIs contables globales */}
+      {overview ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-[11px] font-bold uppercase text-slate-400">
-              Vendido (vendedores)
-            </span>
-            <p className="text-xl font-extrabold text-slate-900 dark:text-slate-100 mt-1 tabular-nums">
-              {formatCRC(data.totals.grossSales)}
-            </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Comisiones: {formatCRC(data.totals.commissionEarned)}
-            </p>
-          </div>
-          <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-[11px] font-bold uppercase text-slate-400">
-              Pendiente por cobrar
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Por cobrar a vendedores
             </span>
             <p className="text-xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">
-              {formatCRC(data.totals.pendingCollect)}
+              {formatCRC(overview.totals.pendingCollect)}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              {overview.totals.pendingCampaignsCount} campaña(s) por liquidar
             </p>
           </div>
           <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-[11px] font-bold uppercase text-slate-400">
-              Pendiente por pagar
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Comisiones por pagar
             </span>
             <p className="text-xl font-extrabold text-amber-700 dark:text-amber-400 mt-1 tabular-nums">
-              {formatCRC(data.totals.pendingPayout)}
+              {formatCRC(overview.totals.pendingPayout)}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Ventas SINPE pendientes</p>
+          </div>
+          <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Cobrado histórico
+            </span>
+            <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 mt-1 tabular-nums">
+              {formatCRC(overview.totals.collectedTotal)}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Giros: {formatCRC(overview.totals.paidOutTotal)}
             </p>
           </div>
           <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-[11px] font-bold uppercase text-slate-400">
-              Estado del cierre
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Cierres e incobrables
             </span>
             <p className="text-sm font-bold text-slate-900 dark:text-slate-100 mt-1.5">
-              {data.totals.settledCount} liquidados · {data.totals.pendingCount} pendientes
+              {overview.totals.settledCampaignsCount} campaña(s) cerradas
             </p>
-            {data.totals.defaultedCount > 0 ? (
+            {overview.totals.defaultedUnpaidTotal > 0 ? (
               <p className="text-xs font-bold text-red-600 dark:text-red-400 mt-0.5">
-                {data.totals.defaultedCount} bloqueado(s) por impago
+                Impago: {formatCRC(overview.totals.defaultedUnpaidTotal)}
               </p>
-            ) : null}
+            ) : (
+              <p className="text-[11px] text-slate-500 mt-0.5">Sin saldos incobrables</p>
+            )}
           </div>
         </div>
       ) : null}
 
-      {isLoading ? (
+      {/* Sub-pestañas Por liquidar vs Liquidados + Selector de campaña */}
+      <div className="rounded-2xl border bg-white p-4 shadow-sm space-y-3 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex rounded-xl border bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => setViewFilter('OPEN')}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                viewFilter === 'OPEN'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+              }`}
+            >
+              Por liquidar ({overview?.pendingCampaigns.length ?? 0})
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewFilter('SETTLED')}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                viewFilter === 'SETTLED'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+              }`}
+            >
+              Liquidados ({overview?.settledCampaigns.length ?? 0})
+            </button>
+          </div>
+
+          {data ? (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Exportar CSV
+            </button>
+          ) : null}
+        </div>
+
+        {availableCampaigns.length > 0 ? (
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="w-full sm:max-w-md">
+              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                {viewFilter === 'OPEN' ? 'Campaña con saldos por liquidar' : 'Campaña liquidada'}
+              </label>
+              <AppSelect
+                value={selectedCampaignId}
+                onChange={setSelectedCampaignId}
+                ariaLabel="Seleccionar campaña para liquidación"
+                searchable={availableCampaigns.length > 5}
+                searchPlaceholder="Buscar campaña..."
+                options={availableCampaigns.map((item) => {
+                  const statusLabel =
+                    CAMPAIGN_STATUS_LABEL[item.campaign.status] ?? item.campaign.status;
+                  const countHint =
+                    viewFilter === 'OPEN'
+                      ? `${item.pendingSellersCount} pend.`
+                      : `${item.settledSellersCount} liq.${item.defaultedSellersCount > 0 ? ` · ${item.defaultedSellersCount} impago` : ''}`;
+                  return {
+                    value: item.campaign.id,
+                    label: item.campaign.title,
+                    hint: `${statusLabel} · ${countHint}`,
+                  };
+                })}
+              />
+            </div>
+
+            {data && viewFilter === 'OPEN' && data.totals.settledCount + data.totals.defaultedCount > 0 ? (
+              <p className="text-xs text-slate-500">
+                Esta campaña ya tiene{' '}
+                <strong className="text-slate-700 dark:text-slate-200">
+                  {data.totals.settledCount + data.totals.defaultedCount}
+                </strong>{' '}
+                vendedor(es) en la pestaña{' '}
+                <button
+                  type="button"
+                  onClick={() => setViewFilter('SETTLED')}
+                  className="font-bold text-blue-600 hover:underline dark:text-blue-400"
+                >
+                  Liquidados
+                </button>
+                .
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {overviewLoading ? (
         <TableSkeleton rows={4} />
-      ) : !data || data.rows.length === 0 ? (
+      ) : availableCampaigns.length === 0 ? (
+        <div className="rounded-2xl border bg-white p-8 text-center space-y-2 dark:border-slate-800 dark:bg-slate-900">
+          <CheckCircle2 className="h-8 w-8 mx-auto text-emerald-500" />
+          <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            {viewFilter === 'OPEN'
+              ? 'No hay campañas pendientes de liquidar'
+              : 'Aún no hay campañas liquidadas'}
+          </p>
+          <p className="text-xs text-slate-500">
+            {viewFilter === 'OPEN'
+              ? 'Todas las campañas con actividad de vendedores están cerradas contablemente. Podés consultarlas en la pestaña Liquidados.'
+              : 'Cuando liquides a todos los vendedores de una campaña, aparecerá archivada aquí con su Acta PDF.'}
+          </p>
+        </div>
+      ) : isLoading ? (
+        <TableSkeleton rows={4} />
+      ) : !data || visibleRows.length === 0 ? (
         <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-          No hay vendedores con actividad en esta campaña.
+          {viewFilter === 'OPEN'
+            ? 'No quedan vendedores pendientes en esta campaña.'
+            : 'No hay liquidaciones registradas en esta campaña.'}
         </div>
       ) : (
         <div className="rounded-2xl border bg-white shadow-sm overflow-hidden dark:border-slate-800 dark:bg-slate-900">
           {/* Móvil */}
           <div className="divide-y sm:hidden dark:divide-slate-800">
-            {data.rows.map((r) => {
+            {visibleRows.map((r) => {
               const meta = ROW_STATUS_META[r.rowStatus];
               const canSettle = r.rowStatus !== 'SETTLED' && r.rowStatus !== 'DEFAULTED';
+              const canRecover = r.rowStatus === 'DEFAULTED';
               const canBlock = r.rowStatus !== 'DEFAULTED' && r.seller.isActive;
               const canReverse = Boolean(r.activeSettlement);
 
@@ -370,13 +525,23 @@ export function SellerSettlementsPanel({ campaigns, onFeedback }: SellerSettleme
                       </span>
                     </div>
                     <div className="flex items-center gap-1">
-                      {canSettle ? (
+                      {r.activeSettlement ? (
                         <ActionIconButton
-                          label="Liquidar campaña"
+                          label="Descargar Acta PDF"
+                          tone="blue"
+                          onClick={() => void handleDownloadActa(r)}
+                        >
+                          <FileText className="h-4 w-4" />
+                        </ActionIconButton>
+                      ) : null}
+                      {canSettle || canRecover ? (
+                        <ActionIconButton
+                          label={canRecover ? 'Recuperar / Liquidar deuda' : 'Liquidar campaña'}
                           tone="emerald"
                           onClick={() => {
                             setIncludeFundReturn(false);
                             setActionNotes('');
+                            setModalError(null);
                             setActionModal({ mode: 'SETTLE', row: r });
                           }}
                         >
@@ -390,6 +555,7 @@ export function SellerSettlementsPanel({ campaigns, onFeedback }: SellerSettleme
                           onClick={() => {
                             setIncludeFundReturn(false);
                             setActionNotes('');
+                            setModalError(null);
                             setActionModal({ mode: 'DEFAULT_BLOCK', row: r });
                           }}
                         >
@@ -402,6 +568,7 @@ export function SellerSettlementsPanel({ campaigns, onFeedback }: SellerSettleme
                           tone="slate"
                           onClick={() => {
                             setReverseReason('');
+                            setModalError(null);
                             setReverseTarget(r);
                           }}
                         >
@@ -431,9 +598,10 @@ export function SellerSettlementsPanel({ campaigns, onFeedback }: SellerSettleme
                 </tr>
               </thead>
               <tbody className="divide-y dark:divide-slate-800">
-                {data.rows.map((r) => {
+                {visibleRows.map((r) => {
                   const meta = ROW_STATUS_META[r.rowStatus];
                   const canSettle = r.rowStatus !== 'SETTLED' && r.rowStatus !== 'DEFAULTED';
+                  const canRecover = r.rowStatus === 'DEFAULTED';
                   const canBlock = r.rowStatus !== 'DEFAULTED' && r.seller.isActive;
                   const canReverse = Boolean(r.activeSettlement);
 
@@ -486,9 +654,18 @@ export function SellerSettlementsPanel({ campaigns, onFeedback }: SellerSettleme
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center justify-end gap-1">
-                          {canSettle ? (
+                          {r.activeSettlement ? (
                             <ActionIconButton
-                              label="Liquidar campaña"
+                              label="Descargar Acta PDF"
+                              tone="blue"
+                              onClick={() => void handleDownloadActa(r)}
+                            >
+                              <FileText className="h-4 w-4" />
+                            </ActionIconButton>
+                          ) : null}
+                          {canSettle || canRecover ? (
+                            <ActionIconButton
+                              label={canRecover ? 'Recuperar / Liquidar deuda' : 'Liquidar campaña'}
                               tone="emerald"
                               onClick={() => {
                                 setIncludeFundReturn(false);

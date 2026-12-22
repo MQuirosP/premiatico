@@ -237,11 +237,16 @@
 | `GET` | `/api/v1/admin/sellers/:id/account` | Staff | Estado de cuenta y movimientos de caja paginados por cursor de un vendedor. |
 | `POST` | `/api/v1/admin/sellers/:id/movements` | Staff | Registra un movimiento manual en caja (`OPENING_FUND`, `FUND_RETURN`, `COLLECTION`, `PAYOUT`, `ADJUSTMENT`). |
 | `POST` | `/api/v1/admin/sellers/:id/movements/:movementId/reverse` | Staff | Reversa un movimiento manual mediante un contra-asiento contable auditable (`ORDER_REVERSAL` / `ADJUSTMENT`). |
+| `GET` | `/api/v1/admin/sellers/settlements/overview` | Staff | Resumen global de campañas `OPEN` (por liquidar) y `SETTLED` (cerradas contablemente) desde `CampaignFinancialSnapshot`. |
+| `GET` | `/api/v1/admin/sellers/settlements` | Staff | Detalle por vendedor para liquidación de una campaña (`?campaignId=...`). |
+| `POST` | `/api/v1/admin/sellers/settlements` | Staff | Registra una liquidación (`SETTLE`) o bloqueo por impago (`DEFAULT_BLOCK`) para `(campaignId, sellerId)`. |
+| `POST` | `/api/v1/admin/sellers/settlements/:settlementId/reverse` | Staff | Reversa una liquidación previa y sus movimientos contables asociados. |
 
 ### Finanzas (`/api/v1/admin/finance`)
 
 | Método | Ruta | Rol | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/admin/finance/campaigns` | Staff | Resumen financiero por campaña (ingresos brutos, comisiones, ingresos netos, gastos y ganancia neta). |
+| `GET` | `/api/v1/admin/finance/campaigns/index` | Staff | Índice liviano de campañas con su estado de cierre contable (`accountingClosed`) para selectores. |
+| `GET` | `/api/v1/admin/finance/campaigns` | Staff | Resumen financiero (Devengado + Conciliación de Caja desde `CampaignFinancialSnapshot`); admite `?campaignId=` para consultar una sola campaña. |
 | `POST` | `/api/v1/admin/finance/campaigns/:campaignId/expenses` | `SUPER_ADMIN` | Registra un gasto (`PRIZE`, `MARKETING`, `OPERATIONAL`, `OTHER`) en una campaña. |
 | `DELETE` | `/api/v1/admin/finance/expenses/:expenseId` | `SUPER_ADMIN` | Elimina un gasto registrado en una campaña. |

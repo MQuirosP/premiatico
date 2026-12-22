@@ -11,6 +11,7 @@ import {
   createCampaignExpense,
   deleteCampaignExpense,
   getCampaignsFinancialSummary,
+  getFinanceCampaignIndex,
 } from './finance.service.js';
 
 export const adminFinanceRouter = Router();
@@ -19,9 +20,25 @@ adminFinanceRouter.use(
   requireAdminRole(AdminRole.SUPER_ADMIN, AdminRole.OPERATOR),
 );
 
-adminFinanceRouter.get('/campaigns', async (_req: Request, res: Response, next: NextFunction) => {
+adminFinanceRouter.get(
+  '/campaigns/index',
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const index = await getFinanceCampaignIndex();
+      res.status(200).json({ success: true, data: index });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+adminFinanceRouter.get('/campaigns', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const summary = await getCampaignsFinancialSummary();
+    const campaignId =
+      typeof req.query.campaignId === 'string' && req.query.campaignId.trim()
+        ? req.query.campaignId.trim()
+        : undefined;
+    const summary = await getCampaignsFinancialSummary(campaignId);
     res.status(200).json({ success: true, data: summary });
   } catch (error) {
     next(error);

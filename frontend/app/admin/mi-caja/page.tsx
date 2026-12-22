@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Download,
   FileDown,
+  FileText,
   Filter,
   Loader2,
   RotateCcw,
@@ -15,7 +16,10 @@ import { AppSelect } from '@/components/ui/app-select';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { PremiumDatePicker } from '@/components/ui/premium-date-time-picker';
 import { TableSkeleton } from '@/components/ui/skeleton';
-import { downloadSellerLedgerPdf } from '@/lib/seller-ledger-pdf';
+import {
+  downloadSellerLedgerPdf,
+  downloadSettlementCertificatePdf,
+} from '@/lib/seller-ledger-pdf';
 import { formatCRC } from '@/lib/utils';
 import {
   getSellerAccountRequest,
@@ -580,6 +584,37 @@ export default function MiCajaPage() {
                       {s.notes}
                     </p>
                   )}
+                  <div className="pt-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void downloadSettlementCertificatePdf({
+                          campaignTitle: s.campaign?.title ?? 'Campaña',
+                          sellerName: data.seller.name,
+                          sellerEmail: data.seller.email,
+                          status: s.status,
+                          settledAt: s.settledAt,
+                          settledByName: s.settledBy?.name ?? null,
+                          grossSales: s.grossSales,
+                          cashSales: s.cashSales,
+                          sinpeSales: s.sinpeSales,
+                          commissionEarned: s.commissionEarned,
+                          netCashToCollect: s.netCashToCollect,
+                          priorCollections: s.priorCollections,
+                          priorPayouts: s.priorPayouts,
+                          settledAmount: s.settledAmount,
+                          unpaidAmount: s.unpaidAmount,
+                          heldFundAmount: s.heldFundAmount,
+                          fundReturnedAmount: s.fundReturnedAmount,
+                          notes: s.notes,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                      Acta PDF
+                    </button>
+                  </div>
                 </div>
               );
             })}

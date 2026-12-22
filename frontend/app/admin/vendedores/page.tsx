@@ -20,13 +20,13 @@ import {
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { DependentPeriodFilter } from '@/components/admin/dependent-period-filter';
 import { SellerSettlementsPanel } from '@/components/admin/seller-settlements-panel';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
 import { AppSelect } from '@/components/ui/app-select';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PercentStepper } from '@/components/ui/percent-stepper';
-import { PremiumDatePicker } from '@/components/ui/premium-date-time-picker';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { formatCRC } from '@/lib/utils';
@@ -102,6 +102,7 @@ function AdminVendedoresInner() {
   const tabParam = searchParams.get('tab');
   const sellerIdParam = searchParams.get('sellerId');
   const actionParam = searchParams.get('action');
+  const campaignIdParam = searchParams.get('campaignId') ?? undefined;
 
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabKey>(
@@ -175,13 +176,10 @@ function AdminVendedoresInner() {
 
   useEffect(() => {
     const firstSeller = sellers[0];
-    if (firstSeller && !selectedSellerId) {
-      setSelectedSellerId(firstSeller.id);
-    }
     if (firstSeller && !overrideSellerId) {
       setOverrideSellerId(firstSeller.id);
     }
-  }, [sellers, selectedSellerId, overrideSellerId]);
+  }, [sellers, overrideSellerId]);
 
   useEffect(() => {
     const firstCampaign = campaigns[0];
@@ -189,6 +187,8 @@ function AdminVendedoresInner() {
       setOverrideCampaignId(firstCampaign.id);
     }
   }, [campaigns, overrideCampaignId]);
+
+  const hasReportContext = Boolean(campaignFilter || sellerFilter);
 
   const { data: report, isLoading: reportLoading } = useQuery({
     queryKey: ['admin-sellers-report', campaignFilter, sellerFilter, fromDate, toDate],
@@ -199,6 +199,7 @@ function AdminVendedoresInner() {
         ...(fromDate ? { from: fromDate } : {}),
         ...(toDate ? { to: toDate } : {}),
       }),
+    enabled: activeTab === 'reports' && hasReportContext,
   });
 
   const { data: selectedAccount, isLoading: accountLoading, isFetching: accountFetching } = useQuery({
@@ -416,56 +417,33 @@ function AdminVendedoresInner() {
       {/* TAB 1: REPORTS */}
       {activeTab === 'reports' ? (
         <div className="space-y-5">
-          <div className="rounded-2xl border bg-white p-4 shadow-sm grid gap-3 sm:grid-cols-4">
-            <div>
-              <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
-                Campaña
-              </label>
-              <AppSelect
-                value={campaignFilter}
-                onChange={setCampaignFilter}
-                ariaLabel="Filtrar por campaña"
-                options={[
-                  { value: '', label: 'Todas las campañas' },
-                  ...operationalCampaigns.map((c) => ({ value: c.id, label: c.title })),
-                ]}
-              />
+          <DependentPeriodFilter
+            campaigns={operationalCampaigns}
+            campaignId={campaignFilter}
+            onCampaignChange={setCampaignFilter}
+            campaignPlaceholder="Todas las campañas"
+            sellers={sellers}
+            sellerId={sellerFilter}
+            onSellerChange={setSellerFilter}
+            sellerPlaceholder="Todos los vendedores"
+            fromDate={fromDate}
+            toDate={toDate}
+            onFromDateChange={setFromDate}
+            onToDateChange={setToDate}
+          />
+
+          {!hasReportContext ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-2 dark:border-slate-700 dark:bg-slate-900">
+              <BarChart3 className="h-8 w-8 mx-auto text-blue-600 dark:text-blue-400" />
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                Seleccioná una campaña o un vendedor para consultar saldos
+              </p>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                Por claridad contable no se muestran acumulados globales mezclados al entrar. Elegí una campaña o vendedor arriba para habilitar fechas y ver el detalle.
+              </p>
             </div>
-            <div>
-              <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
-                Vendedor
-              </label>
-              <AppSelect
-                value={sellerFilter}
-                onChange={setSellerFilter}
-                ariaLabel="Filtrar por vendedor"
-                options={[
-                  { value: '', label: 'Todos los vendedores' },
-                  ...sellers.map((s) => ({ value: s.id, label: s.name })),
-                ]}
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
-                Desde
-              </label>
-              <PremiumDatePicker
-                label="Fecha inicial"
-                value={fromDate}
-                onChange={setFromDate}
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
-                Hasta
-              </label>
-              <PremiumDatePicker
-                label="Fecha final"
-                value={toDate}
-                onChange={setToDate}
-              />
-            </div>
-          </div>
+          ) : (
+            <>
 
           {report ? (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -634,6 +612,8 @@ function AdminVendedoresInner() {
               </div>
             </div>
           )}
+            </>
+          )}
         </div>
       ) : null}
 
@@ -676,7 +656,11 @@ function AdminVendedoresInner() {
           </div>
 
           {cashSubTab === 'settlements' ? (
-            <SellerSettlementsPanel campaigns={operationalCampaigns} onFeedback={setFeedback} />
+            <SellerSettlementsPanel
+            campaigns={operationalCampaigns}
+            initialCampaignId={campaignIdParam}
+            onFeedback={setFeedback}
+          />
           ) : (
             <>
           {/* Bloque 1: Selector de vendedor + 3 KPI Cards */}
@@ -690,10 +674,13 @@ function AdminVendedoresInner() {
                 onChange={setSelectedSellerId}
                 ariaLabel="Vendedor seleccionado"
                 className="min-w-[220px] sm:w-auto"
-                options={sellers.map((s) => ({
-                  value: s.id,
-                  label: s.name,
-                }))}
+                options={[
+                  { value: '', label: 'Seleccionar vendedor...' },
+                  ...sellers.map((s) => ({
+                    value: s.id,
+                    label: s.name,
+                  })),
+                ]}
               />
             </div>
             {selectedAccount ? (
@@ -705,6 +692,19 @@ function AdminVendedoresInner() {
               </span>
             ) : null}
           </div>
+
+          {!selectedSellerId ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-2 dark:border-slate-700 dark:bg-slate-900">
+              <Wallet className="h-8 w-8 mx-auto text-blue-600 dark:text-blue-400" />
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                Seleccioná un vendedor para gestionar su caja
+              </p>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                Elegí un vendedor arriba para consultar su fondo de caja, saldo corriente, movimientos y registrar cobros o pagos.
+              </p>
+            </div>
+          ) : (
+            <>
 
           {selectedAccount ? (
             <div className="grid gap-4 sm:grid-cols-3">
@@ -1083,6 +1083,8 @@ function AdminVendedoresInner() {
               </div>
             </div>
           ) : null}
+            </>
+          )}
             </>
           )}
         </div>
