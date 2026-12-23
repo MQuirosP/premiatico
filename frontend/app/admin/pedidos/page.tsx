@@ -18,6 +18,7 @@ import { ProofReviewModal } from '@/components/admin/proof-review-modal';
 import { FichasModal, type FichasModalEntry } from '@/components/shared/fichas-modal';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
+import { AdminModal } from '@/components/ui/admin-modal';
 import { AppSelect } from '@/components/ui/app-select';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TableSkeleton } from '@/components/ui/skeleton';
@@ -834,21 +835,30 @@ export default function AdminPedidosPage() {
         entries={selectedFichas?.entries ?? []}
       />
 
-      {paymentToReject ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
-            <h3 className="text-lg font-bold text-slate-900">
-              Rechazar pago {paymentToReject.publicReference}
-            </h3>
-            <p className="text-sm text-slate-600">
-              Cliente: <span className="font-semibold text-slate-900">{paymentToReject.customerName}</span> · Monto:{' '}
-              <span className="font-semibold text-slate-900">{formatCRC(paymentToReject.amount)}</span>.
+      <AdminModal
+        open={Boolean(paymentToReject)}
+        onClose={() => setPaymentToReject(null)}
+        isPending={rejectMutation.isPending}
+        title={paymentToReject ? `Rechazar pago ${paymentToReject.publicReference}` : ''}
+      >
+        {paymentToReject ? (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600 dark:text-slate-300 tabular-nums">
+              Cliente:{' '}
+              <span className="font-semibold text-slate-900 dark:text-slate-100">
+                {paymentToReject.customerName}
+              </span>{' '}
+              · Monto:{' '}
+              <span className="font-semibold text-slate-900 dark:text-slate-100">
+                {formatCRC(paymentToReject.amount)}
+              </span>
+              .
             </p>
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
               Esta acción marcará el pedido como rechazado, liberará las fichas reservadas y notificará al cliente por correo. No se puede deshacer.
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Motivo del rechazo *
               </label>
               <input
@@ -857,11 +867,11 @@ export default function AdminPedidosPage() {
                 onChange={(e) => setRejectModalReason(e.target.value)}
                 placeholder="Ej: Comprobante ilegible o monto incorrecto"
                 maxLength={300}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-red-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-red-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
             {rejectModalError ? (
-              <div className="rounded-lg bg-red-50 p-2.5 text-xs text-red-700">
+              <div className="rounded-xl bg-red-50 p-2.5 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300">
                 {rejectModalError}
               </div>
             ) : null}
@@ -870,7 +880,7 @@ export default function AdminPedidosPage() {
                 type="button"
                 disabled={rejectMutation.isPending}
                 onClick={() => setPaymentToReject(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 Volver
               </button>
@@ -883,27 +893,36 @@ export default function AdminPedidosPage() {
                     reason: rejectModalReason.trim(),
                   })
                 }
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
               >
                 {rejectMutation.isPending ? 'Rechazando...' : 'Confirmar rechazo'}
               </button>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </AdminModal>
 
-      {pendingToApprove ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
-            <h3 className="text-lg font-bold text-slate-900">
-              Aprobar pago {pendingToApprove.publicReference}
-            </h3>
-            <p className="text-sm text-slate-600">
-              Cliente: <span className="font-semibold text-slate-900">{pendingToApprove.customerName}</span> · Monto:{' '}
-              <span className="font-semibold text-slate-900">{formatCRC(pendingToApprove.amount)}</span>.
+      <AdminModal
+        open={Boolean(pendingToApprove)}
+        onClose={() => setPendingToApprove(null)}
+        isPending={approveWithNoteMutation.isPending}
+        title={pendingToApprove ? `Aprobar pago ${pendingToApprove.publicReference}` : ''}
+      >
+        {pendingToApprove ? (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600 dark:text-slate-300 tabular-nums">
+              Cliente:{' '}
+              <span className="font-semibold text-slate-900 dark:text-slate-100">
+                {pendingToApprove.customerName}
+              </span>{' '}
+              · Monto:{' '}
+              <span className="font-semibold text-slate-900 dark:text-slate-100">
+                {formatCRC(pendingToApprove.amount)}
+              </span>
+              .
             </p>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Número de comprobante SINPE o nota de verificación *
               </label>
               <input
@@ -912,11 +931,11 @@ export default function AdminPedidosPage() {
                 onChange={(e) => setPendingApproveNote(e.target.value)}
                 placeholder="Ej: SINPE #948271 verificado en BAC"
                 maxLength={500}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
             {pendingApproveError ? (
-              <div className="rounded-lg bg-red-50 p-2.5 text-xs text-red-700">
+              <div className="rounded-xl bg-red-50 p-2.5 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300">
                 {pendingApproveError}
               </div>
             ) : null}
@@ -925,7 +944,7 @@ export default function AdminPedidosPage() {
                 type="button"
                 disabled={approveWithNoteMutation.isPending}
                 onClick={() => setPendingToApprove(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 Volver
               </button>
@@ -938,14 +957,14 @@ export default function AdminPedidosPage() {
                     reviewNotes: pendingApproveNote.trim(),
                   })
                 }
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
               >
                 {approveWithNoteMutation.isPending ? 'Aprobando...' : 'Confirmar aprobación'}
               </button>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </AdminModal>
 
       <input
         ref={proofFileInputRef}
@@ -961,26 +980,31 @@ export default function AdminPedidosPage() {
         }}
       />
 
-      {orderToCancel ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
-            <h3 className="text-lg font-bold text-slate-900">
-              Anular orden {orderToCancel.publicReference}
-            </h3>
-            <p className="text-sm text-slate-600">
-              Cliente: <span className="font-semibold text-slate-900">{orderToCancel.customerName}</span>.
-              Esta acción cancelará la orden y liberará las fichas asignadas.
+      <AdminModal
+        open={Boolean(orderToCancel)}
+        onClose={() => setOrderToCancel(null)}
+        isPending={cancelOrderMutation.isPending}
+        title={orderToCancel ? `Anular orden ${orderToCancel.publicReference}` : ''}
+      >
+        {orderToCancel ? (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Cliente:{' '}
+              <span className="font-semibold text-slate-900 dark:text-slate-100">
+                {orderToCancel.customerName}
+              </span>
+              . Esta acción cancelará la orden y liberará las fichas asignadas.
             </p>
             {orderToCancel.channel === 'PARTNER' ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
                 Esta orden proviene de <strong>{orderToCancel.partnerCode ?? 'PARTNER'}</strong>.
                 Anularla aquí liberará las fichas en Premiático, pero si el tiquete sigue activo en Bancas
-                debes anularlo también allá para revertir crédito y estado de cuenta.
+                debés anularlo también allá para revertir crédito y estado de cuenta.
               </div>
             ) : null}
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Motivo (opcional)
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Motivo
               </label>
               <input
                 type="text"
@@ -988,18 +1012,20 @@ export default function AdminPedidosPage() {
                 onChange={(e) => setCancelReason(e.target.value)}
                 placeholder="Ej: Anulado desde administración"
                 maxLength={250}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
             {cancelError ? (
-              <div className="rounded-lg bg-red-50 p-2.5 text-xs text-red-700">{cancelError}</div>
+              <div className="rounded-xl bg-red-50 p-2.5 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300">
+                {cancelError}
+              </div>
             ) : null}
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 disabled={cancelOrderMutation.isPending}
                 onClick={() => setOrderToCancel(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 Volver
               </button>
@@ -1012,14 +1038,14 @@ export default function AdminPedidosPage() {
                     reason: cancelReason.trim() || undefined,
                   })
                 }
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
               >
                 {cancelOrderMutation.isPending ? 'Anulando...' : 'Confirmar anulación'}
               </button>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </AdminModal>
 
       <ConfirmDialog
         open={Boolean(paymentToApprove)}

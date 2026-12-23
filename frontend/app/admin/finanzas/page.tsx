@@ -17,6 +17,7 @@ import { Suspense, useMemo, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { ReportsPanel } from '@/components/admin/reports-panel';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
+import { AdminSegmentedTabs } from '@/components/ui/admin-segmented-tabs';
 import { AppSelect } from '@/components/ui/app-select';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TableSkeleton } from '@/components/ui/skeleton';
@@ -140,32 +141,15 @@ function AdminFinanzasInner() {
             : 'Estado de resultados, conciliación de cartera (CxC/CxP) y costos independientes por campaña.'
         }
         actions={
-          <div className="inline-flex rounded-xl border bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
-            <button
-              type="button"
-              onClick={() => setTab('FINANCE')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                activeTab === 'FINANCE'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-              }`}
-            >
-              <TrendingUp className="h-3.5 w-3.5" />
-              Finanzas por campaña
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('REPORTS')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                activeTab === 'REPORTS'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-              }`}
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              Reportería Contable
-            </button>
-          </div>
+          <AdminSegmentedTabs
+            ariaLabel="Sección de finanzas"
+            value={activeTab}
+            onChange={(next) => setTab(next)}
+            options={[
+              { value: 'FINANCE', label: 'Finanzas por campaña', icon: TrendingUp },
+              { value: 'REPORTS', label: 'Reportería Contable', icon: FileSpreadsheet },
+            ]}
+          />
         }
       />
 
@@ -176,31 +160,19 @@ function AdminFinanzasInner() {
           {/* Barra de selección limpia */}
           <div className="rounded-2xl border bg-white p-4 shadow-sm space-y-3 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex rounded-xl border bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
-                {(
-                  [
-                    { key: 'ALL', label: 'Todas' },
-                    { key: 'OPEN', label: 'Por cerrar' },
-                    { key: 'CLOSED', label: 'Cerradas contab.' },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => {
-                      setScopeFilter(opt.key);
-                      setSelectedCampaignId('');
-                    }}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                      scopeFilter === opt.key
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+              <AdminSegmentedTabs
+                ariaLabel="Estado contable de campañas"
+                value={scopeFilter}
+                onChange={(next) => {
+                  setScopeFilter(next);
+                  setSelectedCampaignId('');
+                }}
+                options={[
+                  { value: 'ALL', label: 'Todas' },
+                  { value: 'OPEN', label: 'Por cerrar' },
+                  { value: 'CLOSED', label: 'Cerradas contab.' },
+                ]}
+              />
 
               {selectedCampaignId ? (
                 <button
@@ -294,7 +266,7 @@ function AdminFinanzasInner() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                     {selectedCampaign.confirmedFichas.toLocaleString('es-CR')} /{' '}
                     {selectedCampaign.totalFichas.toLocaleString('es-CR')} fichas vendidas · Web:{' '}
                     {formatCRC(selectedCampaign.webRevenue)} · Vendedores:{' '}
@@ -440,8 +412,16 @@ function AdminFinanzasInner() {
                   </button>
                 </div>
 
-                {expandedCosts ? (
-                  <div className="bg-slate-50/70 p-5 space-y-4 dark:bg-slate-950/40">
+                <div
+                  aria-hidden={!expandedCosts}
+                  className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
+                    expandedCosts
+                      ? 'grid-rows-[1fr] opacity-100'
+                      : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <div className="bg-slate-50/70 p-5 space-y-4 dark:bg-slate-950/40">
                     {errorMsg ? (
                       <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
                         {errorMsg}
@@ -552,8 +532,9 @@ function AdminFinanzasInner() {
                         ))}
                       </div>
                     )}
+                    </div>
                   </div>
-                ) : null}
+                </div>
               </div>
             </div>
           )}

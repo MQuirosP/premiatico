@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { PassAiGeneratorPanel } from '@/components/admin/pass-ai-generator-panel';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
+import { AdminModal } from '@/components/ui/admin-modal';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ViewModeToggle, usePersistedViewMode } from '@/components/ui/view-mode-toggle';
@@ -586,96 +587,74 @@ export default function AdminPassesPage() {
       )}
 
       {/* Visor modal comparativo (Pase + Ficha lado a lado) */}
-      {previewModal ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
-          onClick={closePreviewModal}
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Vista previa de ${previewModal.title}`}
-        >
-          <div
-            className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden dark:border-slate-700 dark:bg-slate-900"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  {previewModal.title}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {previewModal.mode === 'stamped'
-                    ? 'Estampado de prueba (código PRM-A1B2C3D4 y ficha 12345)'
-                    : 'Plantillas originales'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={closePreviewModal}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition"
-                aria-label="Cerrar vista previa"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="overflow-y-auto p-5">
-              <div
-                className={`grid gap-4 ${
-                  previewModal.items.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1 max-w-md mx-auto'
-                }`}
-              >
-                {previewModal.items.map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5 dark:border-slate-700 dark:bg-slate-800/60"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                        {item.label}
-                      </span>
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline dark:text-blue-400"
-                      >
-                        Abrir aparte
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    </div>
-
-                    {item.isPdf ? (
-                      <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-xs text-slate-600 dark:border-slate-600 dark:text-slate-300">
-                        Archivo PDF. Usá <strong>Abrir aparte</strong> para visualizarlo.
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-center rounded-lg bg-slate-900/5 dark:bg-slate-950/60 p-2">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={item.url}
-                          alt={`${previewModal.title} - ${item.label}`}
-                          className="max-h-72 w-auto rounded-lg object-contain"
-                        />
-                      </div>
-                    )}
+      <AdminModal
+        open={Boolean(previewModal)}
+        onClose={closePreviewModal}
+        size="2xl"
+        title={previewModal?.title}
+        subtitle={
+          previewModal?.mode === 'stamped'
+            ? 'Estampado de prueba · código PRM-A1B2C3D4 y ficha 12345'
+            : 'Plantillas originales'
+        }
+      >
+        {previewModal ? (
+          <div className="space-y-4">
+            <div
+              className={`grid gap-4 ${
+                previewModal.items.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1 max-w-md mx-auto'
+              }`}
+            >
+              {previewModal.items.map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5 dark:border-slate-700 dark:bg-slate-800/60"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                      {item.label}
+                    </span>
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                    >
+                      Abrir aparte
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
                   </div>
-                ))}
-              </div>
+
+                  {item.isPdf ? (
+                    <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-xs text-slate-600 dark:border-slate-600 dark:text-slate-300">
+                      Archivo PDF. Usá <strong>Abrir aparte</strong> para visualizarlo.
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-center rounded-lg bg-slate-900/5 dark:bg-slate-950/60 p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.url}
+                        alt={`${previewModal.title} - ${item.label}`}
+                        className="max-h-72 w-auto rounded-lg object-contain"
+                      />
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
 
-            <div className="flex justify-end border-t border-slate-200 bg-slate-50 px-5 py-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex justify-end pt-1">
               <button
                 type="button"
                 onClick={closePreviewModal}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 active:scale-95 transition"
+                className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 active:scale-95 transition"
               >
                 Cerrar
               </button>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </AdminModal>
 
       <ConfirmDialog
         open={Boolean(groupToDelete)}

@@ -3,8 +3,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   Download,
   Filter,
@@ -14,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { AppSelect } from '@/components/ui/app-select';
+import { CursorPagination } from '@/components/ui/cursor-pagination';
 import { PremiumDatePicker } from '@/components/ui/premium-date-time-picker';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { listAdminAuditLogsRequest, type AuditRow } from '@/services/admin';
@@ -514,38 +513,25 @@ export function AuditLogPanel() {
         )}
       </div>
 
-      {data && (cursorHistory.length > 0 || data.hasMore) ? (
-        <div className="flex items-center justify-between text-xs text-slate-600">
-          <span>
-            Página {cursorHistory.length + 1} · {data.logs.length} registros
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={cursorHistory.length === 0 || isFetching}
-              onClick={() => {
-                const prev = cursorHistory[cursorHistory.length - 1] ?? null;
-                setCursorHistory((hist) => hist.slice(0, -1));
-                setCurrentCursor(prev);
-              }}
-              className="inline-flex items-center gap-1 rounded-lg border bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              <ChevronLeft className="h-4 w-4" /> Anterior
-            </button>
-            <button
-              type="button"
-              disabled={!data.hasMore || !data.nextCursor || isFetching}
-              onClick={() => {
-                if (!data.nextCursor) return;
-                setCursorHistory((hist) => [...hist, currentCursor]);
-                setCurrentCursor(data.nextCursor);
-              }}
-              className="inline-flex items-center gap-1 rounded-lg border bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              Siguiente <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
+      {data ? (
+        <CursorPagination
+          page={cursorHistory.length + 1}
+          itemCount={data.logs.length}
+          hasPrev={cursorHistory.length > 0}
+          hasMore={data.hasMore}
+          isFetching={isFetching}
+          onPrev={() => {
+            const prev = cursorHistory[cursorHistory.length - 1] ?? null;
+            setCursorHistory((hist) => hist.slice(0, -1));
+            setCurrentCursor(prev);
+          }}
+          onNext={() => {
+            if (!data.nextCursor) return;
+            setCursorHistory((hist) => [...hist, currentCursor]);
+            setCurrentCursor(data.nextCursor);
+          }}
+          itemLabel="registros"
+        />
       ) : null}
     </div>
   );

@@ -13,11 +13,11 @@ export function AdminPageHeader({
   icon: Icon,
   title,
   subtitle,
-  iconClassName = 'text-blue-600',
+  iconClassName = 'text-blue-600 dark:text-blue-400',
   actions,
 }: AdminPageHeaderProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
       <div>
         <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
           <Icon className={`h-6 w-6 shrink-0 ${iconClassName}`} />

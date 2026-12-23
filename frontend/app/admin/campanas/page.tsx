@@ -23,6 +23,7 @@ import { CampaignCombosPanel } from '@/components/admin/campaign-combos-panel';
 import { CampaignWizard } from '@/components/admin/campaign-wizard';
 import { SpotlightTour, type SpotlightStep } from '@/components/admin/spotlight-tour';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
+import { AdminModal } from '@/components/ui/admin-modal';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
@@ -348,16 +349,16 @@ export default function AdminCampaignsPage() {
               type="button"
               data-tour="tour-help-btn"
               onClick={() => setTourOpen(true)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition whitespace-nowrap dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              <HelpCircle className="h-4 w-4 text-blue-600 shrink-0" />
+              <HelpCircle className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
               Ver guía
             </button>
             <button
               type="button"
               data-tour="new-campaign-btn"
               onClick={() => setShowForm((v) => !v)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 active:scale-95 transition whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 active:scale-95 transition whitespace-nowrap"
             >
               <Plus className="h-4 w-4 shrink-0" />
               Nueva campaña
@@ -496,7 +497,7 @@ export default function AdminCampaignsPage() {
                           {legalBadge.label}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-xs whitespace-nowrap">
+                      <td className="px-4 py-3 text-xs whitespace-nowrap tabular-nums">
                         {c.progress.confirmedFichas}/{c.totalFichas} ({c.progress.soldPercentage}%)
                       </td>
                       <td className="px-4 py-3 text-right">{renderActions(c)}</td>
@@ -510,48 +511,45 @@ export default function AdminCampaignsPage() {
         )}
       </div>
 
-      {legalCampaignId ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
-          role="dialog"
-          aria-modal="true"
+      <AdminModal
+        open={Boolean(legalCampaignId)}
+        onClose={() => setLegalCampaignId(null)}
+        isPending={approveLegalMutation.isPending}
+        title="Registrar autorización legal"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!legalCampaignId) return;
+            approveLegalMutation.mutate({ id: legalCampaignId, reference: legalRef });
+          }}
+          className="space-y-4"
         >
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              approveLegalMutation.mutate({ id: legalCampaignId, reference: legalRef });
-            }}
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl space-y-3 dark:border-slate-800 dark:bg-slate-900"
-          >
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Registrar autorización legal
-            </h2>
-            <input
-              required
-              value={legalRef}
-              onChange={(e) => setLegalRef(e.target.value)}
-              placeholder="Número de oficio / resolución (ej. MEIC-DAC-2026-001)"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setLegalCampaignId(null)}
-                className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={approveLegalMutation.isPending}
-                className="rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-              >
-                Marcar APPROVED
-              </button>
-            </div>
-          </form>
-        </div>
-      ) : null}
+          <input
+            required
+            value={legalRef}
+            onChange={(e) => setLegalRef(e.target.value)}
+            placeholder="Número de oficio / resolución (ej. MEIC-DAC-2026-001)"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setLegalCampaignId(null)}
+              className="rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={approveLegalMutation.isPending}
+              className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+            >
+              {approveLegalMutation.isPending ? 'Guardando...' : 'Aprobar requisitos legales'}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
 
       <ConfirmDialog
         open={Boolean(campaignToDelete)}

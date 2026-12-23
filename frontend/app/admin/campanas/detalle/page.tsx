@@ -1,15 +1,26 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ExternalLink, Eye, ShieldCheck, Trophy, Users, XCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  ExternalLink,
+  Eye,
+  Megaphone,
+  ShieldCheck,
+  Trophy,
+  Users,
+  XCircle,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { CampaignWizard } from '@/components/admin/campaign-wizard';
 import { CampaignProgressBar } from '@/components/shared/campaign-progress';
 import { FichasModal, type FichasModalEntry } from '@/components/shared/fichas-modal';
-import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
+import { AdminModal } from '@/components/ui/admin-modal';
+import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { AdminCampaignDetailSkeleton } from '@/components/ui/skeleton';
 import { apiRequest, ApiError } from '@/lib/api';
 import {
@@ -355,39 +366,43 @@ function CampaignDetailInner() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/admin/campanas"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-blue-600"
-        >
-          <ArrowLeft className="h-4 w-4" /> Volver a campañas
-        </Link>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/admin/sorteos?campaignId=${encodeURIComponent(campaign.id)}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 active:scale-95 transition"
-          >
-            <Trophy className="h-3.5 w-3.5" />
-            Centro de Sorteos
-          </Link>
-          {campaign.status === CAMPAIGN_STATUS.ACTIVE ||
-          campaign.status === CAMPAIGN_STATUS.CLOSED ? (
+      <AdminPageHeader
+        icon={Megaphone}
+        title={campaign.title}
+        subtitle="Configuración integral, premios, combos y seguimiento de órdenes."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
             <Link
-              href={`/campana?slug=${encodeURIComponent(campaign.slug)}`}
-              target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-lg border bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 active:scale-95 transition"
+              href="/admin/campanas"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              Ver página pública <ExternalLink className="h-3.5 w-3.5" />
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Volver
             </Link>
-          ) : null}
-        </div>
-      </div>
+            <Link
+              href={`/admin/sorteos?campaignId=${encodeURIComponent(campaign.id)}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 active:scale-95 transition dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60"
+            >
+              <Trophy className="h-3.5 w-3.5" />
+              Centro de Sorteos
+            </Link>
+            {campaign.status === CAMPAIGN_STATUS.ACTIVE ||
+            campaign.status === CAMPAIGN_STATUS.CLOSED ? (
+              <Link
+                href={`/campana?slug=${encodeURIComponent(campaign.slug)}`}
+                target="_blank"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 active:scale-95 transition dark:border-slate-700 dark:bg-slate-900 dark:text-blue-400 dark:hover:bg-slate-800"
+              >
+                Ver página pública <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+            ) : null}
+          </div>
+        }
+      />
 
-      {/* Encabezado compacto + Progreso */}
-      <section className="rounded-2xl border bg-white p-5 sm:p-6 shadow-sm space-y-3">
+      {/* Estado y Progreso */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-3 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{campaign.title}</h1>
           <span
             className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusBadge.className}`}
           >
@@ -398,7 +413,7 @@ function CampaignDetailInner() {
           >
             <ShieldCheck className="h-3.5 w-3.5" />
             Legal: {legalBadge.label}
-            {campaign.legalApprovalReference ? ` (${campaign.legalApprovalReference})` : ''}
+            {campaign.legalApprovalReference ? ` · ${campaign.legalApprovalReference}` : ''}
           </span>
         </div>
 
@@ -419,28 +434,33 @@ function CampaignDetailInner() {
         entries={selectedFichas?.entries ?? []}
       />
 
-      {orderToCancel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
-            <h3 className="text-lg font-bold text-slate-900">
-              Anular orden {orderToCancel.publicReference}
-            </h3>
-            <p className="text-sm text-slate-600">
-              Cliente: <span className="font-semibold text-slate-900">{orderToCancel.customerName}</span>.
-              Esta acción cancelará la orden y liberará los números asignados.
+      <AdminModal
+        open={Boolean(orderToCancel)}
+        onClose={() => setOrderToCancel(null)}
+        isPending={cancelOrderMutation.isPending}
+        title={orderToCancel ? `Anular orden ${orderToCancel.publicReference}` : ''}
+      >
+        {orderToCancel ? (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Cliente:{' '}
+              <span className="font-semibold text-slate-900 dark:text-slate-100">
+                {orderToCancel.customerName}
+              </span>
+              . Esta acción cancelará la orden y liberará los números asignados.
             </p>
 
             {orderToCancel.channel === 'PARTNER' && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
                 Esta orden proviene de <strong>{orderToCancel.partnerCode ?? 'PARTNER'}</strong>.
                 Anularla aquí liberará los números en Premiático, pero si el tiquete sigue activo en Bancas
-                debes anularlo también allá para revertir crédito y estado de cuenta.
+                debés anularlo también allá para revertir crédito y estado de cuenta.
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Motivo (opcional)
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Motivo
               </label>
               <input
                 type="text"
@@ -448,12 +468,12 @@ function CampaignDetailInner() {
                 onChange={(e) => setCancelReason(e.target.value)}
                 placeholder="Ej: Anulado en Bancas / solicitud del cliente"
                 maxLength={250}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
 
             {cancelError && (
-              <div className="rounded-lg bg-red-50 p-2.5 text-xs text-red-700">
+              <div className="rounded-xl bg-red-50 p-2.5 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300">
                 {cancelError}
               </div>
             )}
@@ -463,7 +483,7 @@ function CampaignDetailInner() {
                 type="button"
                 disabled={cancelOrderMutation.isPending}
                 onClick={() => setOrderToCancel(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 active:scale-95 transition"
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 active:scale-95 transition dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 Volver
               </button>
@@ -476,14 +496,14 @@ function CampaignDetailInner() {
                     reason: cancelReason.trim() || undefined,
                   })
                 }
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 active:scale-95 transition"
+                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 active:scale-95 transition"
               >
                 {cancelOrderMutation.isPending ? 'Anulando...' : 'Confirmar anulación'}
               </button>
             </div>
           </div>
-        </div>
-      )}
+        ) : null}
+      </AdminModal>
     </div>
   );
 }

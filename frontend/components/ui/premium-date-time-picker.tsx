@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { AppSelect } from '@/components/ui/app-select';
 
 const MONTH_NAMES_ES = [
   'Enero',
@@ -391,33 +392,35 @@ function PickerDialog({
               {/* Hour / Minute / AM-PM controls (16px font on mobile prevents iOS Safari auto-zoom) */}
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-500 mb-1">Hora</label>
-                  <select
-                    value={hour12}
-                    onChange={(e) => setHour24(to24Hour(Number(e.target.value), period))}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-base sm:text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 touch-manipulation"
-                  >
-                    {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h) => (
-                      <option key={h} value={h}>
-                        {pad2(h)}
-                      </option>
-                    ))}
-                  </select>
+                  <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+                    Hora
+                  </label>
+                  <AppSelect
+                    ariaLabel="Hora"
+                    size="sm"
+                    value={String(hour12)}
+                    onChange={(val) => setHour24(to24Hour(Number(val), period))}
+                    options={[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h) => ({
+                      value: String(h),
+                      label: pad2(h),
+                    }))}
+                  />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-500 mb-1">Minutos</label>
-                  <select
+                  <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+                    Minutos
+                  </label>
+                  <AppSelect
+                    ariaLabel="Minutos"
+                    size="sm"
                     value={pad2(minute)}
-                    onChange={(e) => setMinute(Number(e.target.value))}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-base sm:text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 touch-manipulation"
-                  >
-                    {minuteOptions.map((m) => (
-                      <option key={m} value={m}>
-                        :{m}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setMinute(Number(val))}
+                    options={minuteOptions.map((m) => ({
+                      value: m,
+                      label: `:${m}`,
+                    }))}
+                  />
                 </div>
 
                 <div>

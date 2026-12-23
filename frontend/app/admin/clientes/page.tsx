@@ -18,6 +18,7 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { FichasModal, type FichasModalEntry } from '@/components/shared/fichas-modal';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
+import { AdminModal } from '@/components/ui/admin-modal';
 import { AppSelect } from '@/components/ui/app-select';
 import { FieldErrorTooltip } from '@/components/ui/field-error-tooltip';
 import { TableSkeleton } from '@/components/ui/skeleton';
@@ -492,22 +493,16 @@ export default function AdminClientesPage() {
       />
 
       {/* Modal de edición de cliente */}
-      {editingCustomer ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border bg-white p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b pb-3">
-              <h2 className="text-lg font-bold text-slate-900">Editar cliente</h2>
-              <button
-                type="button"
-                onClick={() => setEditingCustomer(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
+      <AdminModal
+        open={Boolean(editingCustomer)}
+        onClose={() => setEditingCustomer(null)}
+        isPending={updateMutation.isPending}
+        title="Editar cliente"
+      >
+        {editingCustomer ? (
+          <div className="space-y-4">
             {editError ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
                 {editError}
               </div>
             ) : null}
@@ -540,7 +535,7 @@ export default function AdminClientesPage() {
               className="space-y-3"
             >
               <div className="relative">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nombre completo *
                 </label>
                 <input
@@ -548,17 +543,17 @@ export default function AdminClientesPage() {
                   onChange={(e) => handleEditFieldChange('fullName', e.target.value)}
                   onBlur={(e) => handleEditFieldBlur('fullName', e.target.value)}
                   aria-invalid={Boolean(editFieldErrors.fullName)}
-                  className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                  className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 dark:bg-slate-950 dark:text-slate-100 ${
                     editFieldErrors.fullName
                       ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
-                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20 dark:border-slate-700'
                   }`}
                 />
                 <FieldErrorTooltip message={editFieldErrors.fullName} />
               </div>
 
               <div className="relative">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Teléfono / WhatsApp *
                 </label>
                 <input
@@ -568,18 +563,18 @@ export default function AdminClientesPage() {
                   onChange={(e) => handleEditFieldChange('phone', e.target.value)}
                   onBlur={(e) => handleEditFieldBlur('phone', e.target.value)}
                   aria-invalid={Boolean(editFieldErrors.phone)}
-                  className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                  className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 dark:bg-slate-950 dark:text-slate-100 ${
                     editFieldErrors.phone
                       ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
-                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20 dark:border-slate-700'
                   }`}
                 />
                 <FieldErrorTooltip message={editFieldErrors.phone} />
               </div>
 
               <div className="relative">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Correo electrónico (opcional)
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Correo electrónico
                 </label>
                 <input
                   type="email"
@@ -589,16 +584,16 @@ export default function AdminClientesPage() {
                   onBlur={(e) => handleEditFieldBlur('email', e.target.value)}
                   placeholder="cliente@correo.com"
                   aria-invalid={Boolean(editFieldErrors.email)}
-                  className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                  className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 dark:bg-slate-950 dark:text-slate-100 ${
                     editFieldErrors.email
                       ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
-                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+                      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20 dark:border-slate-700'
                   }`}
                 />
                 <FieldErrorTooltip message={editFieldErrors.email} />
               </div>
 
-              <p className="text-[11px] text-slate-500 bg-slate-50 border rounded-lg px-3 py-2">
+              <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 dark:bg-slate-950/60 dark:border-slate-800 dark:text-slate-400">
                 Los cambios se reflejarán automáticamente en los pedidos asociados, sorteos y
                 consulta pública del cliente.
               </p>
@@ -607,7 +602,7 @@ export default function AdminClientesPage() {
                 <button
                   type="button"
                   onClick={() => setEditingCustomer(null)}
-                  className="rounded-xl border px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   Cancelar
                 </button>
@@ -622,8 +617,8 @@ export default function AdminClientesPage() {
               </div>
             </form>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </AdminModal>
 
       <FichasModal
         open={Boolean(selectedCustomer)}

@@ -899,41 +899,50 @@ export function ReportsPanel() {
                         </div>
                       </div>
 
-                      {isExpanded ? (
-                        <div className="rounded-lg bg-slate-50 border border-slate-200/80 p-2.5 text-xs space-y-1.5 dark:bg-slate-800/50 dark:border-slate-700/70">
-                          <p className="text-[11px] text-slate-500">
-                            {new Date(o.createdAt).toLocaleString('es-CR')}
-                          </p>
-                          <p className="font-medium text-slate-800 dark:text-slate-100">
-                            {o.campaignTitle}
-                          </p>
-                          <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                            Tel: {o.customerPhone} · Canal: <strong>{o.channel}</strong>
-                            {o.sellerName ? ` (${o.sellerName})` : ''}
-                          </p>
-                          {o.sinpeReference ? (
-                            <p className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
-                              Ref. SINPE: {o.sinpeReference}
+                      <div
+                        aria-hidden={!isExpanded}
+                        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
+                          isExpanded
+                            ? 'grid-rows-[1fr] opacity-100'
+                            : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                        }`}
+                      >
+                        <div className="overflow-hidden">
+                          <div className="rounded-lg bg-slate-50 border border-slate-200/80 p-2.5 text-xs space-y-1.5 dark:bg-slate-800/50 dark:border-slate-700/70">
+                            <p className="text-[11px] text-slate-500">
+                              {new Date(o.createdAt).toLocaleString('es-CR')}
                             </p>
-                          ) : null}
-                          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px]">
-                            <div>
-                              <span className="text-slate-500">Bruto: </span>
-                              <strong className="tabular-nums text-slate-800 dark:text-slate-100">
-                                {formatCRC(o.totalAmount)}
-                              </strong>
-                            </div>
-                            <div className="text-right">
-                              <span className="text-slate-500">Comisión: </span>
-                              <strong className="tabular-nums text-amber-700 dark:text-amber-400">
-                                {o.sellerCommissionAmount > 0
-                                  ? `-${formatCRC(o.sellerCommissionAmount)}`
-                                  : '₡0'}
-                              </strong>
+                            <p className="font-medium text-slate-800 dark:text-slate-100">
+                              {o.campaignTitle}
+                            </p>
+                            <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                              Tel: {o.customerPhone} · Canal: <strong>{o.channel}</strong>
+                              {o.sellerName ? ` · ${o.sellerName}` : ''}
+                            </p>
+                            {o.sinpeReference ? (
+                              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                                Ref. SINPE: {o.sinpeReference}
+                              </p>
+                            ) : null}
+                            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px]">
+                              <div>
+                                <span className="text-slate-500">Bruto: </span>
+                                <strong className="tabular-nums text-slate-800 dark:text-slate-100">
+                                  {formatCRC(o.totalAmount)}
+                                </strong>
+                              </div>
+                              <div className="text-right">
+                                <span className="text-slate-500">Comisión: </span>
+                                <strong className="tabular-nums text-amber-700 dark:text-amber-400">
+                                  {o.sellerCommissionAmount > 0
+                                    ? `-${formatCRC(o.sellerCommissionAmount)}`
+                                    : '₡0'}
+                                </strong>
+                              </div>
                             </div>
                           </div>
                         </div>
-                      ) : null}
+                      </div>
                     </div>
                   );
                 })}

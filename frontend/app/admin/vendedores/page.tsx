@@ -24,6 +24,7 @@ import { DependentPeriodFilter } from '@/components/admin/dependent-period-filte
 import { SellerSettlementsPanel } from '@/components/admin/seller-settlements-panel';
 import { CursorPagination, useCursorPagination } from '@/components/ui/cursor-pagination';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
+import { AdminModal } from '@/components/ui/admin-modal';
 import { AppSelect } from '@/components/ui/app-select';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PercentStepper } from '@/components/ui/percent-stepper';
@@ -1194,7 +1195,7 @@ function AdminVendedoresInner() {
                       Excepciones por campaña
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Define una tasa específica para un vendedor en una campaña puntual.
+                      Definí una tasa específica para un vendedor en una campaña puntual.
                     </p>
                   </div>
 
@@ -1356,31 +1357,27 @@ function AdminVendedoresInner() {
           )}
         </div>
       ) : null}
-      {movementToReverse ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border bg-white p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b pb-3">
-              <h2 className="text-base font-bold text-slate-900">Reversar movimiento</h2>
-              <button
-                type="button"
-                onClick={() => setMovementToReverse(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="rounded-xl bg-slate-50 border p-3 text-xs space-y-1">
-              <p className="font-bold text-slate-800">
+      <AdminModal
+        open={Boolean(movementToReverse)}
+        onClose={() => setMovementToReverse(null)}
+        isPending={reverseMutation.isPending}
+        title="Reversar movimiento"
+      >
+        {movementToReverse ? (
+          <div className="space-y-4">
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs space-y-1 dark:bg-slate-950/60 dark:border-slate-800">
+              <p className="font-bold text-slate-800 dark:text-slate-100">
                 {MOVEMENT_LABELS[movementToReverse.type] ?? movementToReverse.type}
               </p>
-              <p className="text-slate-600">
+              <p className="text-slate-600 dark:text-slate-300">
                 Monto original:{' '}
-                <strong className="font-mono">{formatSignedCRC(movementToReverse.amount)}</strong>
+                <strong className="font-mono tabular-nums">
+                  {formatSignedCRC(movementToReverse.amount)}
+                </strong>
               </p>
-              <p className="text-slate-500">
+              <p className="text-slate-500 dark:text-slate-400">
                 Se creará un movimiento compensatorio por{' '}
-                <strong className="font-mono">
+                <strong className="font-mono tabular-nums">
                   {formatSignedCRC(-movementToReverse.amount)}
                 </strong>
                 .
@@ -1388,15 +1385,15 @@ function AdminVendedoresInner() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Motivo del reverso (opcional)
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Motivo del reverso
               </label>
               <input
                 type="text"
                 value={reverseReason}
                 onChange={(e) => setReverseReason(e.target.value)}
                 placeholder="Ej. Monto digitado por error"
-                className="w-full rounded-xl border px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
 
@@ -1410,7 +1407,7 @@ function AdminVendedoresInner() {
               <button
                 type="button"
                 onClick={() => setMovementToReverse(null)}
-                className="rounded-xl border px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 Cancelar
               </button>
@@ -1425,8 +1422,8 @@ function AdminVendedoresInner() {
               </button>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </AdminModal>
 
       <ConfirmDialog
         open={Boolean(overrideToDelete)}

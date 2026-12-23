@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, CheckCircle2, Loader2, MessageCircle, Save } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
+import { AdminSegmentedTabs } from '@/components/ui/admin-segmented-tabs';
 import { AppSelect } from '@/components/ui/app-select';
 import { ApiError } from '@/lib/api';
 import {
@@ -113,76 +114,51 @@ export function WinnerDeliveryPanel({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {[
+        <AdminSegmentedTabs
+          ariaLabel="Filtrar por estado de entrega"
+          value={statusFilter}
+          onChange={(val) => setStatusFilter(val)}
+          options={[
             { value: 'PENDING_ONLY' as const, label: 'Pendientes' },
             { value: 'ALL' as const, label: 'Todos' },
             ...EDITABLE_DELIVERY_OPTIONS.map((status) => ({
               value: status,
               label: WINNER_DELIVERY_META[status].label,
             })),
-          ].map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => setStatusFilter(opt.value)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                statusFilter === opt.value
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+          ]}
+        />
 
         {onScopeChange && campaignId ? (
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => onScopeChange('campaign')}
-              className={`rounded-md px-2.5 py-1 font-semibold transition ${
-                scope === 'campaign'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Esta campaña
-            </button>
-            <button
-              type="button"
-              onClick={() => onScopeChange('all')}
-              className={`rounded-md px-2.5 py-1 font-semibold transition ${
-                scope === 'all'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Todas las campañas
-            </button>
-          </div>
+          <AdminSegmentedTabs
+            ariaLabel="Alcance de ganadores"
+            value={scope}
+            onChange={(val) => onScopeChange(val)}
+            options={[
+              { value: 'campaign' as const, label: 'Esta campaña' },
+              { value: 'all' as const, label: 'Todas las campañas' },
+            ]}
+          />
         ) : null}
       </div>
 
       {errorMsg ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700">
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
           {errorMsg}
         </div>
       ) : null}
 
       {feedback ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
           {feedback}
         </div>
       ) : null}
 
       {isLoading ? (
-        <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
           Cargando historial de ganadores...
         </div>
       ) : winners.length === 0 ? (
-        <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
           No hay registros de ganadores con el filtro seleccionado.
         </div>
       ) : (
@@ -197,7 +173,7 @@ export function WinnerDeliveryPanel({
             return (
               <div
                 key={w.id}
-                className="rounded-2xl border bg-white p-4 sm:p-5 shadow-sm space-y-3"
+                className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-3 dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">

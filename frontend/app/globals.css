@@ -375,6 +375,17 @@
   }
 }
 
+@keyframes ui-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
 .animate-popover-in {
   animation: ui-popover-in 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -387,10 +398,15 @@
   animation: ui-backdrop-in 180ms ease-out both;
 }
 
+.animate-modal-in {
+  animation: ui-modal-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-popover-in,
   .animate-sheet-up,
-  .animate-backdrop-in {
+  .animate-backdrop-in,
+  .animate-modal-in {
     animation: none;
   }
 }

@@ -21,6 +21,7 @@ import { PrizeEvaluationCard } from '@/components/admin/prize-evaluation-card';
 import { SingleWinnerEvaluationCard } from '@/components/admin/single-winner-evaluation-card';
 import { WinnerDeliveryPanel } from '@/components/admin/winner-delivery-panel';
 import { DrawsCenterSkeleton } from '@/components/ui/skeleton';
+import { AdminSegmentedTabs } from '@/components/ui/admin-segmented-tabs';
 import { AppSelect } from '@/components/ui/app-select';
 import { ViewModeToggle, usePersistedViewMode } from '@/components/ui/view-mode-toggle';
 import {
@@ -213,15 +214,17 @@ function AdminDrawsCenterInner() {
           subtitle="Auditá participantes elegibles, ejecutá sorteos en vivo y gestioná ganadores."
         />
 
-        <div className="rounded-2xl border bg-white p-6 text-center space-y-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 dark:border-slate-800 dark:bg-slate-900">
           <Trophy className="mx-auto h-8 w-8 text-amber-500" />
-          <h2 className="text-lg font-bold text-slate-900">No hay campañas creadas todavía</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+            No hay campañas creadas todavía
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Creá una campaña primero para gestionar sus sorteos.
           </p>
           <Link
             href="/admin/campanas"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
           >
             Ir a Campañas
             <ArrowRight className="h-3.5 w-3.5" />
@@ -268,8 +271,8 @@ function AdminDrawsCenterInner() {
       <AdminPageHeader
         icon={Trophy}
         iconClassName="text-amber-500"
-        title="Centro de Sorteos y Evaluaciones"
-        subtitle="Auditá participantes elegibles, ejecutá sorteos en vivo, enviá notificaciones y revertí evaluaciones sin distracciones de edición."
+        title="Centro de Sorteos"
+        subtitle="Auditá participantes elegibles, ejecutá sorteos en vivo, enviá notificaciones y revertí evaluaciones."
         actions={
           campaign ? (
             <Link
@@ -357,7 +360,7 @@ function AdminDrawsCenterInner() {
               >
                 {getCampaignStatusBadge(campaign.status).label}
               </span>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 {isSingleWinner
                   ? hasFlashPrizes
                     ? 'Sorteo único + Flash'
@@ -369,7 +372,7 @@ function AdminDrawsCenterInner() {
               <button
                 type="button"
                 onClick={() => setTutorialOpen(true)}
-                className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 active:scale-95 transition"
+                className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 active:scale-95 transition dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-950"
               >
                 <HelpCircle className="h-3.5 w-3.5" />
                 Guía de modalidad
@@ -380,42 +383,17 @@ function AdminDrawsCenterInner() {
       </div>
 
       {/* Pestañas operativas */}
-      <div className="flex flex-col gap-2.5 border-b border-slate-200 pb-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 sm:pb-0">
-          <button
-            type="button"
-            onClick={() => router.replace(buildSorteosUrl({ tab: SORTEOS_TAB.PENDING }))}
-            className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-              activeTab === SORTEOS_TAB.PENDING
-                ? 'bg-amber-500 text-slate-900 shadow-sm'
-                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-            }`}
-          >
-            Por evaluar ({pendingCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => router.replace(buildSorteosUrl({ tab: SORTEOS_TAB.EVALUATED }))}
-            className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-              activeTab === SORTEOS_TAB.EVALUATED
-                ? 'bg-emerald-600 text-white shadow-sm'
-                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-            }`}
-          >
-            Evaluados ({evaluatedCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => router.replace(buildSorteosUrl({ tab: SORTEOS_TAB.DELIVERIES }))}
-            className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
-              activeTab === SORTEOS_TAB.DELIVERIES
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-            }`}
-          >
-            Entregas
-          </button>
-        </div>
+      <div className="flex flex-col gap-2.5 border-b border-slate-200 pb-2.5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+        <AdminSegmentedTabs
+          ariaLabel="Vistas del centro de sorteos"
+          value={activeTab}
+          onChange={(nextTab) => router.replace(buildSorteosUrl({ tab: nextTab }))}
+          options={[
+            { value: SORTEOS_TAB.PENDING, label: 'Por evaluar', count: pendingCount },
+            { value: SORTEOS_TAB.EVALUATED, label: 'Evaluados', count: evaluatedCount },
+            { value: SORTEOS_TAB.DELIVERIES, label: 'Entregas' },
+          ]}
+        />
 
         {activeTab !== SORTEOS_TAB.DELIVERIES ? (
           <div className="self-end sm:self-auto">

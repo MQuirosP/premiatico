@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, Loader2, X, ZoomIn } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ImageLightboxModal } from '@/components/ui/image-lightbox-modal';
 import { formatCRC } from '@/lib/utils';
 
@@ -43,25 +43,40 @@ export function ProofReviewModal({
 }: ProofReviewModalProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
+  useEffect(() => {
+    if (!selectedProof) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isSubmitting && !lightboxOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedProof, isSubmitting, lightboxOpen, onClose]);
+
   if (!selectedProof) return null;
 
   const isImageProof = selectedProof.mimeType.startsWith('image/');
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"
-      onClick={onClose}
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      onClick={() => {
+        if (!isSubmitting) onClose();
+      }}
     >
       <div
-        className="w-full max-w-3xl rounded-2xl bg-white shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="animate-modal-in w-full max-w-3xl rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden flex flex-col max-h-[90vh] dark:border-slate-800 dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 border-b px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-slate-900 truncate">
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
               Comprobante · {selectedProof.payment.order.publicReference}
             </h2>
-            <p className="text-xs text-slate-500 truncate">
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">
               {selectedProof.payment.order.campaign.title} ·{' '}
               {selectedProof.payment.order.customer.fullName} ·{' '}
               {formatCRC(selectedProof.payment.amount)}
@@ -70,13 +85,13 @@ export function ProofReviewModal({
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <X className="h-4 w-4" /> Cerrar
           </button>
         </div>
 
-        <div className="flex-1 overflow-auto bg-slate-100 p-4 flex items-center justify-center">
+        <div className="flex-1 overflow-auto bg-slate-100 p-4 flex items-center justify-center dark:bg-slate-950/70">
           {isImageProof ? (
             <button
               type="button"
@@ -104,14 +119,14 @@ export function ProofReviewModal({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-white px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3 dark:border-slate-800 dark:bg-slate-900">
           {selectedProof.payment.status === 'UNDER_REVIEW' ? (
             <div className="flex flex-1 flex-wrap items-center gap-2">
               <input
                 value={rejectReason}
                 onChange={(e) => onRejectReasonChange(e.target.value)}
-                placeholder="Motivo de rechazo (opcional)"
-                className="flex-1 min-w-[200px] rounded-lg border px-3 py-1.5 text-xs"
+                placeholder="Motivo de rechazo"
+                className="flex-1 min-w-[200px] rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
               <button
                 type="button"
@@ -122,7 +137,7 @@ export function ProofReviewModal({
                     rejectReason.trim() || 'Comprobante rechazado en revisión manual',
                   )
                 }
-                className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60 active:scale-95 transition"
+                className="inline-flex items-center gap-1 rounded-xl bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60 active:scale-95 transition"
               >
                 {isSubmitting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -135,7 +150,7 @@ export function ProofReviewModal({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => onApprove(selectedProof.payment.id)}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 active:scale-95 transition"
+                className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 active:scale-95 transition"
               >
                 {isSubmitting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -146,14 +161,14 @@ export function ProofReviewModal({
               </button>
             </div>
           ) : (
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               Estado actual: <strong>{statusLabel}</strong>
             </span>
           )}
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="rounded-xl border border-slate-200 px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             Cerrar
           </button>

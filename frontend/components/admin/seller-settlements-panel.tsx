@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ActionIconButton } from '@/components/ui/action-icon-button';
+import { AdminModal } from '@/components/ui/admin-modal';
 import { AppSelect } from '@/components/ui/app-select';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
@@ -716,40 +717,26 @@ export function SellerSettlementsPanel({
       )}
 
       {/* Modal Liquidar / Bloquear */}
-      {actionModal ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border bg-white p-6 shadow-2xl space-y-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                {actionModal.mode === 'DEFAULT_BLOCK' ? (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400">
-                    <ShieldAlert className="h-5 w-5" />
-                  </div>
-                ) : (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-                    <CheckCircle2 className="h-5 w-5" />
-                  </div>
-                )}
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                    {actionModal.mode === 'DEFAULT_BLOCK'
-                      ? 'Bloquear por impago / faltante'
-                      : 'Liquidación definitiva de campaña'}
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    {actionModal.row.seller.name} · {data?.campaign.title}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActionModal(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
+      <AdminModal
+        open={Boolean(actionModal)}
+        onClose={() => {
+          setModalError(null);
+          setActionModal(null);
+        }}
+        isPending={settleMutation.isPending}
+        title={
+          actionModal
+            ? actionModal.mode === 'DEFAULT_BLOCK'
+              ? 'Bloquear por impago / faltante'
+              : 'Liquidación definitiva de campaña'
+            : ''
+        }
+        subtitle={
+          actionModal ? `${actionModal.row.seller.name} · ${data?.campaign.title ?? ''}` : undefined
+        }
+      >
+        {actionModal ? (
+          <div className="space-y-4">
             {actionModal.mode === 'DEFAULT_BLOCK' ? (
               <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-900 space-y-1 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-200">
                 <p className="font-bold inline-flex items-center gap-1.5">
@@ -767,21 +754,21 @@ export function SellerSettlementsPanel({
             ) : (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1.5 dark:border-slate-800 dark:bg-slate-800/60">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Saldo neto de la campaña:</span>
+                  <span className="text-slate-500 dark:text-slate-400">Saldo neto de la campaña:</span>
                   <strong className="tabular-nums text-slate-900 dark:text-slate-100">
                     {formatSignedBalance(actionModal.row.netCampaignBalance)}
                   </strong>
                 </div>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   {actionModal.row.netCampaignBalance > 0
-                    ? `Se registrará un cobro (COLLECTION) por ${formatCRC(actionModal.row.netCampaignBalance)}.`
+                    ? `Se registrará un cobro al vendedor por ${formatCRC(actionModal.row.netCampaignBalance)}.`
                     : actionModal.row.netCampaignBalance < 0
-                      ? `Se registrará un pago/giro (PAYOUT) por ${formatCRC(Math.abs(actionModal.row.netCampaignBalance))}.`
+                      ? `Se registrará un pago o giro al vendedor por ${formatCRC(Math.abs(actionModal.row.netCampaignBalance))}.`
                       : 'El saldo de esta campaña ya está en ₡0; se emitirá el acta de cierre.'}
                 </p>
                 {actionModal.row.pendingOrdersCount > 0 ? (
                   <p className="text-[11px] font-semibold text-red-600 dark:text-red-400">
-                    Atención: tiene {actionModal.row.pendingOrdersCount} pedido(s) pendiente(s) en esta campaña.
+                    Atención: tiene {actionModal.row.pendingOrdersCount} pedidos pendientes en esta campaña.
                   </p>
                 ) : null}
               </div>
@@ -797,9 +784,9 @@ export function SellerSettlementsPanel({
                 />
                 <span>
                   <strong className="block text-slate-900 dark:text-slate-100">
-                    Incluir devolución de fondo de caja ({formatCRC(actionModal.row.seller.cashFundAmount)})
+                    Incluir devolución de fondo de caja · {formatCRC(actionModal.row.seller.cashFundAmount)}
                   </strong>
-                  <span className="text-slate-500">
+                  <span className="text-slate-500 dark:text-slate-400">
                     Marcá esta opción solo si el vendedor devuelve el fondo operativo y no continúa.
                   </span>
                 </span>
@@ -809,8 +796,8 @@ export function SellerSettlementsPanel({
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 {actionModal.mode === 'DEFAULT_BLOCK'
-                  ? 'Motivo del bloqueo / faltante *'
-                  : 'Notas / referencia de transferencia (opcional)'}
+                  ? 'Motivo del bloqueo o faltante *'
+                  : 'Notas o referencia de transferencia'}
               </label>
               <input
                 type="text"
@@ -821,7 +808,7 @@ export function SellerSettlementsPanel({
                     ? 'Ej. Faltante de efectivo no entregado al cierre'
                     : 'Ej. SINPE #459201 · Liquidación final'
                 }
-                className="w-full rounded-xl border px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
 
@@ -838,7 +825,7 @@ export function SellerSettlementsPanel({
                   setModalError(null);
                   setActionModal(null);
                 }}
-                className="rounded-xl border px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 Cancelar
               </button>
@@ -863,40 +850,32 @@ export function SellerSettlementsPanel({
               </button>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </AdminModal>
 
       {/* Modal Reversar Liquidación */}
-      {reverseTarget ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border bg-white p-6 shadow-2xl space-y-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  Reversar liquidación de {reverseTarget.seller.name}
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Se revertirá el movimiento contable asociado y la campaña volverá a estado pendiente.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setReverseTarget(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      <AdminModal
+        open={Boolean(reverseTarget)}
+        onClose={() => {
+          setModalError(null);
+          setReverseTarget(null);
+        }}
+        isPending={reverseMutation.isPending}
+        title={reverseTarget ? `Reversar liquidación de ${reverseTarget.seller.name}` : ''}
+        subtitle="Se revertirá el movimiento contable asociado y la campaña volverá a estado pendiente."
+      >
+        {reverseTarget ? (
+          <div className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Motivo del reverso (opcional)
+                Motivo del reverso
               </label>
               <input
                 type="text"
                 value={reverseReason}
                 onChange={(e) => setReverseReason(e.target.value)}
                 placeholder="Ej. Error al seleccionar devolución de fondo"
-                className="w-full rounded-xl border px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
             {modalError ? (
@@ -911,7 +890,7 @@ export function SellerSettlementsPanel({
                   setModalError(null);
                   setReverseTarget(null);
                 }}
-                className="rounded-xl border px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 Cancelar
               </button>
@@ -929,8 +908,8 @@ export function SellerSettlementsPanel({
               </button>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </AdminModal>
     </div>
   );
 }

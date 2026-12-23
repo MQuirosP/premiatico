@@ -281,7 +281,16 @@ function ConfiguracionContent() {
   }
 
   if (isLoading || isSiteLoading) {
-    return <FormSkeleton />;
+    return (
+      <div className="space-y-6">
+        <AdminPageHeader
+          icon={Settings}
+          title="Configuración"
+          subtitle="Cargando preferencias del panel y sitio público..."
+        />
+        <FormSkeleton />
+      </div>
+    );
   }
 
   const readOnlyNotice = !isSuperAdmin ? (

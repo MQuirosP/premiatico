@@ -106,22 +106,38 @@ export default function MiCajaPage() {
   });
 
   if (isLoading) {
-    return <TableSkeleton rows={5} />;
+    return (
+      <div className="space-y-5">
+        <AdminPageHeader
+          icon={Wallet}
+          title="Mi Caja y Comisiones"
+          subtitle="Consultá tu saldo, movimientos y liquidaciones."
+        />
+        <TableSkeleton rows={5} />
+      </div>
+    );
   }
 
   if (isError || !data) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center space-y-3 dark:border-red-800/60 dark:bg-red-950/30">
-        <p className="text-sm font-semibold text-red-700 dark:text-red-300">
-          No se pudo cargar tu estado de caja en este momento.
-        </p>
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          className="inline-flex items-center rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700"
-        >
-          Reintentar
-        </button>
+      <div className="space-y-5">
+        <AdminPageHeader
+          icon={Wallet}
+          title="Mi Caja y Comisiones"
+          subtitle="Consultá tu saldo, movimientos y liquidaciones."
+        />
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center space-y-3 dark:border-red-800/60 dark:bg-red-950/30">
+          <p className="text-sm font-semibold text-red-700 dark:text-red-300">
+            No se pudo cargar tu estado de caja en este momento.
+          </p>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="inline-flex items-center rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700"
+          >
+            Reintentar
+          </button>
+        </div>
       </div>
     );
   }
