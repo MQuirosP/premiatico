@@ -108,21 +108,16 @@ function StaffNavContent({
   };
 
   const activeGroupKey =
-    staffNavGroups.find((g) => g.items.some((item) => isHrefActive(item.href)))?.key ?? 'finance';
+    staffNavGroups.find((g) => g.items.some((item) => isHrefActive(item.href)))?.key ?? null;
 
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    catalog: activeGroupKey === 'catalog',
-    finance: activeGroupKey === 'finance',
-    system: activeGroupKey === 'system',
-  });
+  const [openGroupKey, setOpenGroupKey] = useState<string | null>(activeGroupKey);
 
   useEffect(() => {
-    if (!activeGroupKey) return;
-    setOpenGroups((prev) => (prev[activeGroupKey] ? prev : { ...prev, [activeGroupKey]: true }));
+    setOpenGroupKey(activeGroupKey);
   }, [activeGroupKey]);
 
   const toggleGroup = (key: string) => {
-    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+    setOpenGroupKey((prev) => (prev === key ? null : key));
   };
 
   return (
@@ -159,7 +154,7 @@ function StaffNavContent({
       <div className="pt-2 space-y-1.5">
         {staffNavGroups.map((group) => {
           const GroupIcon = group.icon;
-          const isOpen = Boolean(openGroups[group.key]);
+          const isOpen = openGroupKey === group.key;
           const hasActiveChild = group.items.some((i) => isHrefActive(i.href));
 
           return (
@@ -179,35 +174,45 @@ function StaffNavContent({
                   <span className="truncate">{group.label}</span>
                 </span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
                     isOpen ? 'rotate-180' : ''
                   }`}
                 />
               </button>
 
-              {isOpen ? (
-                <div className="ml-3 border-l border-slate-200 pl-2 space-y-0.5 dark:border-slate-800">
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    const active = isHrefActive(item.href);
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={onNavigate}
-                        className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
-                          active
-                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
-                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100'
-                        }`}
-                      >
-                        <Icon className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate">{item.label}</span>
-                      </Link>
-                    );
-                  })}
+              <div
+                aria-hidden={!isOpen}
+                className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
+                  isOpen
+                    ? 'grid-rows-[1fr] opacity-100'
+                    : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <div className="ml-3 border-l border-slate-200 pl-2 py-0.5 space-y-0.5 dark:border-slate-800">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = isHrefActive(item.href);
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={onNavigate}
+                          tabIndex={isOpen ? undefined : -1}
+                          className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
+                            active
+                              ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
                 </div>
-              ) : null}
+              </div>
             </div>
           );
         })}
