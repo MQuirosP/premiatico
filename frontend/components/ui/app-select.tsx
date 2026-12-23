@@ -316,7 +316,7 @@ export function AppSelect({
       {mounted && open
         ? createPortal(
             isMobile ? (
-              <div className="fixed inset-0 z-[100] flex flex-col justify-end bg-slate-950/50 backdrop-blur-[1px]">
+              <div className="animate-backdrop-in fixed inset-0 z-[100] flex flex-col justify-end bg-slate-950/50 backdrop-blur-[1px]">
                 <button
                   type="button"
                   aria-label="Cerrar selector"
@@ -326,7 +326,7 @@ export function AppSelect({
                 <div
                   ref={menuRef}
                   role="listbox"
-                  className="w-full rounded-t-2xl border-t border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+                  className="animate-sheet-up w-full rounded-t-2xl border-t border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
                 >
                   <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -358,7 +358,10 @@ export function AppSelect({
                   bottom: popoverPos.bottom,
                   maxHeight: popoverPos.maxHeight,
                 }}
-                className="z-[100] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl ring-1 ring-slate-950/5 dark:border-slate-700 dark:bg-slate-900 dark:ring-white/10"
+                className={cn(
+                  'animate-popover-in z-[100] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl ring-1 ring-slate-950/5 dark:border-slate-700 dark:bg-slate-900 dark:ring-white/10',
+                  popoverPos.bottom != null ? 'origin-bottom' : 'origin-top',
+                )}
               >
                 {renderSearchBar(false)}
                 {renderOptionsList(false)}

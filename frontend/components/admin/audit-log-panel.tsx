@@ -392,10 +392,21 @@ export function AuditLogPanel() {
                         </button>
                       ) : null}
                     </div>
-                    {hasMeta && isExpanded ? (
-                      <pre className="rounded-lg bg-slate-50 p-2.5 text-[11px] text-slate-700 overflow-x-auto dark:bg-slate-800 dark:text-slate-200">
-                        {JSON.stringify(log.metadata, null, 2)}
-                      </pre>
+                    {hasMeta ? (
+                      <div
+                        aria-hidden={!isExpanded}
+                        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
+                          isExpanded
+                            ? 'grid-rows-[1fr] opacity-100'
+                            : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                        }`}
+                      >
+                        <div className="overflow-hidden">
+                          <pre className="rounded-lg bg-slate-50 p-2.5 text-[11px] text-slate-700 overflow-x-auto dark:bg-slate-800 dark:text-slate-200">
+                            {JSON.stringify(log.metadata, null, 2)}
+                          </pre>
+                        </div>
+                      </div>
                     ) : null}
                   </div>
                 );
@@ -471,12 +482,25 @@ export function AuditLogPanel() {
                             )}
                           </td>
                         </tr>
-                        {hasMeta && isExpanded ? (
+                        {hasMeta ? (
                           <tr className="bg-slate-50/70 dark:bg-slate-800/30">
-                            <td colSpan={5} className="px-4 py-3">
-                              <pre className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-700 overflow-x-auto dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                                {JSON.stringify(log.metadata, null, 2)}
-                              </pre>
+                            <td colSpan={5} className="p-0">
+                              <div
+                                aria-hidden={!isExpanded}
+                                className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
+                                  isExpanded
+                                    ? 'grid-rows-[1fr] opacity-100'
+                                    : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                                }`}
+                              >
+                                <div className="overflow-hidden">
+                                  <div className="px-4 py-3">
+                                    <pre className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-700 overflow-x-auto dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                                      {JSON.stringify(log.metadata, null, 2)}
+                                    </pre>
+                                  </div>
+                                </div>
+                              </div>
                             </td>
                           </tr>
                         ) : null}

@@ -483,41 +483,52 @@ export function ReportsPanel() {
                             </div>
                           </div>
 
-                          {isExpanded && hasExtra ? (
-                            <div className="rounded-lg bg-slate-50 border border-slate-200/80 p-2.5 text-xs space-y-1.5 dark:bg-slate-800/50 dark:border-slate-700/70">
-                              <p className="text-[11px] text-slate-500">
-                                {new Date(entry.createdAt).toLocaleString('es-CR')}
-                              </p>
-                              {entry.orderReference ? (
-                                <p className="text-slate-700 dark:text-slate-200">
-                                  <span className="font-mono font-semibold">
-                                    {entry.orderReference}
-                                  </span>
-                                  {entry.campaignTitle ? ` · ${entry.campaignTitle}` : ''}
-                                </p>
-                              ) : null}
-                              {entry.orderTotalAmount != null ? (
-                                <div className="flex flex-wrap gap-3 text-[11px]">
-                                  <span className="text-slate-600 dark:text-slate-300">
-                                    Venta: <strong>{formatCRC(entry.orderTotalAmount)}</strong>
-                                  </span>
-                                  {entry.commissionAmount != null ? (
-                                    <span className="text-emerald-600 dark:text-emerald-400">
-                                      Comisión: <strong>{formatCRC(entry.commissionAmount)}</strong>
-                                    </span>
+                          {hasExtra ? (
+                            <div
+                              aria-hidden={!isExpanded}
+                              className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
+                                isExpanded
+                                  ? 'grid-rows-[1fr] opacity-100'
+                                  : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                              }`}
+                            >
+                              <div className="overflow-hidden">
+                                <div className="rounded-lg bg-slate-50 border border-slate-200/80 p-2.5 text-xs space-y-1.5 dark:bg-slate-800/50 dark:border-slate-700/70">
+                                  <p className="text-[11px] text-slate-500">
+                                    {new Date(entry.createdAt).toLocaleString('es-CR')}
+                                  </p>
+                                  {entry.orderReference ? (
+                                    <p className="text-slate-700 dark:text-slate-200">
+                                      <span className="font-mono font-semibold">
+                                        {entry.orderReference}
+                                      </span>
+                                      {entry.campaignTitle ? ` · ${entry.campaignTitle}` : ''}
+                                    </p>
+                                  ) : null}
+                                  {entry.orderTotalAmount != null ? (
+                                    <div className="flex flex-wrap gap-3 text-[11px]">
+                                      <span className="text-slate-600 dark:text-slate-300">
+                                        Venta: <strong>{formatCRC(entry.orderTotalAmount)}</strong>
+                                      </span>
+                                      {entry.commissionAmount != null ? (
+                                        <span className="text-emerald-600 dark:text-emerald-400">
+                                          Comisión: <strong>{formatCRC(entry.commissionAmount)}</strong>
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                  ) : null}
+                                  {entry.notes ? (
+                                    <p className="text-[11px] text-slate-600 dark:text-slate-300 break-words">
+                                      {entry.notes}
+                                    </p>
+                                  ) : null}
+                                  {entry.createdByName ? (
+                                    <p className="text-[11px] text-slate-400">
+                                      Por: {entry.createdByName}
+                                    </p>
                                   ) : null}
                                 </div>
-                              ) : null}
-                              {entry.notes ? (
-                                <p className="text-[11px] text-slate-600 dark:text-slate-300 break-words">
-                                  {entry.notes}
-                                </p>
-                              ) : null}
-                              {entry.createdByName ? (
-                                <p className="text-[11px] text-slate-400">
-                                  Por: {entry.createdByName}
-                                </p>
-                              ) : null}
+                              </div>
                             </div>
                           ) : null}
                         </div>

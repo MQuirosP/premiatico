@@ -265,7 +265,7 @@ export default function AdminDashboardPage() {
               {openMenuScope === scope ? (
                 <div
                   role="menu"
-                  className="absolute left-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl sm:left-auto sm:right-0 dark:border-slate-700 dark:bg-slate-900"
+                  className="animate-popover-in origin-top-left sm:origin-top-right absolute left-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl sm:left-auto sm:right-0 dark:border-slate-700 dark:bg-slate-900"
                 >
                   <button
                     type="button"
@@ -1125,106 +1125,115 @@ export default function AdminDashboardPage() {
                       </div>
 
                       {/* Detalle bajo demanda (o automático si hay 1 sola campaña) */}
-                      {isExpanded ? (
-                        <div className="grid gap-4 md:grid-cols-2 pt-3 border-t border-slate-100/80 dark:border-slate-800/70">
-                          {/* Punto de equilibrio */}
-                          <div className="space-y-1.5">
-                            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
-                              <span className="font-medium text-slate-600 dark:text-slate-300">
-                                Punto de equilibrio
-                              </span>
-                              <span
-                                className={`font-medium tabular-nums ${
-                                  c.confirmedRevenue === 0 && totalCost === 0
-                                    ? 'text-slate-500 dark:text-slate-400'
-                                    : netEst >= 0
-                                      ? 'text-emerald-700 dark:text-emerald-400'
-                                      : 'text-amber-700 dark:text-amber-400'
-                                }`}
-                              >
-                                {c.confirmedRevenue === 0 && totalCost === 0
-                                  ? 'Sin movimientos aún'
-                                  : totalCost === 0
-                                    ? '100% margen (sin costos)'
-                                    : netEst >= 0
-                                      ? `Superado (${formatSignedCRC(netEst)})`
-                                      : `Cobertura ${coveragePct}% · Faltan ${formatCRC(Math.abs(netEst))}`}
-                              </span>
-                            </div>
-                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 flex">
-                              {c.confirmedRevenue === 0 && totalCost === 0 ? null : netEst < 0 ? (
-                                <div
-                                  className="h-full rounded-full bg-amber-500 transition-all"
-                                  style={{ width: `${coveragePct}%` }}
-                                />
-                              ) : (
-                                <>
-                                  {costSharePct > 0 ? (
-                                    <div
-                                      className="h-full bg-slate-400 dark:bg-slate-500 transition-all"
-                                      style={{ width: `${costSharePct}%` }}
-                                      title={`Costos: ${costSharePct}%`}
-                                    />
-                                  ) : null}
-                                  {profitSharePct > 0 ? (
-                                    <div
-                                      className="h-full bg-emerald-500 transition-all"
-                                      style={{ width: `${profitSharePct}%` }}
-                                      title={`Utilidad: ${profitSharePct}%`}
-                                    />
-                                  ) : null}
-                                </>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Ingresos por canal */}
-                          <div className="space-y-1.5">
-                            <div className="flex items-center justify-between text-[11px]">
-                              <span className="font-medium text-slate-600 dark:text-slate-300">
-                                Ingresos por canal
-                              </span>
-                              <span className="text-slate-500 dark:text-slate-400 tabular-nums">
-                                {channelTotal > 0 ? formatCRC(channelTotal) : 'Sin ingresos confirmados'}
-                              </span>
-                            </div>
-                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 flex">
-                              {channelTotal > 0
-                                ? activeChannels.map((ch) => {
-                                    const pct = (ch.amount / channelTotal) * 100;
-                                    return (
-                                      <div
-                                        key={ch.label}
-                                        className={`h-full ${ch.colorClass} transition-all`}
-                                        style={{ width: `${pct}%` }}
-                                        title={`${ch.label}: ${formatCRC(ch.amount)} (${Math.round(pct)}%)`}
-                                      />
-                                    );
-                                  })
-                                : null}
-                            </div>
-                            {activeChannels.length > 0 ? (
-                              <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
-                                {activeChannels.map((ch) => {
-                                  const pct = Math.round((ch.amount / channelTotal) * 100);
-                                  return (
-                                    <span
-                                      key={ch.label}
-                                      className="inline-flex items-center gap-1 text-[10px] text-slate-600 dark:text-slate-300 tabular-nums"
-                                    >
-                                      <span className={`h-2 w-2 rounded-full ${ch.dotClass}`} />
-                                      <span>{ch.label}:</span>
-                                      <strong className="font-semibold text-slate-800 dark:text-slate-100">
-                                        {pct}%
-                                      </strong>
-                                    </span>
-                                  );
-                                })}
+                      <div
+                        aria-hidden={!isExpanded}
+                        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
+                          isExpanded
+                            ? 'grid-rows-[1fr] opacity-100'
+                            : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                        }`}
+                      >
+                        <div className="overflow-hidden">
+                          <div className="grid gap-4 md:grid-cols-2 pt-3 border-t border-slate-100/80 dark:border-slate-800/70">
+                            {/* Punto de equilibrio */}
+                            <div className="space-y-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                                <span className="font-medium text-slate-600 dark:text-slate-300">
+                                  Punto de equilibrio
+                                </span>
+                                <span
+                                  className={`font-medium tabular-nums ${
+                                    c.confirmedRevenue === 0 && totalCost === 0
+                                      ? 'text-slate-500 dark:text-slate-400'
+                                      : netEst >= 0
+                                        ? 'text-emerald-700 dark:text-emerald-400'
+                                        : 'text-amber-700 dark:text-amber-400'
+                                  }`}
+                                >
+                                  {c.confirmedRevenue === 0 && totalCost === 0
+                                    ? 'Sin movimientos aún'
+                                    : totalCost === 0
+                                      ? '100% margen (sin costos)'
+                                      : netEst >= 0
+                                        ? `Superado (${formatSignedCRC(netEst)})`
+                                        : `Cobertura ${coveragePct}% · Faltan ${formatCRC(Math.abs(netEst))}`}
+                                </span>
                               </div>
-                            ) : null}
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 flex">
+                                {c.confirmedRevenue === 0 && totalCost === 0 ? null : netEst < 0 ? (
+                                  <div
+                                    className="h-full rounded-full bg-amber-500 transition-all"
+                                    style={{ width: `${coveragePct}%` }}
+                                  />
+                                ) : (
+                                  <>
+                                    {costSharePct > 0 ? (
+                                      <div
+                                        className="h-full bg-slate-400 dark:bg-slate-500 transition-all"
+                                        style={{ width: `${costSharePct}%` }}
+                                        title={`Costos: ${costSharePct}%`}
+                                      />
+                                    ) : null}
+                                    {profitSharePct > 0 ? (
+                                      <div
+                                        className="h-full bg-emerald-500 transition-all"
+                                        style={{ width: `${profitSharePct}%` }}
+                                        title={`Utilidad: ${profitSharePct}%`}
+                                      />
+                                    ) : null}
+                                  </>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Ingresos por canal */}
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between text-[11px]">
+                                <span className="font-medium text-slate-600 dark:text-slate-300">
+                                  Ingresos por canal
+                                </span>
+                                <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                                  {channelTotal > 0 ? formatCRC(channelTotal) : 'Sin ingresos confirmados'}
+                                </span>
+                              </div>
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 flex">
+                                {channelTotal > 0
+                                  ? activeChannels.map((ch) => {
+                                      const pct = (ch.amount / channelTotal) * 100;
+                                      return (
+                                        <div
+                                          key={ch.label}
+                                          className={`h-full ${ch.colorClass} transition-all`}
+                                          style={{ width: `${pct}%` }}
+                                          title={`${ch.label}: ${formatCRC(ch.amount)} (${Math.round(pct)}%)`}
+                                        />
+                                      );
+                                    })
+                                  : null}
+                              </div>
+                              {activeChannels.length > 0 ? (
+                                <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
+                                  {activeChannels.map((ch) => {
+                                    const pct = Math.round((ch.amount / channelTotal) * 100);
+                                    return (
+                                      <span
+                                        key={ch.label}
+                                        className="inline-flex items-center gap-1 text-[10px] text-slate-600 dark:text-slate-300 tabular-nums"
+                                      >
+                                        <span className={`h-2 w-2 rounded-full ${ch.dotClass}`} />
+                                        <span>{ch.label}:</span>
+                                        <strong className="font-semibold text-slate-800 dark:text-slate-100">
+                                          {pct}%
+                                        </strong>
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              ) : null}
+                            </div>
                           </div>
                         </div>
-                      ) : null}
+                      </div>
                     </div>
                   );
                 })}
