@@ -35,13 +35,38 @@ const updateCustomerSchema = z.object({
   email: optionalEmailSchema,
 });
 
+const dashboardScopeSchema = z.enum(['ACTIVE_ONLY', 'FINISHED', 'ALL']).default('ACTIVE_ONLY');
+
 export const adminDashboardRouter = Router();
 
 adminDashboardRouter.get(
   '/dashboard',
   requireAdminAuth,
-  async (_req: Request, res: Response, next: NextFunction) => {
+  async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const scopeParsed = dashboardScopeSchema.safeParse(req.query.scope);
+    const scope = scopeParsed.success ? scopeParsed.data : 'ACTIVE_ONLY';
+    const campaignStatuses: CampaignStatus[] =
+      scope === 'ALL'
+        ? [CampaignStatus.ACTIVE, CampaignStatus.CLOSED, CampaignStatus.COMPLETED]
+        : scope === 'FINISHED'
+          ? [CampaignStatus.CLOSED, CampaignStatus.COMPLETED]
+          : [CampaignStatus.ACTIVE];
+    const campaignStatusStrings = campaignStatuses.map(String);
+    const campaignIdRaw =
+      typeof req.query.campaignId === 'string' ? req.query.campaignId.trim() : '';
+    const campaignId = campaignIdRaw.length > 0 ? campaignIdRaw : undefined;
+    const campaignScopeFilter = {
+      status: { in: campaignStatuses },
+      ...(campaignId ? { id: campaignId } : {}),
+    };
+    const campaignRelationFilter = {
+      campaign: { status: { in: campaignStatuses } },
+      ...(campaignId ? { campaignId } : {}),
+    };
+    const rawCampaignIdSql = campaignId
+      ? Prisma.sql`AND c."id" = ${campaignId}`
+      : Prisma.empty;
     // Costa Rica (America/Costa_Rica) es UTC-6 sin horario de verano.
     const crOffsetMs = 6 * 60 * 60 * 1000;
     const now = new Date();
@@ -76,21 +101,22 @@ adminDashboardRouter.get(
       overduePrizesCount,
       firstOverduePrize,
       nextDraw,
+      scopeCampaigns,
     ] = await Promise.all([
       prisma.campaign.count({
-        where: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
+        where: campaignScopeFilter,
       }),
       prisma.order.count({
         where: {
           createdAt: { gte: startOfToday },
           status: { notIn: EXCLUDED_DASHBOARD_ORDER_STATUSES },
-          campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
+          ...campaignRelationFilter,
         },
       }),
       prisma.order.aggregate({
         where: {
           status: OrderStatus.CONFIRMED,
-          campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
+          ...campaignRelationFilter,
         },
         _sum: { totalAmount: true },
         _count: { _all: true },
@@ -99,11 +125,11 @@ adminDashboardRouter.get(
       prisma.participation.count({
         where: {
           status: ParticipationStatus.CONFIRMED,
-          campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
+          ...campaignRelationFilter,
         },
       }),
       prisma.campaign.findMany({
-        where: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
+        where: campaignScopeFilter,
         orderBy: [{ drawAt: 'asc' }, { endAt: 'asc' }],
         select: {
           id: true,
@@ -123,7 +149,7 @@ adminDashboardRouter.get(
       prisma.participation.groupBy({
         by: ['campaignId', 'status'],
         where: {
-          campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
+          ...campaignRelationFilter,
           status: { in: [ParticipationStatus.CONFIRMED, ParticipationStatus.RESERVED] },
         },
         _count: { _all: true },
@@ -132,13 +158,13 @@ adminDashboardRouter.get(
         by: ['campaignId'],
         where: {
           status: OrderStatus.CONFIRMED,
-          campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } },
+          ...campaignRelationFilter,
         },
         _sum: { totalAmount: true, commissionAmount: true },
       }),
       prisma.campaignExpense.groupBy({
         by: ['campaignId'],
-        where: { campaign: { status: { in: [CampaignStatus.ACTIVE, CampaignStatus.CLOSED] } } },
+        where: campaignRelationFilter,
         _sum: { amount: true },
       }),
       prisma.$queryRaw<
@@ -167,7 +193,8 @@ adminDashboardRouter.get(
           LIMIT 1
         ) p ON true
         WHERE o."status" = 'CONFIRMED'
-          AND c."status" IN ('ACTIVE', 'CLOSED')
+          AND c."status"::text = ANY(${campaignStatusStrings})
+          ${rawCampaignIdSql}
         GROUP BY 1, 2, 3
       `,
       prisma.$queryRaw<
@@ -208,7 +235,8 @@ adminDashboardRouter.get(
           LIMIT 1
         ) p ON true
         WHERE o."status" = 'CONFIRMED'
-          AND c."status" IN ('ACTIVE', 'CLOSED')
+          AND c."status"::text = ANY(${campaignStatusStrings})
+          ${rawCampaignIdSql}
         GROUP BY 1, 2
       `,
       prisma.$queryRaw<
@@ -344,6 +372,15 @@ adminDashboardRouter.get(
           prizeType: true,
           drawAt: true,
           campaign: { select: { title: true } },
+        },
+      }),
+      prisma.campaign.findMany({
+        where: { status: { in: campaignStatuses } },
+        orderBy: [{ drawAt: 'asc' }, { endAt: 'asc' }],
+        select: {
+          id: true,
+          title: true,
+          status: true,
         },
       }),
     ]);
@@ -589,6 +626,7 @@ adminDashboardRouter.get(
         salesBreakdownToday: salesBreakdownByPeriod.today,
         salesBreakdownByPeriod,
         activeCampaignsOverview,
+        scopeCampaigns,
         operationsAlerts: {
           pendingSinpeCount: pendingPayments,
           pendingDeliveriesCount,

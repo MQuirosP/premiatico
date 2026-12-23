@@ -263,7 +263,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const { data: dashboardStats } = useQuery({
     queryKey: ['admin-dashboard'],
-    queryFn: getAdminDashboardRequest,
+    queryFn: () => getAdminDashboardRequest(),
     enabled: !isLoginPage && Boolean(data) && !isSeller,
     staleTime: 30_000,
   });

@@ -6,6 +6,8 @@ import {
   ArrowRight,
   Banknote,
   Calendar,
+  Check,
+  ChevronDown,
   Clock,
   Globe,
   HelpCircle,
@@ -19,15 +21,16 @@ import {
   Trophy,
   UserCheck,
   Wallet,
+  X,
   Zap,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { DashboardSkeleton } from '@/components/ui/skeleton';
 import { NavChip } from '@/components/ui/view-chip';
 import { formatCRC } from '@/lib/utils';
-import { getAdminDashboardRequest } from '@/services/admin';
+import { getAdminDashboardRequest, type DashboardScope } from '@/services/admin';
 import {
   completeCampaignTourRequest,
   getAdminMeRequest,
@@ -72,9 +75,106 @@ const CHANNEL_PERIOD_META: Record<
   },
 };
 
+const DASHBOARD_SCOPE_STORAGE_KEY = 'premiatico:dashboard:scope';
+
+const SCOPE_OPTIONS: Array<{
+  value: DashboardScope;
+  label: string;
+  allLabel: string;
+  healthTitle: string;
+}> = [
+  {
+    value: 'ACTIVE_ONLY',
+    label: 'Activas',
+    allLabel: 'Todas las activas',
+    healthTitle: 'Salud de Campañas Activas',
+  },
+  {
+    value: 'FINISHED',
+    label: 'Finalizadas',
+    allLabel: 'Todas las finalizadas',
+    healthTitle: 'Salud de Campañas Finalizadas',
+  },
+  {
+    value: 'ALL',
+    label: 'Todas',
+    allLabel: 'Todas las campañas',
+    healthTitle: 'Salud de Todas las Campañas',
+  },
+];
+
+const CAMPAIGN_STATUS_LABEL: Record<string, string> = {
+  ACTIVE: 'Activa',
+  CLOSED: 'Cerrada',
+  COMPLETED: 'Completada',
+};
+
 export default function AdminDashboardPage() {
   const queryClient = useQueryClient();
   const [channelPeriod, setChannelPeriod] = useState<ChannelPeriod>('today');
+  const [scope, setScope] = useState<DashboardScope>('ACTIVE_ONLY');
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
+  const [openMenuScope, setOpenMenuScope] = useState<DashboardScope | null>(null);
+  const [expandedCampaignIds, setExpandedCampaignIds] = useState<Record<string, boolean>>({});
+  const scopeMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(DASHBOARD_SCOPE_STORAGE_KEY);
+      if (saved === 'ACTIVE_ONLY' || saved === 'FINISHED' || saved === 'ALL') {
+        setScope(saved);
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!openMenuScope) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (scopeMenuRef.current && !scopeMenuRef.current.contains(event.target as Node)) {
+        setOpenMenuScope(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpenMenuScope(null);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openMenuScope]);
+
+  const handleScopeChipClick = (next: DashboardScope) => {
+    if (scope !== next) {
+      setScope(next);
+      setSelectedCampaignId(null);
+      setOpenMenuScope(next);
+      try {
+        localStorage.setItem(DASHBOARD_SCOPE_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage write errors
+      }
+      return;
+    }
+    setOpenMenuScope((prev) => (prev === next ? null : next));
+  };
+
+  const handleSelectCampaign = (campaignId: string | null) => {
+    setSelectedCampaignId(campaignId);
+    setOpenMenuScope(null);
+  };
+
+  const toggleCampaignDetail = (campaignId: string) => {
+    setExpandedCampaignIds((prev) => ({ ...prev, [campaignId]: !prev[campaignId] }));
+  };
+
+  const scopeMeta = SCOPE_OPTIONS.find((o) => o.value === scope) ?? SCOPE_OPTIONS[0]!;
+
   const { data: meData } = useQuery({
     queryKey: ['admin-me'],
     queryFn: getAdminMeRequest,
@@ -82,10 +182,15 @@ export default function AdminDashboardPage() {
   const showCampaignTourBanner = meData?.admin.hasCompletedCampaignTour === false;
 
   const { data, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ['admin-dashboard'],
-    queryFn: getAdminDashboardRequest,
+    queryKey: ['admin-dashboard', scope, selectedCampaignId],
+    queryFn: () => getAdminDashboardRequest(scope, selectedCampaignId ?? undefined),
     refetchInterval: 60_000,
   });
+
+  const scopeCampaigns = data?.scopeCampaigns ?? [];
+  const selectedCampaign = selectedCampaignId
+    ? scopeCampaigns.find((c) => c.id === selectedCampaignId) ?? null
+    : null;
 
   const kpis = data?.executiveKpis;
   const cash = data?.cashAndSellers;
@@ -117,15 +222,132 @@ export default function AdminDashboardPage() {
         title="Dashboard Ejecutivo"
         subtitle="Rentabilidad, liquidez con vendedores, ingresos del día y estado de campañas activas."
         actions={
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            disabled={isFetching}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-            Actualizar
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              ref={scopeMenuRef}
+              role="group"
+              aria-label="Alcance de campañas"
+              className="relative inline-flex rounded-full border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-800 dark:bg-slate-900"
+            >
+              {SCOPE_OPTIONS.map((opt) => {
+                const isActive = scope === opt.value;
+                const isMenuOpen = openMenuScope === opt.value;
+                return (
+                  <div key={opt.value} className="relative flex items-center">
+                    <button
+                      type="button"
+                      aria-expanded={isActive ? isMenuOpen : false}
+                      onClick={() => handleScopeChipClick(opt.value)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                        isActive
+                          ? 'bg-white text-slate-900 shadow-sm dark:bg-blue-600 dark:text-white'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      {isActive && selectedCampaign ? (
+                        <span className="max-w-[140px] truncate rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-blue-700/80 dark:text-blue-50">
+                          {selectedCampaign.title}
+                        </span>
+                      ) : null}
+                      {isActive ? (
+                        <ChevronDown
+                          className={`h-3 w-3 opacity-80 transition-transform ${
+                            isMenuOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      ) : null}
+                    </button>
+                  </div>
+                );
+              })}
+
+              {openMenuScope === scope ? (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl sm:left-auto sm:right-0 dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleSelectCampaign(null)}
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
+                      selectedCampaignId === null
+                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span>{scopeMeta.allLabel}</span>
+                    {selectedCampaignId === null ? (
+                      <Check className="h-3.5 w-3.5 shrink-0" />
+                    ) : null}
+                  </button>
+
+                  <div className="my-1 h-px bg-slate-100 dark:bg-slate-800" />
+
+                  <div className="max-h-64 overflow-y-auto space-y-0.5">
+                    {isFetching && scopeCampaigns.length === 0 ? (
+                      <p className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
+                        Cargando campañas...
+                      </p>
+                    ) : scopeCampaigns.length === 0 ? (
+                      <p className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
+                        No hay campañas en este alcance.
+                      </p>
+                    ) : (
+                      scopeCampaigns.map((c) => {
+                        const isSelected = selectedCampaignId === c.id;
+                        const statusLabel = CAMPAIGN_STATUS_LABEL[c.status] ?? c.status;
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => handleSelectCampaign(c.id)}
+                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition ${
+                              isSelected
+                                ? 'bg-blue-50 font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                                : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            <span className="truncate">{c.title}</span>
+                            <span className="flex shrink-0 items-center gap-1.5">
+                              {scope !== 'ACTIVE_ONLY' ? (
+                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                  {statusLabel}
+                                </span>
+                              ) : null}
+                              {isSelected ? <Check className="h-3.5 w-3.5" /> : null}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+            {selectedCampaign ? (
+              <button
+                type="button"
+                onClick={() => handleSelectCampaign(null)}
+                title="Ver todas las campañas del alcance"
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <X className="h-3 w-3" />
+                Limpiar
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+              Actualizar
+            </button>
+          </div>
         }
       />
 
@@ -699,33 +921,35 @@ export default function AdminDashboardPage() {
             </section>
           </div>
 
-          {/* Fila 4: Salud de Campañas Activas */}
+          {/* Fila 4: Salud de Campañas */}
           <section className="rounded-2xl border bg-white p-5 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                   <Megaphone className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
                   <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Salud de Campañas Activas ({campaignsOverview.length})
+                    {selectedCampaign
+                      ? `Salud · ${selectedCampaign.title}`
+                      : `${scopeMeta.healthTitle} · ${campaignsOverview.length}`}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Avance de fichas vendidas, recaudación, gastos y sorteos pendientes.
+                    Avance de fichas, recaudación, costos y utilidad estimada.
                   </p>
                 </div>
               </div>
               <div className="self-start sm:self-auto shrink-0">
-                <NavChip href="/admin/campanas" label="Todas las campañas" />
+                <NavChip href="/admin/campanas" label="Ver campañas" />
               </div>
             </div>
 
             {campaignsOverview.length === 0 ? (
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                No hay campañas activas en este momento.
+                No hay campañas para el alcance seleccionado en este momento.
               </p>
             ) : (
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {campaignsOverview.map((c) => {
                   const soldPct =
                     c.totalFichas > 0
@@ -744,6 +968,13 @@ export default function AdminDashboardPage() {
                       ? Math.min(100, Math.round((totalCost / c.confirmedRevenue) * 100))
                       : 0;
                   const profitSharePct = Math.max(0, 100 - costSharePct);
+
+                  const campaignStatus = scopeCampaigns.find((sc) => sc.id === c.id)?.status;
+                  const statusLabel = campaignStatus
+                    ? (CAMPAIGN_STATUS_LABEL[campaignStatus] ?? campaignStatus)
+                    : null;
+                  const isSingleCampaign = campaignsOverview.length === 1;
+                  const isExpanded = isSingleCampaign || Boolean(expandedCampaignIds[c.id]);
 
                   const cb = c.channelBreakdown;
                   const campaignChannels = [
@@ -776,179 +1007,108 @@ export default function AdminDashboardPage() {
                   const activeChannels = campaignChannels.filter((ch) => ch.amount > 0);
 
                   return (
-                    <div
-                      key={c.id}
-                      className="rounded-xl border border-slate-200 p-4 space-y-3 dark:border-slate-800"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
-                            {c.title}
-                          </h3>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1 mt-0.5">
-                            <Calendar className="h-3 w-3" />
-                            Cierra:{' '}
-                            {new Date(c.drawAt ?? c.endAt).toLocaleDateString('es-CR', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
-                          </p>
-                        </div>
-                        <span className="shrink-0 rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
-                          {soldPct}% vendido
-                        </span>
-                      </div>
-
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
-                          <span>
-                            {c.confirmedFichas.toLocaleString('es-CR')} /{' '}
-                            {c.totalFichas.toLocaleString('es-CR')} fichas confirmadas
-                          </span>
-                          {c.reservedFichas > 0 ? (
-                            <span className="text-amber-600 dark:text-amber-400">
-                              +{c.reservedFichas} reservadas
-                            </span>
-                          ) : null}
-                        </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                          <div
-                            className="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all"
-                            style={{ width: `${soldPct}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
-                        <div className="flex items-center justify-between gap-2 sm:block">
-                          <span className="text-slate-500 dark:text-slate-400 sm:block">Recaudado</span>
-                          <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
-                            {formatCRC(c.confirmedRevenue)}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 sm:block">
-                          <span className="text-slate-500 dark:text-slate-400 sm:block">Gastos + Com.</span>
-                          <span className="font-bold text-slate-700 dark:text-slate-300 tabular-nums whitespace-nowrap">
-                            {formatCRC(totalCost)}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 sm:block">
-                          <span className="text-slate-500 dark:text-slate-400 sm:block">Utilidad est.</span>
-                          <span
-                            className={`font-bold tabular-nums whitespace-nowrap ${
-                              netEst >= 0
-                                ? 'text-emerald-700 dark:text-emerald-400'
-                                : 'text-red-600 dark:text-red-400'
-                            }`}
-                          >
-                            {formatCRC(netEst)}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Gráfica 1: Punto de equilibrio (Recaudado vs Gastos + Comisiones) */}
-                      <div className="space-y-1.5 rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800/80 dark:bg-slate-950/40">
-                        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
-                          <span className="font-semibold text-slate-600 dark:text-slate-300">
-                            Punto de equilibrio
-                          </span>
-                          <span
-                            className={`font-semibold tabular-nums ${
-                              c.confirmedRevenue === 0 && totalCost === 0
-                                ? 'text-slate-500 dark:text-slate-400'
-                                : netEst >= 0
-                                  ? 'text-emerald-700 dark:text-emerald-400'
-                                  : 'text-amber-700 dark:text-amber-400'
-                            }`}
-                          >
-                            {c.confirmedRevenue === 0 && totalCost === 0
-                              ? 'Sin movimientos aún'
-                              : totalCost === 0
-                                ? '100% margen (sin costos)'
-                                : netEst >= 0
-                                  ? `Superado (+${formatCRC(netEst)} utilidad)`
-                                  : `Cobertura ${coveragePct}% · Faltan ${formatCRC(Math.abs(netEst))}`}
-                          </span>
-                        </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800 flex">
-                          {c.confirmedRevenue === 0 && totalCost === 0 ? null : netEst < 0 ? (
-                            <div
-                              className="h-full rounded-full bg-amber-500 transition-all"
-                              style={{ width: `${coveragePct}%` }}
-                            />
-                          ) : (
-                            <>
-                              {costSharePct > 0 ? (
-                                <div
-                                  className="h-full bg-slate-400 dark:bg-slate-500 transition-all"
-                                  style={{ width: `${costSharePct}%` }}
-                                  title={`Costos: ${costSharePct}%`}
-                                />
-                              ) : null}
-                              {profitSharePct > 0 ? (
-                                <div
-                                  className="h-full bg-emerald-500 transition-all"
-                                  style={{ width: `${profitSharePct}%` }}
-                                  title={`Utilidad: ${profitSharePct}%`}
-                                />
-                              ) : null}
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Gráfica 2: Distribución por canal de la campaña */}
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-semibold text-slate-600 dark:text-slate-300">
-                            Ingresos por canal
-                          </span>
-                          <span className="text-slate-500 dark:text-slate-400 tabular-nums">
-                            {channelTotal > 0 ? formatCRC(channelTotal) : 'Sin ingresos confirmados'}
-                          </span>
-                        </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 flex">
-                          {channelTotal > 0
-                            ? activeChannels.map((ch) => {
-                                const pct = (ch.amount / channelTotal) * 100;
-                                return (
-                                  <div
-                                    key={ch.label}
-                                    className={`h-full ${ch.colorClass} transition-all`}
-                                    style={{ width: `${pct}%` }}
-                                    title={`${ch.label}: ${formatCRC(ch.amount)} (${Math.round(pct)}%)`}
-                                  />
-                                );
-                              })
-                            : null}
-                        </div>
-                        {activeChannels.length > 0 ? (
-                          <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
-                            {activeChannels.map((ch) => {
-                              const pct = Math.round((ch.amount / channelTotal) * 100);
-                              return (
-                                <span
-                                  key={ch.label}
-                                  className="inline-flex items-center gap-1 text-[10px] text-slate-600 dark:text-slate-300 tabular-nums"
-                                >
-                                  <span className={`h-2 w-2 rounded-full ${ch.dotClass}`} />
-                                  <span>{ch.label}:</span>
-                                  <strong className="font-semibold text-slate-800 dark:text-slate-100">
-                                    {pct}%
-                                  </strong>
-                                </span>
-                              );
-                            })}
+                    <div key={c.id} className="py-4 first:pt-1 last:pb-1 space-y-3">
+                      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                        {/* Identidad + avance */}
+                        <div className="min-w-0 lg:w-[34%] space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
+                              {c.title}
+                            </h3>
+                            {scope !== 'ACTIVE_ONLY' && statusLabel ? (
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                {statusLabel}
+                              </span>
+                            ) : null}
+                            {c.pendingPrizesCount > 0 ? (
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                {c.pendingPrizesCount} por evaluar
+                              </span>
+                            ) : null}
                           </div>
-                        ) : null}
-                      </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {c.pendingPrizesCount} premios por evaluar
-                        </span>
-                        <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                            <span className="inline-flex items-center gap-1 shrink-0">
+                              <Calendar className="h-3 w-3" />
+                              {new Date(c.drawAt ?? c.endAt).toLocaleDateString('es-CR', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
+                            </span>
+                            <span className="tabular-nums truncate">
+                              {c.confirmedFichas.toLocaleString('es-CR')} /{' '}
+                              {c.totalFichas.toLocaleString('es-CR')} fichas ·{' '}
+                              <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                                {soldPct}%
+                              </strong>
+                            </span>
+                            {c.reservedFichas > 0 ? (
+                              <span className="text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
+                                +{c.reservedFichas} res.
+                              </span>
+                            ) : null}
+                          </div>
+
+                          <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                            <div
+                              className="h-full rounded-full bg-blue-500 transition-all"
+                              style={{ width: `${soldPct}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Montos financieros tabulares */}
+                        <div className="grid grid-cols-3 gap-3 sm:gap-5 lg:w-[38%]">
+                          <div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Recaudado
+                            </p>
+                            <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
+                              {formatCRC(c.confirmedRevenue)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Gastos + Com.
+                            </p>
+                            <p className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 tabular-nums whitespace-nowrap">
+                              {formatCRC(totalCost)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Utilidad est.
+                            </p>
+                            <p
+                              className={`text-xs sm:text-sm font-semibold tabular-nums whitespace-nowrap ${
+                                netEst >= 0
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-red-600 dark:text-red-400'
+                              }`}
+                            >
+                              {formatSignedCRC(netEst)}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Acciones compactas */}
+                        <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
+                          {!isSingleCampaign ? (
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              onClick={() => toggleCampaignDetail(c.id)}
+                              className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 transition dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                            >
+                              Detalle
+                              <ChevronDown
+                                className={`h-3 w-3 transition-transform ${
+                                  isExpanded ? 'rotate-180' : ''
+                                }`}
+                              />
+                            </button>
+                          ) : null}
                           <NavChip
                             href={`/admin/sorteos?campaignId=${encodeURIComponent(c.id)}`}
                             label="Sorteos"
@@ -963,6 +1123,108 @@ export default function AdminDashboardPage() {
                           />
                         </div>
                       </div>
+
+                      {/* Detalle bajo demanda (o automático si hay 1 sola campaña) */}
+                      {isExpanded ? (
+                        <div className="grid gap-4 md:grid-cols-2 pt-3 border-t border-slate-100/80 dark:border-slate-800/70">
+                          {/* Punto de equilibrio */}
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                              <span className="font-medium text-slate-600 dark:text-slate-300">
+                                Punto de equilibrio
+                              </span>
+                              <span
+                                className={`font-medium tabular-nums ${
+                                  c.confirmedRevenue === 0 && totalCost === 0
+                                    ? 'text-slate-500 dark:text-slate-400'
+                                    : netEst >= 0
+                                      ? 'text-emerald-700 dark:text-emerald-400'
+                                      : 'text-amber-700 dark:text-amber-400'
+                                }`}
+                              >
+                                {c.confirmedRevenue === 0 && totalCost === 0
+                                  ? 'Sin movimientos aún'
+                                  : totalCost === 0
+                                    ? '100% margen (sin costos)'
+                                    : netEst >= 0
+                                      ? `Superado (${formatSignedCRC(netEst)})`
+                                      : `Cobertura ${coveragePct}% · Faltan ${formatCRC(Math.abs(netEst))}`}
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 flex">
+                              {c.confirmedRevenue === 0 && totalCost === 0 ? null : netEst < 0 ? (
+                                <div
+                                  className="h-full rounded-full bg-amber-500 transition-all"
+                                  style={{ width: `${coveragePct}%` }}
+                                />
+                              ) : (
+                                <>
+                                  {costSharePct > 0 ? (
+                                    <div
+                                      className="h-full bg-slate-400 dark:bg-slate-500 transition-all"
+                                      style={{ width: `${costSharePct}%` }}
+                                      title={`Costos: ${costSharePct}%`}
+                                    />
+                                  ) : null}
+                                  {profitSharePct > 0 ? (
+                                    <div
+                                      className="h-full bg-emerald-500 transition-all"
+                                      style={{ width: `${profitSharePct}%` }}
+                                      title={`Utilidad: ${profitSharePct}%`}
+                                    />
+                                  ) : null}
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Ingresos por canal */}
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="font-medium text-slate-600 dark:text-slate-300">
+                                Ingresos por canal
+                              </span>
+                              <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                                {channelTotal > 0 ? formatCRC(channelTotal) : 'Sin ingresos confirmados'}
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 flex">
+                              {channelTotal > 0
+                                ? activeChannels.map((ch) => {
+                                    const pct = (ch.amount / channelTotal) * 100;
+                                    return (
+                                      <div
+                                        key={ch.label}
+                                        className={`h-full ${ch.colorClass} transition-all`}
+                                        style={{ width: `${pct}%` }}
+                                        title={`${ch.label}: ${formatCRC(ch.amount)} (${Math.round(pct)}%)`}
+                                      />
+                                    );
+                                  })
+                                : null}
+                            </div>
+                            {activeChannels.length > 0 ? (
+                              <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
+                                {activeChannels.map((ch) => {
+                                  const pct = Math.round((ch.amount / channelTotal) * 100);
+                                  return (
+                                    <span
+                                      key={ch.label}
+                                      className="inline-flex items-center gap-1 text-[10px] text-slate-600 dark:text-slate-300 tabular-nums"
+                                    >
+                                      <span className={`h-2 w-2 rounded-full ${ch.dotClass}`} />
+                                      <span>{ch.label}:</span>
+                                      <strong className="font-semibold text-slate-800 dark:text-slate-100">
+                                        {pct}%
+                                      </strong>
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })}

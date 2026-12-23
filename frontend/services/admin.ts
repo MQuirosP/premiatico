@@ -87,6 +87,11 @@ export interface DashboardStats {
     drawMode: string;
     pendingPrizesCount: number;
   }>;
+  scopeCampaigns?: Array<{
+    id: string;
+    title: string;
+    status: string;
+  }>;
   operationsAlerts?: {
     pendingSinpeCount: number;
     pendingDeliveriesCount: number;
@@ -103,8 +108,17 @@ export interface DashboardStats {
   };
 }
 
-export function getAdminDashboardRequest(): Promise<DashboardStats> {
-  return apiRequest<DashboardStats>('/admin/dashboard');
+export type DashboardScope = 'ACTIVE_ONLY' | 'FINISHED' | 'ALL';
+
+export function getAdminDashboardRequest(
+  scope: DashboardScope = 'ACTIVE_ONLY',
+  campaignId?: string,
+): Promise<DashboardStats> {
+  const params = new URLSearchParams({ scope });
+  if (campaignId) {
+    params.set('campaignId', campaignId);
+  }
+  return apiRequest<DashboardStats>(`/admin/dashboard?${params.toString()}`);
 }
 
 export interface CustomerOrderRow {
