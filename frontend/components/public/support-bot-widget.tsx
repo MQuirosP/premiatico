@@ -167,6 +167,30 @@ export function SupportBotWidget() {
     }
   }, [isOpen, showOptions, messages.length, isBusy]);
 
+  useEffect(() => {
+    if (!hydrated || isOpen || isHiddenRoute(pathname)) {
+      setShowNudge(false);
+      return;
+    }
+    try {
+      if (sessionStorage.getItem(NUDGE_STORAGE_KEY) === '1') return;
+    } catch {
+      // Ignore storage read errors
+    }
+    const timer = window.setTimeout(() => {
+      setShowNudge(true);
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, isOpen, pathname]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
   if (isHiddenRoute(pathname)) {
     return null;
   }
@@ -281,30 +305,6 @@ export function SupportBotWidget() {
       setIsBusy(false);
     }
   }
-
-  useEffect(() => {
-    if (!hydrated || isOpen) {
-      setShowNudge(false);
-      return;
-    }
-    try {
-      if (sessionStorage.getItem(NUDGE_STORAGE_KEY) === '1') return;
-    } catch {
-      // Ignore storage read errors
-    }
-    const timer = window.setTimeout(() => {
-      setShowNudge(true);
-    }, 3500);
-    return () => window.clearTimeout(timer);
-  }, [hydrated, isOpen]);
-
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current !== null) {
-        window.clearTimeout(closeTimerRef.current);
-      }
-    };
-  }, []);
 
   const dismissNudge = () => {
     setShowNudge(false);
