@@ -12,6 +12,8 @@ export interface PublicAccentTokens {
   primaryBtn: string;
   swatchClass: string;
   passGlowGradient: string;
+  assistantTrigger: string;
+  assistantAvatar: string;
 }
 
 export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens> = {
@@ -28,6 +30,9 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     swatchClass: 'from-blue-700 to-amber-400',
     passGlowGradient:
       'conic-gradient(from 0deg, transparent 0deg, #60a5fa 60deg, #fbbf24 120deg, transparent 180deg, #3b82f6 240deg, #fde68a 300deg, transparent 360deg)',
+    assistantTrigger:
+      'border-amber-400/50 bg-gradient-to-r from-blue-600 to-blue-700 shadow-blue-950/60 hover:border-amber-300 hover:from-blue-500 hover:to-blue-600',
+    assistantAvatar: 'from-blue-600 to-indigo-600 text-amber-300 ring-amber-400/35',
   },
   emerald: {
     id: 'emerald',
@@ -42,6 +47,9 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     swatchClass: 'from-emerald-700 to-amber-400',
     passGlowGradient:
       'conic-gradient(from 0deg, transparent 0deg, #34d399 60deg, #fbbf24 120deg, transparent 180deg, #10b981 240deg, #fde68a 300deg, transparent 360deg)',
+    assistantTrigger:
+      'border-amber-400/50 bg-gradient-to-r from-emerald-600 to-teal-700 shadow-emerald-950/60 hover:border-amber-300 hover:from-emerald-500 hover:to-teal-600',
+    assistantAvatar: 'from-emerald-600 to-teal-700 text-amber-300 ring-amber-400/35',
   },
   slate: {
     id: 'slate',
@@ -56,6 +64,9 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     swatchClass: 'from-slate-900 to-amber-400',
     passGlowGradient:
       'conic-gradient(from 0deg, transparent 0deg, #94a3b8 60deg, #fbbf24 120deg, transparent 180deg, #cbd5e1 240deg, #f59e0b 300deg, transparent 360deg)',
+    assistantTrigger:
+      'border-amber-400/45 bg-gradient-to-r from-slate-800 to-slate-900 shadow-black/60 hover:border-amber-300 hover:from-slate-700 hover:to-slate-800',
+    assistantAvatar: 'from-slate-700 to-slate-900 text-amber-300 ring-amber-400/35',
   },
   crimson: {
     id: 'crimson',
@@ -70,6 +81,9 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     swatchClass: 'from-red-600 to-amber-400',
     passGlowGradient:
       'conic-gradient(from 0deg, transparent 0deg, #f87171 60deg, #fbbf24 120deg, transparent 180deg, #ef4444 240deg, #fde68a 300deg, transparent 360deg)',
+    assistantTrigger:
+      'border-amber-400/50 bg-gradient-to-r from-red-600 to-rose-700 shadow-red-950/60 hover:border-amber-300 hover:from-red-500 hover:to-rose-600',
+    assistantAvatar: 'from-red-600 to-rose-700 text-amber-300 ring-amber-400/35',
   },
   violet: {
     id: 'violet',
@@ -84,6 +98,9 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     swatchClass: 'from-violet-600 to-fuchsia-400',
     passGlowGradient:
       'conic-gradient(from 0deg, transparent 0deg, #a78bfa 60deg, #e879f9 120deg, transparent 180deg, #8b5cf6 240deg, #f0abfc 300deg, transparent 360deg)',
+    assistantTrigger:
+      'border-fuchsia-400/50 bg-gradient-to-r from-violet-600 to-purple-700 shadow-violet-950/60 hover:border-fuchsia-300 hover:from-violet-500 hover:to-purple-600',
+    assistantAvatar: 'from-violet-600 to-purple-700 text-fuchsia-200 ring-fuchsia-400/35',
   },
   sunset: {
     id: 'sunset',
@@ -98,6 +115,9 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     swatchClass: 'from-orange-600 to-amber-400',
     passGlowGradient:
       'conic-gradient(from 0deg, transparent 0deg, #fb923c 60deg, #fbbf24 120deg, transparent 180deg, #f97316 240deg, #fde68a 300deg, transparent 360deg)',
+    assistantTrigger:
+      'border-amber-300/60 bg-gradient-to-r from-orange-600 to-amber-700 shadow-orange-950/60 hover:border-amber-200 hover:from-orange-500 hover:to-amber-600',
+    assistantAvatar: 'from-orange-600 to-amber-700 text-amber-200 ring-amber-300/40',
   },
   ocean: {
     id: 'ocean',
@@ -112,6 +132,9 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     swatchClass: 'from-cyan-600 to-sky-400',
     passGlowGradient:
       'conic-gradient(from 0deg, transparent 0deg, #22d3ee 60deg, #38bdf8 120deg, transparent 180deg, #06b6d4 240deg, #7dd3fc 300deg, transparent 360deg)',
+    assistantTrigger:
+      'border-cyan-300/55 bg-gradient-to-r from-cyan-600 to-sky-700 shadow-cyan-950/60 hover:border-cyan-200 hover:from-cyan-500 hover:to-sky-600',
+    assistantAvatar: 'from-cyan-600 to-sky-700 text-cyan-200 ring-cyan-300/40',
   },
   magenta: {
     id: 'magenta',
@@ -126,6 +149,9 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     swatchClass: 'from-fuchsia-600 to-pink-400',
     passGlowGradient:
       'conic-gradient(from 0deg, transparent 0deg, #e879f9 60deg, #f472b6 120deg, transparent 180deg, #d946ef 240deg, #f9a8d4 300deg, transparent 360deg)',
+    assistantTrigger:
+      'border-pink-300/55 bg-gradient-to-r from-fuchsia-600 to-pink-700 shadow-fuchsia-950/60 hover:border-pink-200 hover:from-fuchsia-500 hover:to-pink-600',
+    assistantAvatar: 'from-fuchsia-600 to-pink-700 text-pink-200 ring-pink-300/40',
   },
   gold: {
     id: 'gold',
@@ -140,6 +166,9 @@ export const PUBLIC_ACCENT_THEMES: Record<PublicAccentTheme, PublicAccentTokens>
     swatchClass: 'from-neutral-900 to-amber-400',
     passGlowGradient:
       'conic-gradient(from 0deg, transparent 0deg, #fbbf24 60deg, #fef08a 120deg, transparent 180deg, #d97706 240deg, #fde047 300deg, transparent 360deg)',
+    assistantTrigger:
+      'border-amber-400/70 bg-gradient-to-r from-stone-900 to-amber-950 shadow-amber-950/60 hover:border-amber-300 hover:from-stone-800 hover:to-amber-900',
+    assistantAvatar: 'from-stone-800 to-amber-900 text-amber-300 ring-amber-400/50',
   },
 };
 

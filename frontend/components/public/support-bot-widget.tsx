@@ -1,5 +1,6 @@
 'use client';
 
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -25,6 +26,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
+import { getPublicAccentTheme } from '@/lib/public-accent';
 import {
   openWhatsappLink,
   resolveMoreOrders,
@@ -35,6 +37,7 @@ import {
   type LookupMode,
   type QuickOptionId,
 } from '@/lib/support-bot-engine';
+import { getPublicSupportInfo } from '@/services/support';
 
 const STORAGE_KEY = 'premiatico:support-chat:v1';
 
@@ -99,10 +102,22 @@ const QUICK_OPTIONS: QuickButtonConfig[] = [
   },
 ];
 
+const NUDGE_STORAGE_KEY = 'premiatico_bot_nudge_dismissed';
+
 export function SupportBotWidget() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const [isDrawerMounted, setIsDrawerMounted] = useState(false);
+  const [isDrawerVisible, setIsDrawerVisible] = useState(false);
+  const [showNudge, setShowNudge] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const { data: supportInfo } = useQuery({
+    queryKey: ['public-support-info'],
+    queryFn: getPublicSupportInfo,
+  });
+  const accent = getPublicAccentTheme(supportInfo?.publicAccentTheme);
   const [messages, setMessages] = useState<BotMessage[]>(createInitialMessages);
   const [lookupMode, setLookupMode] = useState<LookupMode>(null);
   const [inputValue, setInputValue] = useState('');
@@ -267,31 +282,129 @@ export function SupportBotWidget() {
     }
   }
 
+  useEffect(() => {
+    if (!hydrated || isOpen) {
+      setShowNudge(false);
+      return;
+    }
+    try {
+      if (sessionStorage.getItem(NUDGE_STORAGE_KEY) === '1') return;
+    } catch {
+      // Ignore storage read errors
+    }
+    const timer = window.setTimeout(() => {
+      setShowNudge(true);
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const dismissNudge = () => {
+    setShowNudge(false);
+    try {
+      sessionStorage.setItem(NUDGE_STORAGE_KEY, '1');
+    } catch {
+      // Ignore storage write errors
+    }
+  };
+
+  const openAssistant = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    dismissNudge();
+    setIsOpen(true);
+    setIsDrawerMounted(true);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        setIsDrawerVisible(true);
+      });
+    });
+  };
+
+  const closeAssistant = () => {
+    setIsDrawerVisible(false);
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      setIsDrawerMounted(false);
+      setIsOpen(false);
+      closeTimerRef.current = null;
+    }, 170);
+  };
+
   return (
-    <div className="fixed bottom-20 right-4 z-50 sm:bottom-20 sm:right-6">
-      {!isOpen ? (
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          aria-label="Abrir asistente de consultas rápidas"
-          className="group flex items-center gap-2.5 rounded-full border border-blue-500/40 bg-slate-950/95 px-4 py-2.5 text-sm font-semibold text-white shadow-xl shadow-black/40 backdrop-blur transition hover:-translate-y-0.5 hover:border-blue-400 hover:bg-slate-900"
-        >
-          <span className="relative flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-white">
-            <MessageCircle className="h-4 w-4" />
-            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-slate-950 bg-emerald-400" />
-          </span>
-          <span>Asistente</span>
-        </button>
+    <div className="fixed bottom-20 right-4 z-50 sm:bottom-20 sm:right-6 flex flex-col items-end gap-2">
+      {!isDrawerMounted ? (
+        <>
+          {showNudge ? (
+            <div className="flex items-center gap-2 rounded-2xl border border-slate-700/80 bg-slate-900/95 px-3 py-2 text-xs text-slate-100 shadow-xl shadow-black/40 backdrop-blur transition-all duration-200 motion-reduce:transition-none">
+              <button
+                type="button"
+                onClick={openAssistant}
+                className="text-left font-medium hover:text-amber-300 transition-colors"
+              >
+                ¿Consultás tus fichas o cómo pagar?
+              </button>
+              <button
+                type="button"
+                onClick={dismissNudge}
+                aria-label="Cerrar sugerencia"
+                className="rounded-md p-0.5 text-slate-400 hover:bg-slate-800 hover:text-white transition"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={openAssistant}
+            aria-label="Abrir asistente de consultas rápidas"
+            className={`group flex items-center gap-2.5 rounded-full border pl-2 pr-4 py-2 text-left text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:scale-95 motion-reduce:transition-none ${accent.assistantTrigger}`}
+          >
+            <span
+              className={`relative flex h-8 w-8 items-center justify-center rounded-full bg-slate-950/90 ring-1 ${accent.assistantAvatar.split(' ').filter((c) => c.startsWith('text-') || c.startsWith('ring-')).join(' ')}`}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full border-2 border-slate-950 bg-emerald-400" />
+              </span>
+            </span>
+            <span className="leading-tight">
+              <span className="block text-sm font-bold tracking-tight">Asistente</span>
+              <span className={`hidden sm:block text-[10px] font-medium ${accent.heroMutedText}`}>
+                Fichas y ayuda
+              </span>
+            </span>
+          </button>
+        </>
       ) : (
         <section
           aria-label="Asistente Premiático"
-          className="flex h-[520px] max-h-[calc(100vh-6rem)] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 text-slate-100 shadow-2xl shadow-black/60 sm:w-[375px]"
+          className={`flex h-[520px] max-h-[calc(100vh-6rem)] w-[calc(100vw-2rem)] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 text-slate-100 shadow-2xl shadow-black/60 transition-all duration-200 ease-out motion-reduce:transition-none sm:w-[375px] ${
+            isDrawerVisible
+              ? 'opacity-100 scale-100 translate-y-0'
+              : 'opacity-0 scale-95 translate-y-3 pointer-events-none'
+          }`}
         >
           {/* Header */}
           <header className="flex items-center justify-between border-b border-slate-800/90 bg-slate-900/90 px-3.5 py-2.5">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-xs font-extrabold tracking-tight text-white shadow">
-                PR
+              <div
+                className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br shadow ring-1 ${accent.assistantAvatar}`}
+              >
+                <Sparkles className="h-4 w-4" />
               </div>
               <div>
                 <h2 className="text-sm font-bold leading-tight text-white">
@@ -329,7 +442,7 @@ export function SupportBotWidget() {
               </button>
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={closeAssistant}
                 aria-label="Cerrar asistente"
                 title="Cerrar"
                 className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
@@ -458,7 +571,7 @@ export function SupportBotWidget() {
                                   <Link
                                     key={idx}
                                     href={action.href}
-                                    onClick={() => setIsOpen(false)}
+                                    onClick={closeAssistant}
                                     className="inline-flex items-center gap-1.5 rounded-lg border border-blue-500/50 bg-blue-600/20 px-2.5 py-1.5 text-[11px] font-semibold text-blue-300 transition hover:bg-blue-600/30"
                                   >
                                     {action.label}
